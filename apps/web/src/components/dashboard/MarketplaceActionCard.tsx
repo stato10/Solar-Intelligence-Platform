@@ -7,8 +7,7 @@
  * delegates to the shared `useConversionFlow()` hook (see
  * docs/redesign/15-conversion-flow.md), which opens the 5-step modal and
  * emits the canonical analytics events from docs/redesign/17-monetization.md
- * §3.1. The card keeps its props signature (incl. legacy `payload` /
- * `accessToken`) so existing call-sites continue to compile without changes.
+ * §3.1. The card keeps its props signature (incl. legacy `payload`) so existing call-sites continue to compile without changes.
  */
 
 import { Check, Sparkles, Droplets, Battery, Zap } from "lucide-react";
@@ -34,7 +33,6 @@ interface MarketplaceActionCardProps {
   type: MarketplaceActionKind;
   actionLabel: string;
   payload: CreateLeadIntentPayload;
-  accessToken?: string;
   /** Which dashboard surface is rendering this card. Defaults to hero. */
   sourceSurface?: ConversionSourceSurface;
 }
@@ -107,7 +105,6 @@ export function MarketplaceActionCard({
   type,
   actionLabel,
   payload,
-  accessToken,
   sourceSurface = "dashboard_hero",
 }: MarketplaceActionCardProps) {
   const { start } = useConversionFlow();
@@ -137,7 +134,6 @@ export function MarketplaceActionCard({
       priority: "high",
       ctaKind: "quote",
       siteId: payload.siteId || undefined,
-      accessToken,
     };
     start(context);
   };

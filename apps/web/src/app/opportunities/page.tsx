@@ -101,7 +101,6 @@ export default async function OpportunitiesPage() {
             subtitle={section.subtitle}
             items={section.items}
             siteId={aggregate!.siteId}
-            accessToken={accessToken}
           />
         ))
       )}

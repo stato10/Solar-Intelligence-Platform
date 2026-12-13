@@ -9,15 +9,19 @@
  *   2. Integration status pill — links to Settings → Integrations.
  *   3. Plan badge (kept from the previous design, minified).
  *   4. Support link.
+ *   5. Sign out (only when a session exists).
  *
  * This zone never scrolls; if the nav list grows, the nav scrolls
  * independently above it.
  */
 
 import Link from "next/link";
-import { useEffect, useSyncExternalStore } from "react";
-import { CircuitBoard, LifeBuoy, Plug, Sparkles } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { CircuitBoard, LifeBuoy, LogOut, Plug, Sparkles } from "lucide-react";
 import { track } from "@/lib/analytics/client";
+import { logoutAuth } from "@/lib/api/auth";
+import { hasClientSession } from "@/lib/auth/client-session";
 import { cn } from "@/lib/utils";
 
 function getCookie(name: string): string | undefined {
@@ -41,8 +45,36 @@ function subscribeToSubstate(onStoreChange: () => void): () => void {
   return () => window.removeEventListener("sip:substate-change", onStoreChange);
 }
 
+function getServerHasSession(): boolean {
+  return false;
+}
+
+const AUTH_USER_KEY = "sip.authUser";
+
 export function SidebarUtilityZone() {
   const substate = useSyncExternalStore(subscribeToSubstate, readSubstate, getServerSubstate);
+  const signedIn = useSyncExternalStore(subscribeToSubstate, hasClientSession, getServerHasSession);
+  const [signingOut, setSigningOut] = useState(false);
+  const router = useRouter();
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    try {
+      // The API revokes every token for this user; the backend proxy clears
+      // the HttpOnly session cookies whatever the API answers.
+      await logoutAuth();
+    } catch {
+      // Network failure: still drop local state below.
+    }
+    try {
+      window.localStorage.removeItem(AUTH_USER_KEY);
+    } catch {
+      // localStorage can throw in private mode; ignore.
+    }
+    router.push("/auth");
+    // Server components cached for the signed-in session must re-render.
+    router.refresh();
+  }
 
   // The plan badge is a subscription upsell surface — doc 17 §3.3 requires
   // `subscription_upsell_shown` once per mount for funnel-ratio denominators.
@@ -124,6 +156,19 @@ export function SidebarUtilityZone() {
         <LifeBuoy className="size-3 shrink-0" aria-hidden />
         <span>Support &amp; docs</span>
       </Link>
+
+      {/* 5. Sign out */}
+      {signedIn ? (
+        <button
+          type="button"
+          onClick={handleSignOut}
+          disabled={signingOut}
+          className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-[11px] text-slate-400 transition-colors hover:bg-slate-900/50 hover:text-slate-200 disabled:opacity-60"
+        >
+          <LogOut className="size-3 shrink-0" aria-hidden />
+          <span>{signingOut ? "Signing out…" : "Sign out"}</span>
+        </button>
+      ) : null}
     </div>
   );
 }

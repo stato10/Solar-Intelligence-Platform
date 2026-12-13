@@ -31,8 +31,6 @@ import { getCountryName } from "@/lib/utils/tariff-defaults";
 import { FormGroup, FormRow, NumberInput, Select, TextInput } from "./form-row";
 import { SettingsSection } from "./settings-section";
 
-const ACCESS_TOKEN_KEY = "sip.accessToken";
-
 export interface SystemConfigFormValues {
   address: string;
   latitude: number | "";
@@ -94,11 +92,7 @@ export function SystemConfigSection({
 
     setGeocoding(true);
     try {
-      const token =
-        typeof window !== "undefined"
-          ? localStorage.getItem(ACCESS_TOKEN_KEY) ?? undefined
-          : undefined;
-      const result = await geocodeAddress(values.address, token);
+      const result = await geocodeAddress(values.address);
 
       if (!result) {
         setResolveError("Could not resolve that address. Try adding the city or country.");

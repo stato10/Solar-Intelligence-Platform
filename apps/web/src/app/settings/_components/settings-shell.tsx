@@ -21,6 +21,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { track } from "@/lib/analytics/client";
+import { hasClientSession } from "@/lib/auth/client-session";
 import {
   SettingsApiError,
   patchDeviceProfile,
@@ -43,8 +44,6 @@ import {
   deleteInverterConnection,
 } from "@/lib/api/telemetry";
 import { NotificationsSection, type NotificationsFormValues } from "./notifications-section";
-
-const ACCESS_TOKEN_KEY = "sip.accessToken";
 
 export interface SettingsResourceIds {
   siteId: string | null;
@@ -78,11 +77,6 @@ const SECTIONS = [
   { id: "integrations", label: "Integrations" },
   { id: "notifications", label: "Notifications" },
 ] as const;
-
-function getAccessToken(): string | undefined {
-  if (typeof window === "undefined") return undefined;
-  return localStorage.getItem(ACCESS_TOKEN_KEY) ?? undefined;
-}
 
 function formatPatchError(err: unknown, fallback: string): never {
   if (err instanceof SettingsApiError) {
@@ -155,7 +149,6 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
   const saveSystem = useCallback(
     async (values: SystemConfigFormValues) => {
       logControlChange("system-configuration", "bulk-save");
-      const token = getAccessToken();
 
       if (!siteId) {
         throw new Error(
@@ -171,7 +164,7 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
           longitude: valueOrUndefined(values.longitude),
         };
         if (Object.values(sitePatch).some((v) => v !== undefined)) {
-          await patchSite(siteId, sitePatch, token);
+          await patchSite(siteId, sitePatch);
         }
 
         // 2) Panels / Orientation / Inverter / Installation → SolarSystem
@@ -186,7 +179,7 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
             installationDate: toIsoDateOrUndefined(values.installationDate),
           };
           if (Object.values(systemPatch).some((v) => v !== undefined)) {
-            await patchSolarSystem(solarSystemId, systemPatch, token);
+            await patchSolarSystem(solarSystemId, systemPatch);
           }
         }
         // Pull the aggregate again so the dashboard sees the new values
@@ -203,7 +196,6 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
   const saveEnergy = useCallback(
     async (values: EnergyBehaviorFormValues) => {
       logControlChange("energy-behavior", "bulk-save");
-      const token = getAccessToken();
 
       if (!deviceProfileId) {
         // No profile yet — the onboarding device-profile POST hasn't run
@@ -222,7 +214,6 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
             hasEv: values.hasEv,
             usageFlexibilityLevel: values.flexibilityLevel,
           },
-          token,
         );
         router.refresh();
       } catch (err) {
@@ -236,7 +227,6 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
   const saveTariffs = useCallback(
     async (values: TariffsFormValues) => {
       logControlChange("tariffs", "bulk-save");
-      const token = getAccessToken();
 
       if (!tariffId) {
         throw new Error(
@@ -252,7 +242,6 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
             exportRate: valueOrUndefined(values.exportRate),
             currency: values.currency,
           },
-          token,
         );
         router.refresh();
       } catch (err) {
@@ -285,8 +274,7 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
   const handleConnectInverter = useCallback(
     async (input: ConnectInverterInput) => {
       logControlChange("integrations", `connect-inverter:${input.vendor}`);
-      const token = getAccessToken();
-      if (!siteId || !token) {
+      if (!siteId || !hasClientSession()) {
         throw new Error("Sign in and finish onboarding before connecting an inverter.");
       }
       try {
@@ -297,7 +285,6 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
             apiKey: input.apiKey,
             externalSystemId: input.externalSystemId,
           },
-          token,
         );
         router.refresh();
       } catch (err) {
@@ -309,10 +296,9 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
 
   const handleDisconnectInverter = useCallback(async () => {
     logControlChange("integrations", "disconnect-inverter");
-    const token = getAccessToken();
-    if (!siteId || !token) return;
+    if (!siteId || !hasClientSession()) return;
     try {
-      await deleteInverterConnection(siteId, token);
+      await deleteInverterConnection(siteId);
       router.refresh();
     } catch {
       // Row may already be gone; refresh reflects the true state either way.

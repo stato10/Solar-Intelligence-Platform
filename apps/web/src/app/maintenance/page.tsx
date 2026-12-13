@@ -169,7 +169,6 @@ export default async function MaintenancePage() {
                 key={concern.id}
                 concern={concern}
                 siteId={vm.context.siteId}
-                accessToken={accessToken}
               />
             ))}
           </div>
