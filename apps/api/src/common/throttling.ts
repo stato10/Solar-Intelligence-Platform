@@ -19,6 +19,9 @@ export const THROTTLER_OPTIONS: ThrottlerModuleOptions = [
 /** Login/register (called from the browser): 10 per minute per IP. */
 export const AUTH_THROTTLE = { default: { ttl: MINUTE_MS, limit: 10 } };
 
+/** Public routes that run engine simulations (upgrade comparisons): 30 per minute per caller. */
+export const ENGINE_COMPUTE_THROTTLE = { default: { ttl: MINUTE_MS, limit: 30 } };
+
 /** Routes that spend paid third-party quota (OpenAI, vendor APIs): 20 per minute per user. */
 export const PAID_API_THROTTLE = { default: { ttl: MINUTE_MS, limit: 20 } };
 

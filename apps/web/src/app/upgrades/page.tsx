@@ -35,5 +35,5 @@ export default async function UpgradesPage() {
     prefillWarning = system.status === "rejected" || tariff.status === "rejected";
     profile.warning = prefillWarning;
   }
-  return <><HourlyPlanner key={`${session.activeSiteId ?? "visitor"}:${JSON.stringify(profile)}`} profile={profile} /><UpgradePlanner key={session.activeSiteId ?? "visitor"} prefill={prefill} storageScope={session.accessToken ? session.activeSiteId ?? "visitor" : "visitor"} prefillWarning={prefillWarning} /></>;
+  return <><HourlyPlanner key={`${session.activeSiteId ?? "visitor"}:${JSON.stringify(profile)}`} profile={profile} /><UpgradePlanner key={session.activeSiteId ?? "visitor"} prefill={prefill} prefillCurrency={profile.tariffCurrency} storageScope={session.accessToken ? session.activeSiteId ?? "visitor" : "visitor"} prefillWarning={prefillWarning} /></>;
 }

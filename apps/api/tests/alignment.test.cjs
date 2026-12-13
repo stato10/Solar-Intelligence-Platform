@@ -1,7 +1,7 @@
 require('ts-node').register({ project: require('node:path').join(__dirname, '../tsconfig.json'), transpileOnly: true });
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { formatSiteTime, parseSiteTime } = require('../src/telemetry/connectors/site-time');
+const { formatSiteTime, parseSiteTime, resolveSiteTimeSeries } = require('../src/telemetry/connectors/site-time');
 const { SolarEdgeConnector } = require('../src/telemetry/connectors/solaredge.connector');
 const { LossEngine } = require('../src/engine/loss.engine');
 const { IntelligenceEvaluatorService } = require('../src/intelligence/intelligence-evaluator.service');
@@ -23,6 +23,20 @@ test('ambiguous, nonexistent and malformed vendor dates are rejected', () => {
     assert.throws(() => parseSiteTime(value, 'America/New_York'));
   }
   assert.throws(() => parseSiteTime('2026-01-01 12:00:00', 'invalid/zone'));
+});
+
+test('autumn repeated hour resolves by order and the skipped spring hour is dropped, not fatal', () => {
+  const autumn = resolveSiteTimeSeries(
+    ['2026-11-01 00:45:00', '2026-11-01 01:30:00', '2026-11-01 01:30:00', '2026-11-01 02:00:00'],
+    'America/New_York'
+  );
+  assert.deepEqual(autumn.map((d) => d && d.toISOString()), [
+    '2026-11-01T04:45:00.000Z', '2026-11-01T05:30:00.000Z', '2026-11-01T06:30:00.000Z', '2026-11-01T07:00:00.000Z'
+  ]);
+  const spring = resolveSiteTimeSeries(['2026-03-08 01:45:00', '2026-03-08 02:30:00', '2026-03-08 03:00:00'], 'America/New_York');
+  assert.deepEqual(spring.map((d) => d && d.toISOString()), ['2026-03-08T06:45:00.000Z', null, '2026-03-08T07:00:00.000Z']);
+  // A label that repeats more often than it can is dropped rather than guessed.
+  assert.equal(resolveSiteTimeSeries(['2026-01-15 12:00:00', '2026-01-15 12:00:00'], 'Asia/Jerusalem')[1], null);
 });
 
 test('zero production remains a measured total loss; invalid values are not measured', () => {

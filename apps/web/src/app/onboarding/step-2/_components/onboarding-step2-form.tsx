@@ -74,7 +74,10 @@ export function OnboardingStep2Form() {
   if (rawSnapshot === undefined) {
     return <p role="status">Loading your system setup...</p>;
   }
-  return <Step2Fields key={rawSnapshot} snapshot={parseStep1Snapshot(rawSnapshot)} />;
+  const snapshot = parseStep1Snapshot(rawSnapshot);
+  // Remount only when the site changes, so a storage event from another tab
+  // does not wipe fields the user is editing.
+  return <Step2Fields key={snapshot?.siteId ?? "no-site"} snapshot={snapshot} />;
 }
 
 function Step2Fields({ snapshot }: { snapshot: OnboardingStep1Snapshot | null }) {

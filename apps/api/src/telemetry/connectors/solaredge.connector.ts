@@ -1,5 +1,5 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { formatSiteTime, parseSiteTime } from "./site-time";
+import { formatSiteTime, resolveSiteTimeSeries } from "./site-time";
 import {
   ConnectorCredentials,
   ConnectorVerifyResult,
@@ -89,11 +89,16 @@ export class SolarEdgeConnector implements InverterConnector {
       throw new Error("SolarEdge returned an unsupported energy unit or interval.");
     }
     const values = body.energy?.values ?? [];
+    // Resolve times over the full ordered series (including null values) so
+    // the repeated autumn hour maps to its earlier and later instants.
+    const instants = resolveSiteTimeSeries(values.map((v) => v.date), timeZone);
     return values
-      .filter((v) => v.value !== null && Number.isFinite(v.value) && v.value >= 0)
+      .map((v, index) => ({ value: v.value, timestamp: instants[index] }))
+      .filter((v): v is { value: number; timestamp: Date } =>
+        v.timestamp !== null && v.value !== null && Number.isFinite(v.value) && v.value >= 0)
       .map((v) => ({
-        timestamp: parseSiteTime(v.date, timeZone),
-        productionWh: v.value as number,
+        timestamp: v.timestamp,
+        productionWh: v.value,
         intervalMinutes: 15
       }))
       .filter((reading) => reading.timestamp >= since && reading.timestamp <= until)

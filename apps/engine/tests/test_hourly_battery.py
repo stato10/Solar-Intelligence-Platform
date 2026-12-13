@@ -87,6 +87,15 @@ class HourlyTests(unittest.TestCase):
         for text in variants:
             with self.subTest(text=text[:60]), self.assertRaises(ValueError): parse_hours(text)
 
+    def test_half_hour_offset_local_hours_accepted(self):
+        start = datetime(2025, 1, 1, 8, tzinfo=timezone(timedelta(hours=5, minutes=30)))
+        text = "timestamp,pvKwh,loadKwh\n" + "\n".join(f"{(start+timedelta(hours=i)).isoformat()},1,1" for i in range(24))
+        rows = parse_hours(text)
+        self.assertEqual(len(rows), 24)
+        self.assertEqual(rows[0][0], datetime(2025, 1, 1, 2, 30, tzinfo=timezone.utc))
+        with self.assertRaises(ValueError):
+            parse_hours(text.replace("T08:00:00+05:30", "T08:15:00+05:30", 1))
+
     def test_export_and_storage_bounds_across_sizes(self):
         for reserve in (0, 50, 100):
             for efficiency in (60, 100):

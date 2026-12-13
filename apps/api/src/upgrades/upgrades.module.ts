@@ -1,9 +1,13 @@
-import { BadRequestException, Body, Controller, Module, Post, ServiceUnavailableException } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Module, Post, ServiceUnavailableException, UseGuards } from "@nestjs/common";
+import { Throttle } from "@nestjs/throttler";
+import { AppThrottlerGuard, ENGINE_COMPUTE_THROTTLE } from "../common/throttling";
 import { ConfigService } from "@nestjs/config";
 import { CompareUpgradesDto } from "./compare-upgrades.dto";
 import { HourlyBatteryDto } from "./hourly-battery.dto";
 
 @Controller("upgrades")
+@UseGuards(AppThrottlerGuard)
+@Throttle(ENGINE_COMPUTE_THROTTLE)
 export class UpgradesController {
   constructor(private readonly config: ConfigService) {}
 
@@ -40,7 +44,11 @@ export class UpgradesController {
       throw new ServiceUnavailableException("Comparison is temporarily unavailable. Your inputs have been kept; please retry.");
     }
     if (response.status === 422) {
-      throw new BadRequestException("Check your inputs: solar used at home must not exceed total annual home consumption.");
+      const body: unknown = await response.json().catch(() => null);
+      const detail = body && typeof body === "object" && "detail" in body && typeof body.detail === "string"
+        ? body.detail
+        : "Check your inputs: solar used at home must not exceed total annual home consumption.";
+      throw new BadRequestException(detail);
     }
     if (!response.ok) throw new ServiceUnavailableException("Comparison is temporarily unavailable. Please retry.");
     try {

@@ -85,12 +85,15 @@ def parse_hours(text):
             stamp = datetime.fromisoformat(row[0].replace("Z", "+00:00"))
             if stamp.tzinfo is None or stamp.utcoffset() is None:
                 raise ValueError()
+            local_stamp = stamp
             stamp = stamp.astimezone(timezone.utc)
             pv, load = float(row[1]), float(row[2])
         except ValueError:
             raise ValueError(f"Line {number}: explicit timezone and numeric PV/load kWh required") from None
-        if stamp.minute or stamp.second or stamp.microsecond:
-            raise ValueError(f"Line {number}: timestamps must start on UTC hours")
+        # Interval starts are checked in the stated local offset so that
+        # half-hour zones (e.g. +05:30) can import local hourly data.
+        if local_stamp.minute or local_stamp.second or local_stamp.microsecond:
+            raise ValueError(f"Line {number}: timestamps must start on the hour in their stated offset")
         if not all(isfinite(v) and 0 <= v <= 1000 for v in (pv, load)):
             raise ValueError(f"Line {number}: energy must be finite and between 0 and 1000 kWh")
         if rows and stamp != rows[-1][0] + timedelta(hours=1):

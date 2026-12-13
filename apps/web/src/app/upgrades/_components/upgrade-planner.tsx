@@ -14,10 +14,12 @@ import { compareUpgradeDraft } from "../actions";
 
 const ICONS = { optimize: Zap, battery: BatteryCharging, expand: Layers3 };
 
-export function UpgradePlanner({ prefill, storageScope, prefillWarning }: {
-  prefill: Partial<UpgradeDraft>; storageScope: string; prefillWarning: boolean;
+export function UpgradePlanner({ prefill: savedPrefill, prefillCurrency, storageScope, prefillWarning }: {
+  prefill: Partial<UpgradeDraft>; prefillCurrency: string | null; storageScope: string; prefillWarning: boolean;
 }) {
   const { currency, locale } = useCurrency();
+  // Saved tariff rates are only meaningful in the currency they were saved in.
+  const prefill = prefillCurrency === currency ? savedPrefill : withoutRates(savedPrefill);
   const initial = () => ({ ...exampleDraft(currency), ...prefill });
   const [draft, setDraft] = useState<UpgradeDraft>(initial);
   const [result, setResult] = useState<UpgradeComparison | null>(null);
@@ -133,7 +135,7 @@ export function UpgradePlanner({ prefill, storageScope, prefillWarning }: {
 
     <form onSubmit={compare} noValidate className="rounded-3xl border bg-card p-5 sm:p-7">
       <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-        <div><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">01 / Your starting point</p><h2 className="mt-2 text-xl font-semibold">A good decision starts with your numbers.</h2><p className="mt-2 max-w-2xl text-xs leading-6 text-muted-foreground">{knownFields ? "System size and tariff fields marked below come from your saved profile. Other prefilled values are examples." : "Prefilled energy values and ILS rates are examples, not readings from your system."} Replace them with a full year from your inverter and electricity bills. All amounts are in {currency}.</p></div>
+        <div><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">01 / Your starting point</p><h2 className="mt-2 text-xl font-semibold">A good decision starts with your numbers.</h2><p className="mt-2 max-w-2xl text-xs leading-6 text-muted-foreground">{knownFields ? "Fields marked below come from your saved profile. Other prefilled values are examples." : exampleDraft(currency).importRate ? `Prefilled energy values and ${currency} rates are examples, not readings from your system.` : "Prefilled energy values are examples, not readings from your system. Enter your import and export rates."} Replace them with a full year from your inverter and electricity bills. All amounts are in {currency}.</p></div>
         <div className="flex shrink-0 gap-2"><Button type="button" variant="outline" size="sm" disabled={pending} onClick={saveDraft}><Save className="size-3.5" /> Save draft</Button><Button type="button" variant="ghost" size="sm" disabled={pending} onClick={restoreDraft}>Restore draft</Button></div>
       </div>
       {prefillWarning && <p className="mb-5 rounded-xl border border-warning/30 bg-warning/10 p-3 text-sm">Some saved details could not load. Enter those fields manually to continue.</p>}
@@ -196,4 +198,11 @@ export function UpgradePlanner({ prefill, storageScope, prefillWarning }: {
     <details className="rounded-2xl border bg-card px-5 py-4 text-xs text-muted-foreground"><summary className="cursor-pointer font-medium text-foreground">How the comparison works</summary><div className="mt-4 max-w-4xl space-y-3 leading-6"><p>We compare each upgrade independently against your existing system. Demand shifting and storage are limited by available exports and grid purchases. Battery value subtracts lost export credits and includes your round-trip efficiency. Expansion uses your current annual production per kW and your new-generation self-use assumption.</p><p>Battery ten-year value sums each year after the entered capacity loss, then subtracts installed cost. Backup reserve is excluded from routine cycling. Other upgrades use constant annual value. Export allowances are annual kWh, including zero export, not instantaneous kW limits. Tariffs remain constant. Financing, maintenance, replacements, taxes, incentives and outage value are excluded. Hourly demand matching and equipment compatibility require further assessment.</p><p>Learn more: <a className="text-primary underline underline-offset-4" href="https://www.energy.gov/cmei/systems/articles/solar-plus-storage-101" target="_blank" rel="noreferrer">Solar + storage basics</a> · <a className="text-primary underline underline-offset-4" href="https://www.energy.gov.au/solar/financial-benefits-solar/how-solar-pays-itself-and-batteries-reduce-bills" target="_blank" rel="noreferrer">Self-consumption and battery savings</a>. Example inputs are illustrative assumptions, not prices or tariffs sourced from these publications.</p></div></details>
     <footer className="flex flex-wrap items-center justify-between gap-3 border-t pt-5 text-[11px] text-muted-foreground"><span>Solar Intelligence / Upgrade Studio</span><span>Transparent inputs. Independent alternatives. Your decision.</span></footer>
   </div>;
+}
+
+function withoutRates(prefill: Partial<UpgradeDraft>): Partial<UpgradeDraft> {
+  const rest = { ...prefill };
+  delete rest.importRate;
+  delete rest.exportRate;
+  return rest;
 }
