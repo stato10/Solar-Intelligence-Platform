@@ -124,6 +124,13 @@ describe("Battery ROI (e2e)", () => {
     await http.post(`/api/v1/batteries/${batteryId}/roi`).set("authorization", `Bearer ${owner}`).send({ revenueStreams: streams }).expect(503);
   });
 
+  it("refuses a battery with no remaining state of health", async () => {
+    await http.patch(`/api/v1/batteries/${batteryId}`).set("authorization", `Bearer ${owner}`).send({ stateOfHealthPercent: 0 }).expect(200);
+    await http.post(`/api/v1/batteries/${batteryId}/roi`).set("authorization", `Bearer ${owner}`).send({ revenueStreams: streams }).expect(400);
+    await http.patch(`/api/v1/batteries/${batteryId}`).set("authorization", `Bearer ${owner}`).send({ stateOfHealthPercent: 96 }).expect(200);
+    expect(sent).toHaveLength(0);
+  });
+
   it("hides another user's battery", async () => {
     await http.post(`/api/v1/batteries/${batteryId}/roi`).set("authorization", `Bearer ${other}`).send({ revenueStreams: streams }).expect(404);
     await http.post(`/api/v1/batteries/${batteryId}/roi`).send({ revenueStreams: streams }).expect(401);

@@ -13,7 +13,8 @@ Before a result reports any total, a double-counting check must pass:
   battery can deliver (usable x SoH x cycles);
 - power streams cannot commit more power in a time window than the battery has
   (an all-day commitment counts in every window);
-- of each mutual-exclusivity group only the most valuable stream is kept.
+- streams in the same mutual-exclusivity group cannot both count; the most
+  valuable compatible set of streams is kept.
 """
 from typing import Literal
 
@@ -95,8 +96,8 @@ class BatteryLimits(_Strict):
     stateOfHealthPercent: float = Field(default=100, gt=0, le=100)
     annualDegradationPercent: float = Field(default=2, ge=0, le=20)
     maxCyclesPerYear: float = Field(default=365, gt=0, le=1000)
-    warrantyThroughputMwh: float | None = Field(default=None, gt=0, le=10_000_000)
-    throughputToDateMwh: float = Field(default=0, ge=0, le=10_000_000)
+    warrantyThroughputMwh: float | None = Field(default=None, gt=0, le=1_000_000_000)
+    throughputToDateMwh: float = Field(default=0, ge=0, le=1_000_000_000)
 
 
 class BatteryRoiInput(_Strict):
@@ -200,17 +201,29 @@ def _year1_value(stream: RevenueStream) -> float:
 
 def _resolve(streams: list[RevenueStream], groups: list[list[str]], values: dict[str, float],
              eligible: dict[str, str | None]) -> dict[str, str | None]:
-    """Exclusion reason per stream (None = included), resolving exclusivity in input order."""
+    """Exclusion reason per stream (None = included).
+
+    Picks the most valuable set of streams with no two from the same group,
+    over all groups at once (at most 12 streams, so 4096 subsets). Ties keep
+    more streams, then streams listed earlier, so the result is deterministic
+    and independent of the order of the groups.
+    """
     reasons = dict(eligible)
-    for group in groups:
-        candidates = [s.id for s in streams if s.id in group and reasons[s.id] is None]
-        if len(candidates) < 2:
+    order = [s.id for s in streams if reasons[s.id] is None and any(s.id in g for g in groups)]
+    conflicts = {i: {j for g in groups if i in g for j in g if j != i and j in order} for i in order}
+    best_key, best = None, set()
+    for mask in range(1 << len(order)):
+        chosen = {order[k] for k in range(len(order)) if mask >> k & 1}
+        if any(conflicts[i] & chosen for i in chosen):
             continue
-        # Highest value wins; ties go to the stream listed first.
-        winner = max(candidates, key=lambda i: (values[i], -candidates.index(i)))
-        for other in candidates:
-            if other != winner:
-                reasons[other] = f"mutually_exclusive_with:{winner}"
+        key = (round(sum(values[i] for i in chosen), 9), len(chosen),
+               tuple(i in chosen for i in order))
+        if best_key is None or key > best_key:
+            best_key, best = key, chosen
+    for stream_id in order:
+        if stream_id not in best:
+            winner = next(i for i in order if i in best and i in conflicts[stream_id])
+            reasons[stream_id] = f"mutually_exclusive_with:{winner}"
     return reasons
 
 

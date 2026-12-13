@@ -52,7 +52,8 @@ export function buildBatteryLimits(
       : { value: power, provenance: ASSUMED_DEFAULT, note: `no power rating; ${DEFAULT_C_RATE}C assumed` };
 
   const efficiency = battery.roundTripEfficiencyPercent ?? DEFAULT_EFFICIENCY_PERCENT;
-  const soh = battery.stateOfHealthPercent && battery.stateOfHealthPercent > 0 ? battery.stateOfHealthPercent : null;
+  // A stored SoH of 0 is rejected by the service before this point.
+  const soh = battery.stateOfHealthPercent;
   const throughput = battery.cycleCount !== null ? (battery.cycleCount * usable) / 1000 : 0;
 
   const limits: EngineBatteryLimits = {

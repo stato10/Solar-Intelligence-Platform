@@ -9,15 +9,24 @@ import type { BatteryRoiRequestDto } from "./battery-roi.dto";
 
 const ENGINE_TIMEOUT_MS = 8000;
 
-function engineValidationMessage(body: unknown): string {
+const GENERIC_VALIDATION_MESSAGE = "Check the revenue streams and battery inputs.";
+
+/**
+ * Client message for an engine 422. Only the engine's own model-validator
+ * messages ("Value error, …", written for users, e.g. "Stream x: valuePerKwh
+ * is required for basis energy") are passed on; schema messages stay in logs.
+ */
+export function engineValidationMessage(body: unknown): { client: string; log: string } {
   // FastAPI returns { detail: [{ msg }] } for model validation errors.
-  if (body && typeof body === "object" && "detail" in body) {
-    const detail = body.detail;
-    const first = Array.isArray(detail) ? detail[0] : detail;
-    const msg = first && typeof first === "object" && "msg" in first ? first.msg : first;
-    if (typeof msg === "string") return msg.replace(/^Value error, /, "").slice(0, 300);
-  }
-  return "Check the revenue streams and battery inputs.";
+  const detail = body && typeof body === "object" && "detail" in body ? body.detail : undefined;
+  const first: unknown = Array.isArray(detail) ? detail[0] : undefined;
+  const msg = first && typeof first === "object" && "msg" in first ? first.msg : undefined;
+  if (typeof msg !== "string") return { client: GENERIC_VALIDATION_MESSAGE, log: "no detail" };
+  const prefix = "Value error, ";
+  return {
+    client: msg.startsWith(prefix) ? msg.slice(prefix.length, prefix.length + 300) : GENERIC_VALIDATION_MESSAGE,
+    log: msg.slice(0, 500)
+  };
 }
 
 @Injectable()
@@ -33,6 +42,9 @@ export class BatteryRoiService {
 
   async calculate(batteryId: string, request: BatteryRoiRequestDto, requesterId: string, asOf = new Date()) {
     const battery = await this.batteries.findOne(batteryId, requesterId);
+    if (battery.stateOfHealthPercent === 0) {
+      throw new BadRequestException("This battery's state of health is 0%; it has no capacity to earn from.");
+    }
     const streamIds = request.revenueStreams.map((s) => s.id);
     if (new Set(streamIds).size !== streamIds.length) throw new BadRequestException("Revenue stream ids must be unique");
     const groups = readExclusivityGroups(request.mutualExclusivity, streamIds);
@@ -98,7 +110,9 @@ export class BatteryRoiService {
       throw new ServiceUnavailableException("Battery ROI is temporarily unavailable. Please retry.");
     }
     if (response.status === 422) {
-      throw new BadRequestException(engineValidationMessage(await response.json().catch(() => null)));
+      const message = engineValidationMessage(await response.json().catch(() => null));
+      this.logger.warn(`Battery ROI engine rejected the input: ${message.log}`);
+      throw new BadRequestException(message.client);
     }
     if (!response.ok) {
       this.logger.warn(`Battery ROI engine returned ${response.status}`);

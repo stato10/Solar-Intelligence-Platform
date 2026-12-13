@@ -1,5 +1,6 @@
 import type { BatteryEntity } from "../domain/batteries/entities/battery.entity";
 import { buildBatteryLimits, readExclusivityGroups } from "./battery-roi-inputs";
+import { engineValidationMessage } from "./battery-roi.service";
 
 function battery(overrides: Partial<BatteryEntity> = {}): BatteryEntity {
   return {
@@ -40,6 +41,18 @@ describe("buildBatteryLimits", () => {
     expect(inputs.maxPowerKw.provenance).toEqual(passport);
     expect(inputs.annualDegradationPercent.provenance.source).toBe("user_input");
     expect(inputs.throughputToDateMwh.provenance.source).toBe("engine_estimate");
+  });
+});
+
+describe("engineValidationMessage", () => {
+  it("passes on the engine's own messages and hides schema messages", () => {
+    expect(engineValidationMessage({ detail: [{ msg: "Value error, Stream a: window only applies to power streams" }] }).client).toBe(
+      "Stream a: window only applies to power streams"
+    );
+    const schema = engineValidationMessage({ detail: [{ msg: "Input should be greater than 0", loc: ["body", "battery"] }] });
+    expect(schema.client).toBe("Check the revenue streams and battery inputs.");
+    expect(schema.log).toBe("Input should be greater than 0");
+    expect(engineValidationMessage(null).client).toBe("Check the revenue streams and battery inputs.");
   });
 });
 

@@ -50,6 +50,18 @@ class BatteryRoiTests(unittest.TestCase):
         self.assertEqual(r.binding.includedStreamIds, ["contract"])
         self.assertEqual(r.streams[0].bindingCase.exclusionReason, "mutually_exclusive_with:contract")
 
+    def test_overlapping_groups_keep_the_best_compatible_set(self):
+        # A conflicts with both; B + C (250) beats A alone (100) whatever the group order.
+        streams = [power("a", 1, 100), power("b", 1, 200), power("c", 1, 50)]
+        for groups in ([["a", "c"], ["a", "b"]], [["a", "b"], ["a", "c"]]):
+            r = run(streams, mutualExclusivity=groups)
+            self.assertEqual(r.binding.includedStreamIds, ["b", "c"])
+            self.assertEqual(r.streams[0].bindingCase.exclusionReason, "mutually_exclusive_with:b")
+
+    def test_exclusivity_ties_go_to_the_stream_listed_first(self):
+        r = run([power("a", 1, 100), power("b", 1, 100)], mutualExclusivity=[["b", "a"]])
+        self.assertEqual(r.binding.includedStreamIds, ["a"])
+
     def test_exclusivity_is_resolved_per_case(self):
         # A pending stream may win in the scenario without removing the binding stream from the binding case.
         r = run([power("reserve", 2, 100), power("pending", 2, 500, binding=False)], mutualExclusivity=[["reserve", "pending"]])
