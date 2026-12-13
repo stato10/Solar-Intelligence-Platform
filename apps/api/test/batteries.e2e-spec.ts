@@ -72,6 +72,8 @@ describe("Batteries (e2e)", () => {
       .send({ cycleCount: 120 })
       .expect(200);
     expect(updated.body.data.cycleCount).toBe(120);
+    expect(updated.body.data.createdAt).toBe(battery.createdAt);
+    expect(new Date(updated.body.data.updatedAt).getTime()).toBeGreaterThan(new Date(battery.updatedAt).getTime());
     expect(updated.body.data.stateOfHealthPercent).toBe(99);
 
     const list = await http

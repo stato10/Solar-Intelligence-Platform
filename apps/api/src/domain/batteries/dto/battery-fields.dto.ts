@@ -41,7 +41,7 @@ export class BatteryFieldsDto {
   @IsOptional() @IsNumber() @Min(0) @Max(10_000) carbonFootprintKgCo2ePerKwh?: number | null;
   @IsOptional() @IsNumber() @Min(0) @Max(100) recycledContentPercent?: number | null;
   @IsOptional() @IsInt() @Min(0) @Max(50) warrantyYears?: number | null;
-  @IsOptional() @IsNumber() @Min(0) @Max(10_000_000) warrantyThroughputMwh?: number | null;
+  @IsOptional() @IsNumber() @Min(0.001) @Max(10_000_000) warrantyThroughputMwh?: number | null;
   // Stored and returned only; the server never fetches it.
   @IsOptional() @IsUrl({ protocols: ["https"], require_protocol: true }) @MaxLength(2048) passportUrl?: string | null;
   @IsOptional() @IsIn(DATA_ACCESS_LEVELS) dataAccessLevel?: DataAccessLevel;

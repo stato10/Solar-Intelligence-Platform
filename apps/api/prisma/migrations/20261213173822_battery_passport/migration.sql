@@ -53,4 +53,5 @@ ALTER TABLE "Battery"
   ADD CONSTRAINT "Battery_stateOfHealthPercent_check" CHECK ("stateOfHealthPercent" IS NULL OR ("stateOfHealthPercent" >= 0 AND "stateOfHealthPercent" <= 100)),
   ADD CONSTRAINT "Battery_recycledContentPercent_check" CHECK ("recycledContentPercent" IS NULL OR ("recycledContentPercent" >= 0 AND "recycledContentPercent" <= 100)),
   ADD CONSTRAINT "Battery_cycleCount_check" CHECK ("cycleCount" IS NULL OR "cycleCount" >= 0),
+  ADD CONSTRAINT "Battery_warrantyThroughputMwh_check" CHECK ("warrantyThroughputMwh" IS NULL OR "warrantyThroughputMwh" > 0),
   ADD CONSTRAINT "Battery_provenance_object_check" CHECK (jsonb_typeof("provenance") = 'object');

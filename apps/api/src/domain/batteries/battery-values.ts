@@ -47,6 +47,22 @@ function setValue<K extends keyof BatteryValues>(target: BatteryValues, key: K, 
   target[key] = value;
 }
 
+/** Only the value columns: never id, siteId or timestamps, so `@updatedAt` still moves. */
+function pickValues(source: BatteryValues): BatteryValues {
+  const values = { ...EMPTY_VALUES, nominalCapacityKwh: source.nominalCapacityKwh };
+  for (const key of VALUE_KEYS) setValue(values, key, source[key]);
+  return values;
+}
+
+const DATE_KEYS: readonly string[] = BATTERY_DATE_FIELDS;
+
+function sameValue(key: keyof BatteryValues, stored: unknown, next: unknown): boolean {
+  if (DATE_KEYS.includes(key) && typeof stored === "string" && typeof next === "string") {
+    return new Date(stored).getTime() === new Date(next).getTime();
+  }
+  return stored === next;
+}
+
 /**
  * Applies a create/update payload to the stored values (none on create) and
  * returns the complete row to write, with provenance. Pure: `now` is passed in.
@@ -57,7 +73,7 @@ export function applyBatteryChanges(
   now: Date
 ): BatteryWrite {
   const values: BatteryValues = existing
-    ? { ...existing }
+    ? pickValues(existing)
     : { ...EMPTY_VALUES, nominalCapacityKwh: Number.NaN };
   const changed: string[] = [];
   const cleared: string[] = [];
@@ -65,6 +81,8 @@ export function applyBatteryChanges(
   for (const key of VALUE_KEYS) {
     const value = patch[key as keyof BatteryPatch];
     if (value === undefined) continue;
+    // Re-sending a stored value keeps its provenance (e.g. a form that PATCHes every field).
+    if (existing && sameValue(key, existing[key], value)) continue;
     if (value === null) {
       if (key === "dataAccessLevel") throw new BatteryValidationError("dataAccessLevel cannot be null");
       cleared.push(key);

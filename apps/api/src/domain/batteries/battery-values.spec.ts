@@ -38,6 +38,33 @@ describe("applyBatteryChanges", () => {
     expect(updated.provenance.stateOfHealthPercent?.observedAt).toBe(later.toISOString());
   });
 
+  it("writes only value columns and keeps provenance when a stored value is re-sent", () => {
+    const created = applyBatteryChanges(
+      null,
+      {
+        nominalCapacityKwh: 10,
+        stateOfHealthPercent: 97,
+        installedAt: "2026-01-01",
+        provenance: { stateOfHealthPercent: { source: "battery_passport", reliability: "verified" } }
+      },
+      now
+    );
+    const existing = {
+      ...created,
+      manufacturedAt: null,
+      installedAt: "2026-01-01T00:00:00.000Z",
+      stateOfHealthMeasuredAt: null,
+      id: "b1",
+      siteId: "s1",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z"
+    };
+    const updated = applyBatteryChanges(existing, { stateOfHealthPercent: 97, installedAt: "2026-01-01", label: "x" }, now);
+    expect(updated.provenance.stateOfHealthPercent).toEqual({ source: "battery_passport", reliability: "verified" });
+    expect(updated.provenance.installedAt?.observedAt).toBe(now.toISOString());
+    for (const key of ["id", "siteId", "createdAt", "updatedAt"]) expect(updated).not.toHaveProperty(key);
+  });
+
   it.each([
     [{ stateOfHealthPercent: 90 }, /nominalCapacityKwh is required/],
     [{ nominalCapacityKwh: 10, usableCapacityKwh: 11 }, /cannot exceed/],
