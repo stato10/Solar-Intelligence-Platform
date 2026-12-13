@@ -90,6 +90,23 @@ return `404`.
 `system_default` and `measured` are server-only. A field set without provenance is recorded as
 `user_input / reported` at the time of the write; clearing a field removes its provenance.
 
+### Battery ROI **[JWT, ownership-scoped via the battery's site, 30/min]** (ADR-0009)
+- `POST /api/v1/batteries/:id/roi` → engine `POST /battery/roi/v1`
+
+Request: `revenueStreams[]` (1–12: `id`, `kind`, `basis` = `energy` (`annualEnergyKwh`, `valuePerKwh`) |
+`power` (`committedPowerKw`, `valuePerKwYear`, `window`) | `fixed` (`annualFixed`),
+`serviceAvailability {expectedPercent, requiredPercent?}`, `regulatoryRuleCode?`), `mutualExclusivity`
+(groups of stream ids), `networkCharges {perKwhCharged, perKwhDischarged, fixedAnnual,
+gridChargingSharePercent, chargingEnergyExempt}`, `upfrontCost?`, `connectionCapex?`, `horizonYears?`,
+`discountRatePercent?`, `annualDegradationPercent?`, `maxCyclesPerYear?`.
+
+The server loads capacity, power, efficiency, SoH, cycle count and warranty throughput from the stored
+battery (defaults are marked `system_default / assumed` in `inputs`), and decides each stream's
+`binding` from its rule (a client-sent `binding` is rejected). Response: `inputs` (value + provenance per
+battery limit), `rules` (code, status, binding, reason, source), `result` = engine output with
+`streams[]` (per-case inclusion and exclusion reason), `binding` and `scenario` cases, each with a
+`doubleCountingCheck` and `financials` (null when the check fails).
+
 ### Regulatory rules **[JWT, read-only reference data]** (ADR-0009)
 - `GET /api/v1/regulatory-rules?jurisdiction=IL&category=&status=&page=&limit=`
 - `GET /api/v1/regulatory-rules/:code`

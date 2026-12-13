@@ -1,0 +1,113 @@
+import { BadRequestException, Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { BatteriesService } from "../domain/batteries/batteries.service";
+import { SolarSystemsService } from "../domain/solar-systems/solar-systems.service";
+import { RegulatoryRulesService } from "../regulation/regulatory-rules.service";
+import type { AssetProfile } from "../regulation/rule-binding";
+import { buildBatteryLimits, readExclusivityGroups } from "./battery-roi-inputs";
+import type { BatteryRoiRequestDto } from "./battery-roi.dto";
+
+const ENGINE_TIMEOUT_MS = 8000;
+
+function engineValidationMessage(body: unknown): string {
+  // FastAPI returns { detail: [{ msg }] } for model validation errors.
+  if (body && typeof body === "object" && "detail" in body) {
+    const detail = body.detail;
+    const first = Array.isArray(detail) ? detail[0] : detail;
+    const msg = first && typeof first === "object" && "msg" in first ? first.msg : first;
+    if (typeof msg === "string") return msg.replace(/^Value error, /, "").slice(0, 300);
+  }
+  return "Check the revenue streams and battery inputs.";
+}
+
+@Injectable()
+export class BatteryRoiService {
+  private readonly logger = new Logger(BatteryRoiService.name);
+
+  constructor(
+    private readonly batteries: BatteriesService,
+    private readonly solarSystems: SolarSystemsService,
+    private readonly rules: RegulatoryRulesService,
+    private readonly config: ConfigService
+  ) {}
+
+  async calculate(batteryId: string, request: BatteryRoiRequestDto, requesterId: string, asOf = new Date()) {
+    const battery = await this.batteries.findOne(batteryId, requesterId);
+    const streamIds = request.revenueStreams.map((s) => s.id);
+    if (new Set(streamIds).size !== streamIds.length) throw new BadRequestException("Revenue stream ids must be unique");
+    const groups = readExclusivityGroups(request.mutualExclusivity, streamIds);
+    if (typeof groups === "string") throw new BadRequestException(groups);
+
+    const solar = await this.solarSystems.findAll({ siteId: battery.siteId, limit: 1 }, requesterId);
+    const pv = solar.items[0];
+    // Segment and connection voltage are unknown for now, so rules that depend
+    // on them resolve to "applicability_unknown" and never bind.
+    const asset: AssetProfile = {
+      assetType: pv ? "pv_plus_storage" : "storage",
+      capacityKw: pv?.systemSizeKw,
+      storageKwh: battery.nominalCapacityKwh
+    };
+    const codes = request.revenueStreams.flatMap((s) => (s.regulatoryRuleCode ? [s.regulatoryRuleCode.toUpperCase()] : []));
+    const resolved = await this.rules.resolveForAsset(codes, asset, asOf);
+
+    const { limits, inputs } = buildBatteryLimits(battery, request);
+    const enginePayload = {
+      battery: limits,
+      upfrontCost: request.upfrontCost ?? null,
+      connectionCapex: request.connectionCapex ?? 0,
+      horizonYears: request.horizonYears ?? 10,
+      discountRatePercent: request.discountRatePercent ?? 0,
+      revenueStreams: request.revenueStreams.map((s) => {
+        const code = s.regulatoryRuleCode?.toUpperCase();
+        return { ...s, regulatoryRuleCode: code ?? null, binding: code ? resolved.get(code)!.binding.binding : true };
+      }),
+      mutualExclusivity: groups,
+      networkCharges: request.networkCharges ?? {}
+    };
+
+    const result = await this.callEngine(enginePayload);
+    return {
+      batteryId: battery.id,
+      asOf: asOf.toISOString(),
+      inputs,
+      rules: [...resolved.values()].map(({ rule, binding }) => ({
+        code: rule.code,
+        jurisdiction: rule.jurisdiction,
+        status: rule.status,
+        effectiveDate: rule.effectiveDate,
+        binding: binding.binding,
+        reason: binding.reason,
+        sourceUrl: rule.sourceUrl
+      })),
+      result
+    };
+  }
+
+  private async callEngine(payload: unknown): Promise<unknown> {
+    const base = this.config.get<string>("app.engineBaseUrl") ?? "http://localhost:8000";
+    let response: Response;
+    try {
+      response = await fetch(`${base}/battery/roi/v1`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(ENGINE_TIMEOUT_MS)
+      });
+    } catch (error) {
+      this.logger.warn(`Battery ROI engine call failed: ${error instanceof Error ? error.message : String(error)}`);
+      throw new ServiceUnavailableException("Battery ROI is temporarily unavailable. Please retry.");
+    }
+    if (response.status === 422) {
+      throw new BadRequestException(engineValidationMessage(await response.json().catch(() => null)));
+    }
+    if (!response.ok) {
+      this.logger.warn(`Battery ROI engine returned ${response.status}`);
+      throw new ServiceUnavailableException("Battery ROI is temporarily unavailable. Please retry.");
+    }
+    try {
+      return await response.json();
+    } catch {
+      throw new ServiceUnavailableException("Battery ROI returned an invalid response. Please retry.");
+    }
+  }
+}
