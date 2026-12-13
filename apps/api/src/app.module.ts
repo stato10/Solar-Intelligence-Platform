@@ -24,9 +24,10 @@ import { ProductsModule } from "./products/products.module";
 import { DataIngestionModule } from "./data-ingestion/data-ingestion.module";
 import { TelemetryModule } from "./telemetry/telemetry.module";
 import { UpgradesModule } from "./upgrades/upgrades.module";
+import { RegulationModule } from "./regulation/regulation.module";
 
 @Module({
-  imports: [ScheduleModule.forRoot(), ThrottlerModule.forRoot(THROTTLER_OPTIONS), ConfigModule, PrismaModule, AuthModule, IntegrationsModule, DomainModule, DashboardModule, AiModule, LeadsModule, MarketplaceModule, ProvidersModule, ProductsModule, DataIngestionModule, TelemetryModule, UpgradesModule],
+  imports: [ScheduleModule.forRoot(), ThrottlerModule.forRoot(THROTTLER_OPTIONS), ConfigModule, PrismaModule, AuthModule, IntegrationsModule, DomainModule, DashboardModule, AiModule, LeadsModule, MarketplaceModule, ProvidersModule, ProductsModule, DataIngestionModule, TelemetryModule, UpgradesModule, RegulationModule],
   controllers: [AppController],
   providers: [
     AppService,

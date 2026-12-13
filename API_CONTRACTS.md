@@ -90,6 +90,18 @@ return `404`.
 `system_default` and `measured` are server-only. A field set without provenance is recorded as
 `user_input / reported` at the time of the write; clearing a field removes its provenance.
 
+### Regulatory rules **[JWT, read-only reference data]** (ADR-0009)
+- `GET /api/v1/regulatory-rules?jurisdiction=IL&category=&status=&page=&limit=`
+- `GET /api/v1/regulatory-rules/:code`
+
+Each rule has `jurisdiction` (ISO 3166-1, `EU` allowed, optional subdivision), `category`, `status`
+(`draft | consultation | pending_decision | enacted | superseded | withdrawn`), `publishedAt`,
+`effectiveDate`, `expiresAt`, `applicabilityThreshold` (`minCapacityKw`, `maxCapacityKw`,
+`storageKwhAbove`, `minVoltageKv`, `assetTypes`, `segments`), `parameters`, `sourceUrl`,
+`lastReviewedAt`, and computed `inForce` / `inForceReason`. A rule binds a calculation only when it is
+`enacted`, has an `effectiveDate` not in the future, has not expired, and its threshold is known to
+match the asset (`applicability_unknown` never binds). `IL-URBAN-PREMIUM-2026` is `pending_decision`.
+
 ### Marketplace & Leads
 - `POST /api/v1/marketplace/opportunities/derive` — derives marketplace opportunities from a dashboard aggregate (+ optional AI insights)
 - `GET /api/v1/providers` — marketplace provider catalog

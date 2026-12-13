@@ -416,3 +416,54 @@ model Battery {
 
   @@index([siteId])
 }
+
+// -------------------------------------------------------------
+// 10. Regulatory rules reference data (ADR-0009)
+// -------------------------------------------------------------
+
+enum RegulatoryRuleStatus {
+  draft
+  consultation
+  pending_decision
+  enacted
+  superseded
+  withdrawn
+}
+
+enum RegulatoryRuleCategory {
+  premium
+  feed_in_tariff
+  storage_obligation
+  grid_connection
+  network_charge
+  revenue_stacking
+  export_limit
+  product_compliance
+}
+
+// A rule only changes a binding calculation when it is enacted, in effect and
+// its applicabilityThreshold matches the asset (src/regulation/rule-binding.ts).
+model RegulatoryRule {
+  id                     String                 @id @default(uuid())
+  // Stable reference used by calculations, e.g. IL-URBAN-PREMIUM-2026.
+  code                   String                 @unique
+  // ISO 3166-1 alpha-2 (EU allowed), optionally with a subdivision: IL, PH, US-CA.
+  jurisdiction           String
+  category               RegulatoryRuleCategory
+  title                  String
+  summary                String?
+  status                 RegulatoryRuleStatus
+  publishedAt            DateTime?
+  effectiveDate          DateTime?
+  expiresAt              DateTime?
+  // { minCapacityKw?, maxCapacityKw?, storageKwhAbove?, minVoltageKv?, assetTypes?, segments? }
+  applicabilityThreshold Json?
+  // Rule-specific values, e.g. { minStoragePowerPercent: 20, minStorageDurationHours: 2 }.
+  parameters             Json?
+  sourceUrl              String
+  lastReviewedAt         DateTime
+  createdAt              DateTime               @default(now())
+  updatedAt              DateTime               @updatedAt
+
+  @@index([jurisdiction, status])
+}
