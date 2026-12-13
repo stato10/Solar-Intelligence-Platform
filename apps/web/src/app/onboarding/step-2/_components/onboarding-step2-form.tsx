@@ -73,6 +73,9 @@ export function OnboardingStep2Form() {
   useEffect(() => {
     const snapshot = parseStep1Snapshot(localStorage.getItem(STEP1_SNAPSHOT_KEY));
     if (!snapshot?.siteId) {
+      // Hydrating from localStorage must happen after mount (it is not
+      // available during server render), so setting state here is intended.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSnapshotError(
         "Step 1 data missing or stale. Please complete step 1 again. This can happen after a backend restart."
       );
