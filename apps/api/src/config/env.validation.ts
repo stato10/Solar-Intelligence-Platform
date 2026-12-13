@@ -1,3 +1,5 @@
+import { BOOLEAN_FLAG_NAMES } from "./feature-flags";
+
 type EnvInput = Record<string, unknown>;
 
 function ensureNumber(name: string, value: unknown) {
@@ -14,6 +16,13 @@ function ensureNumber(name: string, value: unknown) {
 export function validateEnv(config: EnvInput) {
   if (typeof config.JWT_SECRET !== "string" || config.JWT_SECRET.trim().length < 32) {
     throw new Error("JWT_SECRET must be set and at least 32 characters long");
+  }
+
+  for (const flag of BOOLEAN_FLAG_NAMES) {
+    const value = config[flag];
+    if (value !== undefined && value !== "" && value !== "true" && value !== "false") {
+      throw new Error(`${flag} must be true or false`);
+    }
   }
 
   ensureNumber("API_PORT", config.API_PORT);

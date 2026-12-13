@@ -86,9 +86,12 @@ export class LeadsService {
       }
     }
 
+    // Always scope to the requester: the demo site id is shared by every
+    // visitor, so filtering by siteId alone would expose other users' leads.
     return (this.prisma as any).leadIntent.findMany({
       where: {
         siteId,
+        userId,
       },
       orderBy: {
         createdAt: 'desc',

@@ -24,7 +24,9 @@ enum OccupancyProfile {
 model User {
   id           String   @id @default(uuid())
   email        String   @unique
-  passwordHash String   // Secure bcrypt hash
+  // bcrypt hash. Null = no password set yet (account cannot log in with a
+  // password until one is set), e.g. admin-provisioned or demo-seeded users.
+  passwordHash String?
   fullName     String
   role         Role     @default(owner)
   createdAt    DateTime @default(now())

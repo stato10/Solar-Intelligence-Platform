@@ -1,5 +1,16 @@
-import { Body, Controller, Get, Headers, Param, Post, Request, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  NotFoundException,
+  Param,
+  Post,
+  Request,
+  UseGuards
+} from "@nestjs/common";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
+import { isDemoSeedEnabled, isPublicDemoEnabled } from "../config/feature-flags";
 import { DashboardDemoSeedService } from "./dashboard-demo-seed.service";
 import { AggregateDashboardRequestDto } from "./dto/aggregate-dashboard.dto";
 import { DemoSeedRequestDto } from "./dto/demo-seed-request.dto";
@@ -16,8 +27,9 @@ export class DashboardController {
 
   /**
    * Site-backed aggregate: reads persisted site/system/tariff records, so
-   * it requires an authenticated owner. The stateless POST /aggregate stays
-   * public for the anonymous demo experience (client supplies all inputs).
+   * it requires an authenticated owner. The POST /aggregate endpoint is the
+   * anonymous demo: the client supplies all inputs, and it never reads or
+   * writes persisted site data (see AggregatePersistence).
    */
   @UseGuards(JwtAuthGuard)
   @Get("site/:siteId")
@@ -46,7 +58,13 @@ export class DashboardController {
     @Body() payload: AggregateDashboardRequestDto,
     @Headers("x-correlation-id") correlationId?: string
   ) {
-    const data = await this.dashboardService.aggregate(payload, correlationId);
+    if (!isPublicDemoEnabled()) {
+      throw new NotFoundException();
+    }
+    // Stateless on purpose: payload.siteId is untrusted here.
+    const data = await this.dashboardService.aggregate(payload, correlationId, {
+      persistence: "none"
+    });
     return {
       success: true,
       data,
@@ -62,6 +80,9 @@ export class DashboardController {
     @Body() payload: DemoSeedRequestDto = {},
     @Headers("x-correlation-id") correlationId?: string
   ) {
+    if (!isDemoSeedEnabled()) {
+      throw new NotFoundException();
+    }
     const data = await this.dashboardDemoSeedService.seed(correlationId, payload);
     return {
       success: true,

@@ -1,5 +1,4 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
-import { hashSync } from "bcryptjs";
 import { SiteEntity } from "../domain/sites/entities/site.entity";
 import { SolarSystemEntity } from "../domain/solar-systems/entities/solar-system.entity";
 import { TariffEntity } from "../domain/tariffs/entities/tariff.entity";
@@ -8,8 +7,6 @@ import { PrismaService } from "../prisma/prisma.service";
 import { AggregateDashboardRequestDto } from "./dto/aggregate-dashboard.dto";
 import { DemoSeedFailureStep, DemoSeedRequestDto } from "./dto/demo-seed-request.dto";
 import { DashboardService } from "./dashboard.service";
-
-const DEMO_SEED_PLACEHOLDER_PASSWORD_HASH = hashSync("demo_seed_placeholder_password", 10);
 
 @Injectable()
 export class DashboardDemoSeedService {
@@ -35,7 +32,9 @@ export class DashboardDemoSeedService {
             fullName: "Demo Owner",
             email: userEmail,
             role: "owner",
-            passwordHash: DEMO_SEED_PLACEHOLDER_PASSWORD_HASH
+            // Demo owners have no password: the account exists only to own
+            // demo data and can never be logged into.
+            passwordHash: null
           }
         }));
       this.throwIfInjectedFailure("user", options.failAfterStep);
@@ -117,7 +116,9 @@ export class DashboardDemoSeedService {
       }
     };
 
-    const dashboard = await this.dashboardService.aggregate(aggregatePayload, correlationId);
+    const dashboard = await this.dashboardService.aggregate(aggregatePayload, correlationId, {
+      persistence: "site"
+    });
     return {
       user: seeded.user,
       site: seeded.site,
