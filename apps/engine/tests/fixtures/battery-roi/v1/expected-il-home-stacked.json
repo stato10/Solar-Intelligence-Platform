@@ -1,0 +1,308 @@
+{
+  "version": "battery-roi-v1",
+  "streams": [
+    {
+      "id": "self-use",
+      "kind": "self_consumption",
+      "basis": "energy",
+      "binding": true,
+      "regulatoryRuleCode": null,
+      "annualValueYear1": 1364.0,
+      "bindingCase": {
+        "included": true,
+        "exclusionReason": null
+      },
+      "scenarioCase": {
+        "included": true,
+        "exclusionReason": null
+      }
+    },
+    {
+      "id": "tou-arbitrage",
+      "kind": "energy_arbitrage",
+      "basis": "energy",
+      "binding": true,
+      "regulatoryRuleCode": null,
+      "annualValueYear1": 210.0,
+      "bindingCase": {
+        "included": true,
+        "exclusionReason": null
+      },
+      "scenarioCase": {
+        "included": true,
+        "exclusionReason": null
+      }
+    },
+    {
+      "id": "evening-reserve",
+      "kind": "ancillary_service",
+      "basis": "power",
+      "binding": true,
+      "regulatoryRuleCode": null,
+      "annualValueYear1": 256.5,
+      "bindingCase": {
+        "included": true,
+        "exclusionReason": null
+      },
+      "scenarioCase": {
+        "included": true,
+        "exclusionReason": null
+      }
+    },
+    {
+      "id": "utility-contract",
+      "kind": "utility_contract",
+      "basis": "power",
+      "binding": true,
+      "regulatoryRuleCode": null,
+      "annualValueYear1": 210.0,
+      "bindingCase": {
+        "included": false,
+        "exclusionReason": "mutually_exclusive_with:evening-reserve"
+      },
+      "scenarioCase": {
+        "included": false,
+        "exclusionReason": "mutually_exclusive_with:evening-reserve"
+      }
+    },
+    {
+      "id": "urban-premium",
+      "kind": "premium",
+      "basis": "fixed",
+      "binding": false,
+      "regulatoryRuleCode": "IL-URBAN-PREMIUM-2026",
+      "annualValueYear1": 180.0,
+      "bindingCase": {
+        "included": false,
+        "exclusionReason": "non_binding_rule"
+      },
+      "scenarioCase": {
+        "included": true,
+        "exclusionReason": null
+      }
+    }
+  ],
+  "binding": {
+    "includedStreamIds": [
+      "self-use",
+      "tou-arbitrage",
+      "evening-reserve"
+    ],
+    "doubleCountingCheck": {
+      "passed": true,
+      "committedEnergyKwh": 2800.0,
+      "deliverableEnergyKwh": 2940.0,
+      "committedPowerKwByWindow": {
+        "all_day": 0.0,
+        "evening_peak": 3.0
+      },
+      "maxPowerKw": 5.0,
+      "issues": []
+    },
+    "financials": {
+      "annualRevenueYear1": 1830.5,
+      "annualNetworkChargesYear1": 86.67,
+      "annualNetYear1": 1743.83,
+      "upfrontCost": 25500.0,
+      "paybackYears": null,
+      "horizonNet": -9099.65,
+      "netPresentValue": -12118.31,
+      "projectedThroughputMwh": 27.297,
+      "warrantyExceededInYear": 10,
+      "yearly": [
+        {
+          "year": 1,
+          "stateOfHealthPercent": 98.0,
+          "dischargedKwh": 2800.0,
+          "revenue": 1830.5,
+          "networkCharges": 86.67,
+          "net": 1743.83
+        },
+        {
+          "year": 2,
+          "stateOfHealthPercent": 95.55,
+          "dischargedKwh": 2800.0,
+          "revenue": 1830.5,
+          "networkCharges": 86.67,
+          "net": 1743.83
+        },
+        {
+          "year": 3,
+          "stateOfHealthPercent": 93.161,
+          "dischargedKwh": 2794.837,
+          "revenue": 1827.6,
+          "networkCharges": 86.58,
+          "net": 1741.02
+        },
+        {
+          "year": 4,
+          "stateOfHealthPercent": 90.832,
+          "dischargedKwh": 2724.967,
+          "revenue": 1788.32,
+          "networkCharges": 85.42,
+          "net": 1702.9
+        },
+        {
+          "year": 5,
+          "stateOfHealthPercent": 88.561,
+          "dischargedKwh": 2656.842,
+          "revenue": 1750.02,
+          "networkCharges": 84.28,
+          "net": 1665.74
+        },
+        {
+          "year": 6,
+          "stateOfHealthPercent": 86.347,
+          "dischargedKwh": 2590.421,
+          "revenue": 1712.69,
+          "networkCharges": 83.17,
+          "net": 1629.51
+        },
+        {
+          "year": 7,
+          "stateOfHealthPercent": 84.189,
+          "dischargedKwh": 2525.661,
+          "revenue": 1676.28,
+          "networkCharges": 82.09,
+          "net": 1594.19
+        },
+        {
+          "year": 8,
+          "stateOfHealthPercent": 82.084,
+          "dischargedKwh": 2462.519,
+          "revenue": 1640.79,
+          "networkCharges": 81.04,
+          "net": 1559.75
+        },
+        {
+          "year": 9,
+          "stateOfHealthPercent": 80.032,
+          "dischargedKwh": 2400.956,
+          "revenue": 1606.18,
+          "networkCharges": 80.02,
+          "net": 1526.16
+        },
+        {
+          "year": 10,
+          "stateOfHealthPercent": 78.031,
+          "dischargedKwh": 2340.932,
+          "revenue": 1572.44,
+          "networkCharges": 79.02,
+          "net": 1493.42
+        }
+      ]
+    }
+  },
+  "scenario": {
+    "includedStreamIds": [
+      "self-use",
+      "tou-arbitrage",
+      "evening-reserve",
+      "urban-premium"
+    ],
+    "doubleCountingCheck": {
+      "passed": true,
+      "committedEnergyKwh": 2800.0,
+      "deliverableEnergyKwh": 2940.0,
+      "committedPowerKwByWindow": {
+        "all_day": 0.0,
+        "evening_peak": 3.0
+      },
+      "maxPowerKw": 5.0,
+      "issues": []
+    },
+    "financials": {
+      "annualRevenueYear1": 2010.5,
+      "annualNetworkChargesYear1": 86.67,
+      "annualNetYear1": 1923.83,
+      "upfrontCost": 25500.0,
+      "paybackYears": null,
+      "horizonNet": -7299.65,
+      "netPresentValue": -10658.35,
+      "projectedThroughputMwh": 27.297,
+      "warrantyExceededInYear": 10,
+      "yearly": [
+        {
+          "year": 1,
+          "stateOfHealthPercent": 98.0,
+          "dischargedKwh": 2800.0,
+          "revenue": 2010.5,
+          "networkCharges": 86.67,
+          "net": 1923.83
+        },
+        {
+          "year": 2,
+          "stateOfHealthPercent": 95.55,
+          "dischargedKwh": 2800.0,
+          "revenue": 2010.5,
+          "networkCharges": 86.67,
+          "net": 1923.83
+        },
+        {
+          "year": 3,
+          "stateOfHealthPercent": 93.161,
+          "dischargedKwh": 2794.837,
+          "revenue": 2007.6,
+          "networkCharges": 86.58,
+          "net": 1921.02
+        },
+        {
+          "year": 4,
+          "stateOfHealthPercent": 90.832,
+          "dischargedKwh": 2724.967,
+          "revenue": 1968.32,
+          "networkCharges": 85.42,
+          "net": 1882.9
+        },
+        {
+          "year": 5,
+          "stateOfHealthPercent": 88.561,
+          "dischargedKwh": 2656.842,
+          "revenue": 1930.02,
+          "networkCharges": 84.28,
+          "net": 1845.74
+        },
+        {
+          "year": 6,
+          "stateOfHealthPercent": 86.347,
+          "dischargedKwh": 2590.421,
+          "revenue": 1892.69,
+          "networkCharges": 83.17,
+          "net": 1809.51
+        },
+        {
+          "year": 7,
+          "stateOfHealthPercent": 84.189,
+          "dischargedKwh": 2525.661,
+          "revenue": 1856.28,
+          "networkCharges": 82.09,
+          "net": 1774.19
+        },
+        {
+          "year": 8,
+          "stateOfHealthPercent": 82.084,
+          "dischargedKwh": 2462.519,
+          "revenue": 1820.79,
+          "networkCharges": 81.04,
+          "net": 1739.75
+        },
+        {
+          "year": 9,
+          "stateOfHealthPercent": 80.032,
+          "dischargedKwh": 2400.956,
+          "revenue": 1786.18,
+          "networkCharges": 80.02,
+          "net": 1706.16
+        },
+        {
+          "year": 10,
+          "stateOfHealthPercent": 78.031,
+          "dischargedKwh": 2340.932,
+          "revenue": 1752.44,
+          "networkCharges": 79.02,
+          "net": 1673.42
+        }
+      ]
+    }
+  }
+}
