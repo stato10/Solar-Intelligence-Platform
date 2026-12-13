@@ -42,17 +42,17 @@ canonical definitions live in `apps/api/prisma/schema.prisma`.
 - `id`, `siteId` (unique FK → Site), `hasBoiler`, `hasEv`, `hasBattery`, `hasDishwasher`, `hasWashingMachine`, `hasAc`, `usageFlexibilityLevel` (1–5), `flexibleLoadShiftingPossible`, `openToUpgrades`, `homeOccupancyProfile` (`mostly_day` | `mostly_evening` | `mixed`), `createdAt`, `updatedAt`
 
 ### `Tariff`
-- `id`, `siteId` (FK → Site, cascade), `selfConsumptionRate`, `exportRate`, `currency`, `isActive`, `effectiveFrom`, `effectiveUntil?`, `createdAt`, `updatedAt`
+- `id`, `siteId` (FK → Site, cascade), `selfConsumptionRate` / `exportRate` (NUMERIC(12,4), money per kWh), `currency`, `isActive`, `effectiveFrom`, `effectiveUntil?`, `createdAt`, `updatedAt`
 
 ### Marketplace: `Provider`, `Product`, `LeadIntent`, `RecommendationLink`
 - `Provider`: `id`, `name`, `slug` (unique), `category` (cleaning/maintenance/installation/battery/ev_charging/automation), `description?`, `serviceAreas[]`, contact fields, `isActive`.
 - `Product`: `id`, `name`, `slug` (unique), `category` (battery/ev_charger/switcher/cooling/automatic_cleaning), `brand?`, price range, `affiliateUrl?`, `isActive`.
-- `LeadIntent`: `id`, `siteId`, `userId`, `sourceType` (…_recommendation), `sourceReference?`, `title`, `message?`, `status` (new_lead/submitted/contacted/closed/cancelled), `estimatedValue?`, `metadataJson?`.
+- `LeadIntent`: `id`, `siteId?` (FK → Site, set null; null for demo-dashboard leads), `userId` (FK → User, cascade), `sourceType` (…_recommendation), `sourceReference?`, `title`, `message?`, `status` (new_lead/submitted/contacted/closed/cancelled), `estimatedValue?` (NUMERIC(12,2)), `metadataJson?`.
 - `RecommendationLink`: `id`, `triggerType`, `providerId?`, `productId?`, `priority`, `countryCode?`, `isActive`.
 
 ### Snapshot & summary cache: `SiteCurrentSnapshot`, `SiteDailySummary`, `SiteMonthlySummary`
 - `SiteCurrentSnapshot`: one per site — `fetchedAt`, `weatherJson?`, `solarJson?`, `aggregateJson?`, `aiContextJson?`.
-- `SiteDailySummary`: unique per `(siteId, date)` — `expectedKwh`, `actualKwh`, `deviationPercent`, `soilingScore?`, `heatScore?`, `dailySavings?`.
+- `SiteDailySummary`: unique per `(siteId, date)` — `expectedKwh`, `actualKwh`, `deviationPercent`, `soilingScore?`, `heatScore?`, `dailySavings?` (NUMERIC(12,2)).
 - `SiteMonthlySummary`: unique per `(siteId, month)` — `totalExpected`, `totalActual`, `totalSavings?`, `avgDeviation`.
 
 ### Telemetry (Phase 9): `InverterConnection`, `TelemetryReading`
@@ -90,7 +90,8 @@ exist in the live schema yet:
 - `Site (1) -> (1) SiteCurrentSnapshot`
 - `Site (1) -> (N) SiteDailySummary`
 - `Site (1) -> (N) SiteMonthlySummary`
-- `LeadIntent` references `siteId`/`userId` by value (indexed, no FK) to survive demo-site flows.
+- `LeadIntent` has real FKs: deleting a user deletes their leads; deleting a site keeps its leads with `siteId = null`. Leads raised on the shared demo site (`site-demo-001`) are stored with `siteId = null`.
+- Money is stored as NUMERIC (Prisma `Decimal`): tariff rates (12,4); product prices, lead values and daily/monthly savings (12,2). The API converts them to JSON numbers at the repository boundary.
 - `RecommendationLink (N) -> (0..1) Provider / Product`
 
 ## Indexing Strategy (Live)

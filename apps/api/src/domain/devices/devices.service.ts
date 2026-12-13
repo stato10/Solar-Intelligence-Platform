@@ -1,5 +1,5 @@
 import { ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
-import { paginateArray } from "../common/pagination";
+import { resolvePageWindow, toPaginatedResult } from "../common/pagination";
 import { SitesService } from "../sites/sites.service";
 import { CreateDeviceProfileDto } from "./dto/create-device-profile.dto";
 import { DevicesListQueryDto } from "./dto/devices-list-query.dto";
@@ -15,19 +15,16 @@ export class DevicesService {
   ) {}
 
   async findAll(query: DevicesListQueryDto, requesterId?: string) {
-    const profiles = await this.devicesRepository.findAll();
-    let filtered = query.siteId
-      ? profiles.filter((profile) => profile.siteId === query.siteId)
-      : profiles;
-    if (requesterId !== undefined) {
-      if (query.siteId) {
-        await this.sitesService.findOne(query.siteId, requesterId);
-      } else {
-        const ownedSiteIds = await this.sitesService.getOwnedSiteIds(requesterId);
-        filtered = filtered.filter((profile) => ownedSiteIds.has(profile.siteId));
-      }
+    if (requesterId !== undefined && query.siteId) {
+      // 404 for a site the caller does not own, instead of an empty page.
+      await this.sitesService.findOne(query.siteId, requesterId);
     }
-    return paginateArray(filtered, query);
+    const window = resolvePageWindow(query);
+    const page = await this.devicesRepository.findPage(
+      { siteId: query.siteId, ownerUserId: requesterId },
+      window
+    );
+    return toPaginatedResult(page, window);
   }
 
   async create(payload: CreateDeviceProfileDto, requesterId?: string) {

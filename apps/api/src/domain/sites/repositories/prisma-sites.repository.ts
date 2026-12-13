@@ -1,9 +1,10 @@
 import { Injectable } from "@nestjs/common";
-import { PrismaService } from "../../../prisma/prisma.service";
+import { PageOf, PageWindow } from "../../common/pagination";
+import { Prisma, PrismaService } from "../../../prisma/prisma.service";
 import { CreateSiteDto } from "../dto/create-site.dto";
 import { UpdateSiteDto } from "../dto/update-site.dto";
 import { SiteEntity } from "../entities/site.entity";
-import { SitesRepository } from "./sites.repository";
+import { SitesListFilter, SitesRepository } from "./sites.repository";
 
 function toSiteEntity(model: {
   id: string;
@@ -31,11 +32,28 @@ function toSiteEntity(model: {
 export class PrismaSitesRepository implements SitesRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(): Promise<SiteEntity[]> {
-    const sites = await this.prisma.site.findMany({
-      orderBy: { createdAt: "desc" }
-    });
-    return sites.map(toSiteEntity);
+  async findPage(filter: SitesListFilter, window: PageWindow): Promise<PageOf<SiteEntity>> {
+    const where: Prisma.SiteWhereInput = {
+      ...(filter.userId ? { userId: filter.userId } : {}),
+      ...(filter.search
+        ? {
+            OR: [
+              { siteName: { contains: filter.search, mode: "insensitive" } },
+              { address: { contains: filter.search, mode: "insensitive" } }
+            ]
+          }
+        : {})
+    };
+    const [sites, total] = await this.prisma.$transaction([
+      this.prisma.site.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        skip: window.skip,
+        take: window.take
+      }),
+      this.prisma.site.count({ where })
+    ]);
+    return { items: sites.map(toSiteEntity), total };
   }
 
   async findById(id: string): Promise<SiteEntity | null> {

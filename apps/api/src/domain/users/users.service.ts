@@ -1,5 +1,5 @@
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
-import { paginateArray } from "../common/pagination";
+import { resolvePageWindow, toPaginatedResult } from "../common/pagination";
 import { CreateUserDto } from "./dto/create-user.dto";
 import { UpdateUserDto } from "./dto/update-user.dto";
 import { UsersListQueryDto } from "./dto/users-list-query.dto";
@@ -13,21 +13,12 @@ export class UsersService {
   ) {}
 
   async findAll(query: UsersListQueryDto) {
-    const users = await this.usersRepository.findAll();
-    const search = query.search?.trim().toLowerCase();
-    const filtered = users.filter((user) => {
-      if (query.role && user.role !== query.role) {
-        return false;
-      }
-      if (!search) {
-        return true;
-      }
-      return (
-        user.fullName.toLowerCase().includes(search) ||
-        user.email.toLowerCase().includes(search)
-      );
-    });
-    return paginateArray(filtered, query);
+    const window = resolvePageWindow(query);
+    const page = await this.usersRepository.findPage(
+      { role: query.role, search: query.search?.trim() || undefined },
+      window
+    );
+    return toPaginatedResult(page, window);
   }
 
   async create(payload: CreateUserDto) {

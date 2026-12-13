@@ -1,9 +1,10 @@
 import { Injectable } from "@nestjs/common";
-import { PrismaService } from "../../../prisma/prisma.service";
+import { PageOf, PageWindow } from "../../common/pagination";
+import { Prisma, PrismaService } from "../../../prisma/prisma.service";
 import { CreateSolarSystemDto } from "../dto/create-solar-system.dto";
 import { UpdateSolarSystemDto } from "../dto/update-solar-system.dto";
 import { SolarSystemEntity } from "../entities/solar-system.entity";
-import { SolarSystemsRepository } from "./solar-systems.repository";
+import { SolarSystemsListFilter, SolarSystemsRepository } from "./solar-systems.repository";
 
 function toSolarSystemEntity(model: {
   id: string;
@@ -43,11 +44,21 @@ function toSolarSystemEntity(model: {
 export class PrismaSolarSystemsRepository implements SolarSystemsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(): Promise<SolarSystemEntity[]> {
-    const systems = await this.prisma.solarSystem.findMany({
-      orderBy: { createdAt: "desc" }
-    });
-    return systems.map(toSolarSystemEntity);
+  async findPage(filter: SolarSystemsListFilter, window: PageWindow): Promise<PageOf<SolarSystemEntity>> {
+    const where: Prisma.SolarSystemWhereInput = {
+      ...(filter.siteId ? { siteId: filter.siteId } : {}),
+      ...(filter.ownerUserId ? { site: { userId: filter.ownerUserId } } : {})
+    };
+    const [systems, total] = await this.prisma.$transaction([
+      this.prisma.solarSystem.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        skip: window.skip,
+        take: window.take
+      }),
+      this.prisma.solarSystem.count({ where })
+    ]);
+    return { items: systems.map(toSolarSystemEntity), total };
   }
 
   async findById(id: string): Promise<SolarSystemEntity | null> {

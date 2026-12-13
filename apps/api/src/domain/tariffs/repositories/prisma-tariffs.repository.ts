@@ -1,23 +1,25 @@
 import { Injectable } from "@nestjs/common";
-import { PrismaService } from "../../../prisma/prisma.service";
+import { decimalToNumber } from "../../../common/decimal";
+import { PageOf, PageWindow } from "../../common/pagination";
+import { Prisma, PrismaService } from "../../../prisma/prisma.service";
 import { CreateTariffDto } from "../dto/create-tariff.dto";
 import { UpdateTariffDto } from "../dto/update-tariff.dto";
 import { TariffEntity } from "../entities/tariff.entity";
-import { TariffsRepository } from "./tariffs.repository";
+import { TariffsListFilter, TariffsRepository } from "./tariffs.repository";
 
 function toTariffEntity(model: {
   id: string;
   siteId: string;
-  selfConsumptionRate: number;
-  exportRate: number;
+  selfConsumptionRate: Prisma.Decimal | number;
+  exportRate: Prisma.Decimal | number;
   currency: string;
   effectiveFrom: Date;
 }): TariffEntity {
   return {
     id: model.id,
     siteId: model.siteId,
-    selfConsumptionRate: model.selfConsumptionRate,
-    exportRate: model.exportRate,
+    selfConsumptionRate: decimalToNumber(model.selfConsumptionRate),
+    exportRate: decimalToNumber(model.exportRate),
     currency: model.currency,
     effectiveFrom: model.effectiveFrom.toISOString()
   };
@@ -27,11 +29,22 @@ function toTariffEntity(model: {
 export class PrismaTariffsRepository implements TariffsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(): Promise<TariffEntity[]> {
-    const tariffs = await this.prisma.tariff.findMany({
-      orderBy: { createdAt: "desc" }
-    });
-    return tariffs.map(toTariffEntity);
+  async findPage(filter: TariffsListFilter, window: PageWindow): Promise<PageOf<TariffEntity>> {
+    const where: Prisma.TariffWhereInput = {
+      ...(filter.siteId ? { siteId: filter.siteId } : {}),
+      ...(filter.currency ? { currency: filter.currency } : {}),
+      ...(filter.ownerUserId ? { site: { userId: filter.ownerUserId } } : {})
+    };
+    const [tariffs, total] = await this.prisma.$transaction([
+      this.prisma.tariff.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        skip: window.skip,
+        take: window.take
+      }),
+      this.prisma.tariff.count({ where })
+    ]);
+    return { items: tariffs.map(toTariffEntity), total };
   }
 
   async findById(id: string): Promise<TariffEntity | null> {
