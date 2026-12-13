@@ -1,5 +1,8 @@
 # Testing Strategy
 
+> Phase gates and the current command list. The target strategy (test stack, coverage targets,
+> first suites to write) is in [`docs/testing-strategy.md`](docs/testing-strategy.md).
+
 ## Purpose
 Define a phase-aware testing system that keeps contracts stable, prevents regressions, and supports deterministic outputs for engine-driven modules.
 
