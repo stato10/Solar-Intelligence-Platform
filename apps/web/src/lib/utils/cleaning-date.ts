@@ -9,6 +9,13 @@ export function localDateValue(now: Date = new Date()): string {
   return local.toISOString().slice(0, 10);
 }
 
+/**
+ * For useSyncExternalStore: today's date is read from the browser's clock and
+ * is unknown on the server, so server rendering gets undefined (no `max`).
+ */
+export const noopSubscribe = (): (() => void) => () => {};
+export const noServerDate = (): undefined => undefined;
+
 /** Returns an error message, or null when the value is empty or a valid past date. */
 export function validateLastCleaningDate(value: string, todayDateValue: string): string | null {
   const trimmed = value.trim();

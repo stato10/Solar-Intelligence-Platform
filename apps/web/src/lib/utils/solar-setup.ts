@@ -107,7 +107,7 @@ export function generateSolarSetupExplanation(
     panelEfficiency: `The estimated efficiency of your panels. If unknown, ${recommendedEfficiency}% is a reasonable default for many modern panels.`,
     lossPercent: `Estimated production losses from heat, inverter conversion, wiring, soiling, shading, and degradation. ${recommendedLossPercent}% is a typical default.`,
     lastCleaningDate:
-      "The last date the panels were cleaned. Used to estimate soiling loss. Leave empty if unknown.",
+      "Optional. The last date the panels were cleaned, for your records. Soiling is estimated from local weather either way. Leave empty if unknown.",
     inverterType:
       "Optional. Enter only if you know it: string inverter, microinverter, or hybrid inverter.",
     timezone:

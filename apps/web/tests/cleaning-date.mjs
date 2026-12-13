@@ -1,4 +1,6 @@
 /* The optional last-cleaning-date rules used by both onboarding flows. */
+// Pin a zone ahead of UTC so the local-date check below is meaningful.
+process.env.TZ = 'Asia/Jerusalem';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -23,6 +25,6 @@ assert.match(validateLastCleaningDate('not-a-date', today), /valid date/);
 
 assert.deepEqual({...lastCleaningDatePayload('')}, {}, 'unknown date is not sent');
 assert.deepEqual({...lastCleaningDatePayload('2026-03-01')}, {lastCleaningDate: '2026-03-01T00:00:00.000Z'});
-assert.match(localDateValue(new Date('2026-12-13T23:30:00Z')), /^\d{4}-\d{2}-\d{2}$/);
+assert.equal(localDateValue(new Date('2026-12-13T23:30:00Z')), '2026-12-14', 'uses the local day, not UTC');
 
 console.log('cleaning-date: all checks passed');

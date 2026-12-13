@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import {
   Sun, Zap, Home, Receipt, CheckCircle2,
@@ -31,7 +31,7 @@ import {
   resolveDomainUserId,
 } from "@/lib/api/onboarding";
 import { geocodeAddress } from "@/lib/api/geocoding";
-import { lastCleaningDatePayload, localDateValue, validateLastCleaningDate } from "@/lib/utils/cleaning-date";
+import { lastCleaningDatePayload, localDateValue, noopSubscribe, noServerDate, validateLastCleaningDate } from "@/lib/utils/cleaning-date";
 import { setActiveSite } from "@/app/actions";
 import {
   generateSolarSetupExplanation,
@@ -215,7 +215,9 @@ export function OnboardingWizard() {
   // Derived snapshot holder
   const [step1Snapshot, setStep1Snapshot] = useState<OnboardingStep1Snapshot | null>(null);
 
-  const todayDateValue = useMemo(() => localDateValue(), []);
+  // Today's date comes from the browser's clock only: on the server it would be
+  // the server's time zone (wrong `max`, hydration mismatch), so SSR omits it.
+  const todayDateValue = useSyncExternalStore(noopSubscribe, localDateValue, noServerDate);
 
   // ── Apply country defaults when address is resolved or the user picks
   //    a country in the tariff step. Currency + typical rates follow the
@@ -345,7 +347,7 @@ export function OnboardingWizard() {
       if (!isFinite(toNum(panelWattage)) || toNum(panelWattage) < 1) return "Panel wattage must be ≥ 1 W.";
       const pev = toNum(panelEfficiency);
       if (!isFinite(pev) || pev < 0 || pev > 100) return "Panel efficiency must be 0–100%.";
-      const cleaningError = validateLastCleaningDate(lastCleaningDate, todayDateValue);
+      const cleaningError = validateLastCleaningDate(lastCleaningDate, localDateValue());
       if (cleaningError) return cleaningError;
     }
     if (step === 5) {
@@ -674,7 +676,7 @@ export function OnboardingWizard() {
                 <FieldGroup>
                   <Label htmlFor="cleaning">
                     <FieldTooltip label="Last cleaning date (optional)"
-                      tip={setupRec?.fieldHelp.lastCleaningDate ?? "Used to calculate soiling loss since last maintenance."} />
+                      tip={setupRec?.fieldHelp.lastCleaningDate ?? "Optional. The last date the panels were cleaned, for your records. Leave empty if unknown."} />
                   </Label>
                   <Input id="cleaning" type="date" value={lastCleaningDate}
                     onChange={e => setLastCleaningDate(e.target.value)} max={todayDateValue} disabled={pending} />
