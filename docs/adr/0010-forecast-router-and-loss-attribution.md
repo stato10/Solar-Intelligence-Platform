@@ -23,8 +23,13 @@ splits it proportionally across cloud, temperature and dust factors. That mixes 
 ## Decision
 **Now (implemented with this ADR):** split the loss into `weatherErrorKwh = expected −
 weatherAdjustedExpected` and `equipmentCorrectionKwh = weatherAdjustedExpected − actual`, where
-`weatherAdjustedExpected = expected × radiation × cloud × temperature` factors (observed weather only,
-no dust/soiling). Both are signed (good weather gives a negative weather error). Each part gets its own money value; the
+`weatherAdjustedExpected = expected × cloud × temperature` factors (observed weather only, no
+dust/soiling). The radiation factor is left out: today it is the current GHI over a fixed 1000 W/m²,
+which is instantaneous (0 at night) and already contains the cloud attenuation, so it would
+double-count clouds; a period clear-sky index replaces the cloud factor with the forecast router.
+With factors ≤ 1 the weather error is never negative; the equipment correction is negative when the
+system beats the weather-adjusted baseline. A negative weather error becomes possible once the
+baseline is a weather *forecast* rather than a typical-year benchmark. Each part gets its own money value; the
 equipment part is the actionable loss. The existing `totalLossKwh`, `totalMoneyLossIls` and `causes`
 fields keep their meaning so the dashboard contract does not break; moving recommendations onto the
 equipment part is a follow-up.

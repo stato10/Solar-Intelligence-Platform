@@ -32,8 +32,16 @@ describe("attributeLoss", () => {
     expect(a.equipmentCorrectionKwh).toBe(0);
   });
 
+  it("ignores the instantaneous radiation factor (night-time GHI = 0 must not erase the baseline)", () => {
+    const night = attributeLoss({ ...base, factors: { ...base.factors, radiation: 0 } });
+    expect(night).toEqual(attributeLoss(base));
+  });
+
   it("reports outperformance as a negative equipment correction", () => {
-    expect(attributeLoss({ ...base, actualKwh: 36 }).equipmentCorrectionKwh).toBe(-1.8);
+    const a = attributeLoss({ ...base, actualKwh: 45 });
+    expect(a.weatherErrorKwh).toBe(5.8);
+    expect(a.equipmentCorrectionKwh).toBe(-10.8);
+    expect(a.equipmentCorrectionIls).toBe(-4.32);
   });
 
   it("marks the equipment part as modelled when actual production is an estimate", () => {
@@ -41,8 +49,9 @@ describe("attributeLoss", () => {
   });
 
   it("clamps factors outside 0..1", () => {
-    const a = attributeLoss({ ...base, factors: { ...base.factors, radiation: Number.NaN, cloud: 1.4, temperature: -1 } });
-    expect(a.weatherAdjustedExpectedKwh).toBe(0);
+    const a = attributeLoss({ ...base, factors: { ...base.factors, cloud: 1.4, temperature: Number.NaN } });
+    expect(a.weatherAdjustedExpectedKwh).toBe(40);
+    expect(attributeLoss({ ...base, factors: { ...base.factors, cloud: -1 } }).weatherAdjustedExpectedKwh).toBe(0);
   });
 });
 
@@ -54,7 +63,12 @@ describe("LossEngine", () => {
     expect(result?.attribution.equipmentCorrectionKwh).toBe(4.2);
   });
 
-  it("returns null in forecast mode", () => {
-    expect(new LossEngine().calculateLoss({ ...base, mode: "forecast" })).toBeNull();
+  it.each([
+    [{ mode: "forecast" as const }],
+    [{ expectedKwh: Number.NaN }],
+    [{ expectedKwh: -1 }],
+    [{ actualKwh: Number.NaN }]
+  ])("returns null for %j", (override) => {
+    expect(new LossEngine().calculateLoss({ ...base, ...override })).toBeNull();
   });
 });

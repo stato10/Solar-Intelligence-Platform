@@ -34,12 +34,23 @@ export interface LossBreakdown {
 }
 
 /**
- * The expected-vs-actual gap split in two (ADR-0010). Signed kWh: a negative
- * value means better than the baseline.
- * - weatherError: what the weather that happened explains (radiation, cloud,
- *   temperature). Not actionable; a measure of forecast quality.
- * - equipmentCorrection: what is left after adjusting for that weather
+ * The expected-vs-actual gap split in two (ADR-0010).
+ * - weatherError = expected - weatherAdjustedExpected: what the weather that
+ *   happened explains. Not actionable; a measure of forecast quality.
+ * - equipmentCorrection = weatherAdjustedExpected - actual: what is left
  *   (soiling, dust, degradation, clipping, faults). The actionable part.
+ *
+ * The baseline applies the cloud-cover and temperature factors only. The
+ * radiation factor is left out: today it is the *current* GHI over a fixed
+ * clear-sky value, which is instantaneous (0 at night) and already contains
+ * the cloud attenuation, so it would double-count clouds. A period clear-sky
+ * index replaces the cloud factor once the forecast router exists (X7).
+ *
+ * Signs: the factors are at most 1, so weatherError is never negative with
+ * this baseline; equipmentCorrection is negative when the system beat the
+ * weather-adjusted baseline. Money uses the same tariff blend as the totals,
+ * but the parts are signed while `totalLossKwh` is floored at 0, so they only
+ * add up to the total when actual <= expected.
  */
 export interface LossAttribution {
   method: "weather-adjusted-baseline";
@@ -57,9 +68,11 @@ const round3 = (value: number) => Math.round(value * 1000) / 1000;
 const unit = (value: number) => (Number.isFinite(value) ? Math.min(Math.max(value, 0), 1) : 1);
 
 /** Pure split of expected-vs-actual into weather error and equipment correction. */
-export function attributeLoss(input: Pick<LossEvaluationInput, "mode" | "expectedKwh" | "actualKwh" | "selfConsumptionRatio" | "tariff" | "factors">): LossAttribution {
-  const { radiation, cloud, temperature } = input.factors;
-  const weatherAdjusted = input.expectedKwh * unit(radiation) * unit(cloud) * unit(temperature);
+export function attributeLoss(
+  input: Pick<LossEvaluationInput, "mode" | "expectedKwh" | "actualKwh" | "selfConsumptionRatio" | "tariff" | "factors">
+): LossAttribution {
+  const { cloud, temperature } = input.factors;
+  const weatherAdjusted = input.expectedKwh * unit(cloud) * unit(temperature);
   const weatherError = input.expectedKwh - weatherAdjusted;
   const equipment = weatherAdjusted - input.actualKwh;
   const ratio = unit(input.selfConsumptionRatio);
@@ -80,7 +93,11 @@ export class LossEngine {
   calculateLoss(input: LossEvaluationInput): LossBreakdown | null {
     // Forecast mode has no actual production (not even estimated), so loss is 0 conceptually.
     // Potential risks are handled by Recommendation engine instead.
-    if (!Number.isFinite(input.actualKwh) || input.actualKwh < 0 || input.mode === "forecast") {
+    if (
+      !Number.isFinite(input.actualKwh) || input.actualKwh < 0 ||
+      !Number.isFinite(input.expectedKwh) || input.expectedKwh < 0 ||
+      input.mode === "forecast"
+    ) {
       return null;
     }
 

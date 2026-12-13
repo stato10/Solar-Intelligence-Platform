@@ -83,6 +83,15 @@
     },
     "generatedAt": "string",
     "lossBreakdown": {
+      "attribution": {
+        "equipmentBasis": "string",
+        "equipmentCorrectionIls": "number",
+        "equipmentCorrectionKwh": "number",
+        "method": "string",
+        "weatherAdjustedExpectedKwh": "number",
+        "weatherErrorIls": "number",
+        "weatherErrorKwh": "number"
+      },
       "causes": {
         "clouds": "number",
         "dust": "number",
