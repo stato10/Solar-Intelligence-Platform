@@ -1,15 +1,6 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Headers,
-  NotFoundException,
-  Param,
-  Post,
-  Request,
-  UseGuards
-} from "@nestjs/common";
-import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
+import { Body, Controller, Get, Headers, NotFoundException, Param, Post, UseGuards } from "@nestjs/common";
+import { CurrentUser } from "../auth/current-user.decorator";
+import { JwtAuthGuard, type RequestUser } from "../auth/guards/jwt-auth.guard";
 import { isDemoSeedEnabled, isPublicDemoEnabled } from "../config/feature-flags";
 import { DashboardDemoSeedService } from "./dashboard-demo-seed.service";
 import { AggregateDashboardRequestDto } from "./dto/aggregate-dashboard.dto";
@@ -34,22 +25,18 @@ export class DashboardController {
   @UseGuards(JwtAuthGuard)
   @Get("site/:siteId")
   async aggregateBySiteId(
-    @Request() req: any,
+    @CurrentUser() user: RequestUser,
     @Param("siteId") siteId: string,
     @Headers("x-correlation-id") correlationId?: string
   ) {
     const data = await this.dashboardQueryService.aggregateBySiteId(
       siteId,
       correlationId,
-      req.user.sub
+      user.sub
     );
     return {
       success: true,
       data,
-      meta: {
-        timestamp: new Date().toISOString(),
-        version: "v1"
-      }
     };
   }
 
@@ -68,10 +55,6 @@ export class DashboardController {
     return {
       success: true,
       data,
-      meta: {
-        timestamp: new Date().toISOString(),
-        version: "v1"
-      }
     };
   }
 
@@ -87,10 +70,6 @@ export class DashboardController {
     return {
       success: true,
       data,
-      meta: {
-        timestamp: new Date().toISOString(),
-        version: "v1"
-      }
     };
   }
 }

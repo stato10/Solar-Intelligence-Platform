@@ -6,10 +6,9 @@ export class ProvidersService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findAll() {
-    return (this.prisma as any).provider.findMany({
-      where: {
-        isActive: true,
-      },
+    return this.prisma.provider.findMany({
+      where: { isActive: true },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
     });
   }
 }

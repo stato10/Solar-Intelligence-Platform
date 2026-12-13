@@ -30,7 +30,8 @@ export interface CreateLeadIntentPayload {
 
 export interface LeadIntent {
   id: string;
-  siteId: string;
+  /** Null for leads raised from the demo dashboard, or after the site was deleted. */
+  siteId: string | null;
   userId: string;
   sourceType: LeadSourceType;
   sourceReference: string | null;

@@ -1,5 +1,13 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { PrismaService } from "../prisma/prisma.service";
+import { decimalToNumberOrNull } from "../common/decimal";
+import { Prisma, PrismaService } from "../prisma/prisma.service";
+
+/** Savings are NUMERIC in the database; callers work with numbers. */
+function withNumericSavings<T extends { dailySavings: Prisma.Decimal | null }>(
+  row: T
+): Omit<T, "dailySavings"> & { dailySavings: number | null } {
+  return { ...row, dailySavings: decimalToNumberOrNull(row.dailySavings) };
+}
 
 @Injectable()
 export class SnapshotWriterService {
@@ -134,7 +142,7 @@ export class SnapshotWriterService {
    */
   async getDailySummariesForRange(siteId: string, startDate: Date, endDate: Date) {
     try {
-      return await this.prisma.siteDailySummary.findMany({
+      const rows = await this.prisma.siteDailySummary.findMany({
         where: {
           siteId,
           date: {
@@ -144,6 +152,7 @@ export class SnapshotWriterService {
         },
         orderBy: { date: "asc" }
       });
+      return rows.map(withNumericSavings);
     } catch (error) {
       this.logger.error(`Failed to get daily summaries for site ${siteId}`, error);
       return [];
@@ -155,11 +164,12 @@ export class SnapshotWriterService {
    */
   async getLatestDailySummaries(siteId: string, count: number) {
     try {
-      return await this.prisma.siteDailySummary.findMany({
+      const rows = await this.prisma.siteDailySummary.findMany({
         where: { siteId },
         orderBy: { date: "desc" },
         take: count
       });
+      return rows.map(withNumericSavings);
     } catch (error) {
       this.logger.error(`Failed to get latest daily summaries for site ${siteId}`, error);
       return [];

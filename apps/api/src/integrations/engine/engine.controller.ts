@@ -18,10 +18,6 @@ export class EngineController {
     return {
       success: true,
       data,
-      meta: {
-        timestamp: new Date().toISOString(),
-        version: "v1"
-      }
     };
   }
 
@@ -34,10 +30,6 @@ export class EngineController {
     return {
       success: true,
       data,
-      meta: {
-        timestamp: new Date().toISOString(),
-        version: "v1"
-      }
     };
   }
 }
