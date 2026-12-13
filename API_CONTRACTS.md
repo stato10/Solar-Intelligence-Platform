@@ -76,9 +76,9 @@ return `404`.
 - `GET /api/v1/providers` — marketplace provider catalog
 - `GET /api/v1/products` — marketplace product catalog
 - `POST /api/v1/leads/intents` **[JWT]** — capture a lead intent
-- `GET /api/v1/leads/intents/:siteId` **[JWT]** — list lead intents for an owned site
+- `GET /api/v1/leads/intents/:siteId` **[JWT]** — list the requester's own lead intents for an owned site
 
-### Provider Integrations
+### Provider Integrations **[JWT]**
 - `GET /api/v1/integrations/providers/health`
 - `GET /api/v1/integrations/providers/strategy`
 - `POST /api/v1/integrations/providers/solar/forecast`
@@ -88,14 +88,14 @@ return `404`.
 - `GET /api/v1/integrations/providers/geolocation/forward?query={address}&language={lang?}&countryCode={iso2?}&limit={n?}`
 - `GET /api/v1/integrations/providers/geolocation/reverse?latitude={lat}&longitude={lon}&language={lang?}`
 
-### Engine Integration
+### Engine Integration **[JWT]**
 - `GET /api/v1/integrations/engine/health`
 - `POST /api/v1/integrations/engine/calculate/v1`
 
 ### Dashboard
-- `POST /api/v1/dashboard/aggregate` — stateless compute; public (client supplies all inputs; powers the anonymous demo)
+- `POST /api/v1/dashboard/aggregate` — stateless compute; public (client supplies all inputs; powers the anonymous demo). Never reads or writes persisted snapshots, whatever `siteId` is sent. Disabled when `PUBLIC_DEMO_ENABLED=false`
 - `GET /api/v1/dashboard/site/:siteId` **[JWT, ownership-scoped]** — site-backed aggregate built from persisted site/system/tariff records
-- `POST /api/v1/dashboard/demo/seed` — idempotent local demo seeding (dev tool)
+- `POST /api/v1/dashboard/demo/seed` — idempotent local demo seeding (dev tool). Returns 404 unless `DEMO_SEED_ENABLED=true`, or `NODE_ENV` is not `production` and the flag is unset. The demo owner has no password and cannot log in
 
 ### Telemetry (Phase 9) **[JWT, ownership-scoped via site]**
 - `POST /api/v1/telemetry/connections` — connect an inverter (`{ siteId, vendor, apiKey, externalSystemId? }`); verifies against the vendor API, encrypts the key at rest, and runs a 7-day backfill. Supported vendors: `solaredge`, `mock`.
