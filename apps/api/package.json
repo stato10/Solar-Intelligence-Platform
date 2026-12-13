@@ -14,10 +14,10 @@
     "db:seed": "prisma db seed"
   },
   "dependencies": {
-    "@nestjs/common": "^11.1.6",
+    "@nestjs/common": "11.1.17",
     "@nestjs/config": "^4.0.2",
-    "@nestjs/core": "^11.1.6",
-    "@nestjs/platform-express": "^11.1.6",
+    "@nestjs/core": "11.1.17",
+    "@nestjs/platform-express": "11.1.17",
     "@nestjs/schedule": "^12.0.1",
     "@prisma/adapter-pg": "^7.6.0",
     "@prisma/client": "^7.5.0",

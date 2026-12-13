@@ -82,7 +82,20 @@
       }
     },
     "generatedAt": "string",
-    "lossBreakdown": "null",
+    "lossBreakdown": {
+      "causes": {
+        "clouds": "number",
+        "dust": "number",
+        "temperature": "number"
+      },
+      "confidence": "string",
+      "confidenceScore": "number",
+      "exportLossIls": "number",
+      "mode": "string",
+      "selfConsumptionLossIls": "number",
+      "totalLossKwh": "number",
+      "totalMoneyLossIls": "number"
+    },
     "opportunities": [
       {
         "confidence": "string",

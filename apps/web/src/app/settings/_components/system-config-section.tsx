@@ -25,6 +25,7 @@
  */
 
 import { useState } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { geocodeAddress } from "@/lib/api/geocoding";
 import { getCountryName } from "@/lib/utils/tariff-defaults";
@@ -347,6 +348,11 @@ export function SystemConfigSection({
       </FormGroup>
 
       {/* ── 5. Installation ─────────────────────────────────────────── */}
+      <div className="rounded-xl border bg-muted/20 p-4 text-sm">
+        <p className="font-medium">Next: compare upgrades for this system</p>
+        <p className="mt-2 text-xs leading-6 text-muted-foreground">Save your changes first. Upgrade Studio uses saved system details and tariffs, then asks you to import your production and consumption. Unsaved edits and example data are not personal measurements.</p>
+        <Button asChild variant="outline" className="mt-3"><Link href="/upgrades">Continue to data import and battery comparison</Link></Button>
+      </div>
       <FormGroup
         title="Installation"
         description="Used to project panel aging and surface warranty reminders."

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import type { OnboardingStep1Snapshot } from "@/lib/contracts/onboarding-step1";
@@ -52,13 +52,39 @@ function toInteger(value: string): number {
   return Number.parseInt(value, 10);
 }
 
+function subscribeToSnapshot(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
+}
+
+function readStep1Snapshot() {
+  try {
+    return localStorage.getItem(STEP1_SNAPSHOT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function serverSnapshot() {
+  return undefined;
+}
+
 export function OnboardingStep2Form() {
+  const rawSnapshot = useSyncExternalStore(subscribeToSnapshot, readStep1Snapshot, serverSnapshot);
+  if (rawSnapshot === undefined) {
+    return <p role="status">Loading your system setup...</p>;
+  }
+  return <Step2Fields key={rawSnapshot} snapshot={parseStep1Snapshot(rawSnapshot)} />;
+}
+
+function Step2Fields({ snapshot }: { snapshot: OnboardingStep1Snapshot | null }) {
   const router = useRouter();
-  const [siteId, setSiteId] = useState<string | null>(null);
-  const [snapshotError, setSnapshotError] = useState<string | null>(null);
-  const [selfConsumptionRate, setSelfConsumptionRate] = useState("");
-  const [exportRate, setExportRate] = useState("");
-  const [currency, setCurrency] = useState("ILS");
+  const siteId = snapshot?.siteId ?? null;
+  const snapshotError = siteId ? null : "Step 1 data missing or stale. Please complete step 1 again. This can happen after a backend restart.";
+  const defaultTariff = getDefaultTariff(snapshot?.countryCode);
+  const [selfConsumptionRate, setSelfConsumptionRate] = useState(() => String(defaultTariff.selfConsumptionRate));
+  const [exportRate, setExportRate] = useState(() => String(defaultTariff.exportRate));
+  const [currency, setCurrency] = useState(defaultTariff.currency);
   const [effectiveFrom, setEffectiveFrom] = useState("");
   const [hasBoiler, setHasBoiler] = useState(false);
   const [hasEv, setHasEv] = useState(false);
@@ -69,25 +95,6 @@ export function OnboardingStep2Form() {
   const [pending, setPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    const snapshot = parseStep1Snapshot(localStorage.getItem(STEP1_SNAPSHOT_KEY));
-    if (!snapshot?.siteId) {
-      setSnapshotError(
-        "Step 1 data missing or stale. Please complete step 1 again. This can happen after a backend restart."
-      );
-      setSiteId(null);
-      return;
-    }
-    setSnapshotError(null);
-    setSiteId(snapshot.siteId);
-
-    // Apply country-specific default tariffs if we have them
-    const defaultTariff = getDefaultTariff(snapshot.countryCode);
-    setSelfConsumptionRate(String(defaultTariff.selfConsumptionRate));
-    setExportRate(String(defaultTariff.exportRate));
-    setCurrency(defaultTariff.currency);
-  }, []);
 
   function clearMessages() {
     if (errorMessage) {

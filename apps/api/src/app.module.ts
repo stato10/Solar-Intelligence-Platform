@@ -18,9 +18,10 @@ import { ProductsModule } from "./products/products.module";
 
 import { DataIngestionModule } from "./data-ingestion/data-ingestion.module";
 import { TelemetryModule } from "./telemetry/telemetry.module";
+import { UpgradesModule } from "./upgrades/upgrades.module";
 
 @Module({
-  imports: [ScheduleModule.forRoot(), ConfigModule, PrismaModule, AuthModule, IntegrationsModule, DomainModule, DashboardModule, AiModule, LeadsModule, MarketplaceModule, ProvidersModule, ProductsModule, DataIngestionModule, TelemetryModule],
+  imports: [ScheduleModule.forRoot(), ConfigModule, PrismaModule, AuthModule, IntegrationsModule, DomainModule, DashboardModule, AiModule, LeadsModule, MarketplaceModule, ProvidersModule, ProductsModule, DataIngestionModule, TelemetryModule, UpgradesModule],
   controllers: [AppController],
   providers: [AppService]
 })

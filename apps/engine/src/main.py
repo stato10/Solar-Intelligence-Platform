@@ -3,8 +3,12 @@ from typing import Literal
 
 from fastapi import FastAPI
 from pydantic import BaseModel, ConfigDict, Field
+from .upgrades import router as upgrades_router
+from .hourly_battery import router as hourly_router
 
 app = FastAPI(title="Solar Intelligence Engine", version="0.1.0")
+app.include_router(upgrades_router)
+app.include_router(hourly_router)
 
 
 @app.get("/health")

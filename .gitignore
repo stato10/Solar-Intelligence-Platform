@@ -32,5 +32,6 @@ Thumbs.db
 
 # Local scratch / tool folders
 tmp/
+local-data/
 Project/
 .qodo/

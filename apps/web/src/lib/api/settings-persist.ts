@@ -84,6 +84,7 @@ async function request<T>(
     headers: buildHeaders(accessToken),
     body: body ? JSON.stringify(body) : undefined,
     cache: "no-store",
+    signal: AbortSignal.timeout(8000),
   });
   const payload = await parseJsonSafe(response);
   if (!response.ok) {
@@ -110,6 +111,7 @@ async function fetchListBySiteId<T>(path: string, siteId: string, accessToken?: 
     method: "GET",
     headers: buildHeaders(accessToken),
     cache: "no-store",
+    signal: AbortSignal.timeout(8000),
   });
   const payload = await parseJsonSafe(response);
   if (!response.ok) {

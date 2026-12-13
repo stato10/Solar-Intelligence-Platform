@@ -37,7 +37,7 @@ export class LossEngine {
   calculateLoss(input: LossEvaluationInput): LossBreakdown | null {
     // Forecast mode has no actual production (not even estimated), so loss is 0 conceptually.
     // Potential risks are handled by Recommendation engine instead.
-    if (!input.actualKwh || input.mode === "forecast") {
+    if (!Number.isFinite(input.actualKwh) || input.actualKwh < 0 || input.mode === "forecast") {
       return null;
     }
 

@@ -8,6 +8,7 @@ import { NavBadgesBridge } from "@/components/layout/NavBadgesBridge";
 import { OpportunitySection } from "./_components/opportunity-section";
 import type { DashboardAggregateData } from "@/lib/contracts";
 import type { MarketplaceOpportunity } from "@/lib/contracts/marketplace";
+import { UpgradeStudioCta } from "@/components/dashboard/UpgradeStudioCta";
 
 /**
  * Opportunities / Marketplace page.
@@ -47,6 +48,7 @@ export default async function OpportunitiesPage() {
   if (errorMessage || !aggregate) {
     return (
       <section className="space-y-6">
+        <UpgradeStudioCta />
         <article className="glass-card rounded-2xl p-8 text-center text-rose-500">
           <PlugZap className="mx-auto mb-3 h-8 w-8" aria-hidden />
           <p>{errorMessage ?? "No marketplace data available"}</p>
@@ -67,6 +69,7 @@ export default async function OpportunitiesPage() {
 
   return (
     <section className="space-y-8 pb-12">
+      <UpgradeStudioCta />
       <NavBadgesBridge {...deriveNavBadgeCounts(aggregate)} />
       {/* ─── Hero ──────────────────────────────────────────────────── */}
       <article className="glass-card relative overflow-hidden rounded-3xl p-8 md:p-10">
@@ -77,7 +80,7 @@ export default async function OpportunitiesPage() {
             Marketplace & Upgrades
           </p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight md:text-4xl">
-            Verified opportunities to improve your solar return.
+            Explore products and services for your next step.
           </h1>
           <p className="mt-3 text-sm text-muted-foreground md:text-base">
             Selected based on your system profile, usage pattern, and estimated ROI.
@@ -111,7 +114,7 @@ export default async function OpportunitiesPage() {
         <p>
           Site: {aggregate.siteId} · Generated: {aggregate.generatedAt}
         </p>
-        <p>Quotes are provided by verified regional solar technicians.</p>
+        <p>Confirm availability, credentials, compatibility, and final pricing with the provider.</p>
       </footer>
     </section>
   );
@@ -138,7 +141,7 @@ function ZeroDataMarketplaceBlock({
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
           {hasRecommendations
-            ? "We couldn't match your current recommendations to a verified provider near you. New partners are added weekly."
+            ? "We couldn't match your current recommendations to a provider near you. You can still compare upgrade scenarios in Upgrade Studio."
             : "Once your inverter or battery is linked we'll surface the offers that actually fit your roof, usage pattern, and evening demand."}
         </p>
         <div className="mt-6 flex flex-col items-center justify-center gap-2 sm:flex-row">

@@ -105,7 +105,7 @@ export default async function AutomationPage() {
               Automation opportunities
             </h2>
             <p className="text-sm text-muted-foreground">
-              Configure each device once; we&apos;ll run it on solar going forward.
+              Review suggested solar usage windows and request help setting up compatible equipment.
             </p>
           </div>
           <span className="text-xs text-muted-foreground">
@@ -143,15 +143,15 @@ export default async function AutomationPage() {
         <ul className="grid gap-3 sm:grid-cols-3 text-sm">
           <li className="flex items-start gap-2.5">
             <BatteryCharging className="h-4 w-4 mt-0.5 text-indigo-500 shrink-0" aria-hidden />
-            <span>No battery required — automation works with your existing hardware.</span>
+            <span>Equipment compatibility must be checked before setting up automation.</span>
           </li>
           <li className="flex items-start gap-2.5">
             <Zap className="h-4 w-4 mt-0.5 text-amber-500 shrink-0" aria-hidden />
-            <span>Automation improves your self-consumption ratio so more of your solar stays on-site.</span>
+            <span>Shifting usage into solar hours may increase self-consumption.</span>
           </li>
           <li className="flex items-start gap-2.5">
             <TrendingUp className="h-4 w-4 mt-0.5 text-emerald-500 shrink-0" aria-hidden />
-            <span>Reduces grid purchase costs during peak tariff hours.</span>
+            <span>These are planning estimates. This platform does not currently control your devices.</span>
           </li>
         </ul>
         <div className="mt-4">
@@ -159,7 +159,7 @@ export default async function AutomationPage() {
             href="/opportunities#automation"
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary/80 transition-colors"
           >
-            See supported devices <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+            Explore automation options <ArrowRight className="h-3.5 w-3.5" aria-hidden />
           </Link>
         </div>
       </aside>

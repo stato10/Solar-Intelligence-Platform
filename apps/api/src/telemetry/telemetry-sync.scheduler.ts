@@ -4,8 +4,8 @@ import { TelemetryService } from "./telemetry.service";
 
 /**
  * Periodic vendor polling. Every 15 minutes each connected site pulls
- * its newest interval readings (96 requests/day per site — under the
- * SolarEdge 300/day limit). Failures flip the connection to `error`
+ * its newest interval readings (96 syncs/day; SolarEdge uses two requests
+ * per sync for timezone details and energy). Failures flip the connection to `error`
  * inside TelemetryService but never crash the loop.
  */
 @Injectable()

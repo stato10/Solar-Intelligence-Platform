@@ -1,0 +1,2 @@
+# Optional local research reader; not a production engine dependency.
+pyarrow==25.0.1

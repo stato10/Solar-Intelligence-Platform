@@ -354,3 +354,104 @@ This section freezes the first deterministic engine contract used by API-to-engi
   - schema validation passes for all fixtures
   - output equals expected fixture payloads
   - repeat run equality (same input -> byte-equivalent normalized JSON)
+# Upgrade comparison — v2 (2026-09)
+
+`POST /api/v1/upgrades/compare` is a public, stateless planning calculation.
+It never reads a site, writes data, calls AI, or contacts providers. All financial
+arithmetic runs in Python at `POST /upgrades/compare`; the NestJS API validates
+the DTO, applies an 8-second engine timeout, and returns the standard envelope.
+
+Required numeric fields:
+
+| Field | Unit / bounds |
+| --- | --- |
+| `systemSizeKw` | kW, 0.001–1000 |
+| `annualProductionKwh`, `annualConsumptionKwh`, `shiftableKwh` | kWh/year, 0–2,000,000 |
+| `selfConsumptionPercent`, `batteryCyclesPercent`, `expansionSelfUsePercent` | percent, 0–100 |
+| `importRate`, `exportRate` | user's currency/kWh, 0–1000 |
+| `batteryKwh`, `expansionKw` | kWh / kW respectively, 0–1000 |
+| `batteryEfficiencyPercent` | percent, 0.001–100 |
+
+`optimizationCost`, `batteryCost`, `expansionCost` are optional nullable numbers
+from 0 to 1,000,000,000 in the same currency as the rates. Null/absent means
+unknown, never zero. Strings and extra keys are rejected. Direct solar use must
+not exceed total annual consumption. No currency conversion is performed.
+
+Additional optional inputs: `batteryReservePercent` (0–100, default 0),
+`batteryDegradationPercent` (0–20/year, default 0), `annualExportCapKwh`
+(nullable 0–2,000,000; null/absent unlimited, 0 zero export), `smallerBatteryKwh`
+and `largerBatteryKwh` (0.001–1000, defaults 5 and 15), and nullable
+`smallerBatteryCost` / `largerBatteryCost` (same cost bounds). Nonnullable optional
+fields reject explicit null. Sizes are independent alternatives, not an ordered
+constraint; equal sizes may represent different quotes. Production is potential
+generation before modeled curtailment. Annual energy caps are not kW power limits.
+
+HTTP 201: `{ "success": true, "data": { "version": "upgrade-v2", ... } }`.
+Data includes `annualSolarValue`, `annualGridImportKwh`, `annualExportKwh`,
+`bestFinancialScenario` (`keep|optimize|battery|expand`), and three `scenarios`.
+Each scenario contains `id`, `annualBenefit`, nullable `upfrontCost`, nullable
+`paybackYears`, nullable `tenYearNet`, `additionalSelfUseKwh`,
+`additionalGenerationKwh`, `forgoneExportKwh`, and
+`status` (`positive|no-benefit|needs-quote`). Annual benefits can be negative.
+Payback is null for nonpositive benefits or absent costs. Keeping the system is
+the zero-incremental-value baseline; only supplied costs enter the 10-year ranking.
+
+V2 adds `annualCurtailedKwh`, three `batteryCandidates` (alternative A, main,
+alternative B), each with `capacityKwh`, `cyclingCapacityKwh`, and `result` using
+the scenario schema. `bestQuotedBatteryKwh` is the capacity with highest positive
+10-year net among priced candidates, or null; ties favor smaller capacity.
+The existing three-scenario ranking still uses the main battery only. The
+candidate ranking is explicitly separate. Missing quotes never imply free costs.
+
+Battery ten-year net sums annual benefits with compounding capacity degradation.
+Battery `paybackYears` is interpolated cumulative recovery within ten years and
+is null if not recovered; other scenarios retain simple payback. Battery
+`annualBenefit` is first-year benefit. Reserve reduces available cycling capacity.
+Foregone export credit counts only reductions in saleable exports after the
+annual cap. No value is assigned to backup during outages.
+
+HTTP 400: invalid inputs, including inconsistent energy balance.
+HTTP 503: engine unavailable, timeout, or unreadable response. The web action
+also validates the response contract and retains inputs on failure.
+
+See [planner design and limitations](docs/owner-upgrade-planner.md).
+
+## Hourly battery comparison — v1
+
+`POST /api/v1/upgrades/hourly` is public stateless arithmetic, forwarding to the
+Python `POST /upgrades/hourly`. No site/database access, file persistence or
+external provider calls. HTTP 201 returns `{success:true,data:...}`; 400 for
+invalid data/assumptions; 503 for unavailable calculation. Existing body limits
+remain in place. Input `csvText` is at most 80,000 UTF-8 bytes, with exact header
+`timestamp,pvKwh,loadKwh` and 24–1000 consecutive UTC-aligned interval-start hours.
+Times require offsets, each energy value is 0–1000 kWh; missing/estimated data
+must not be filled or represented as verified measurements. The importer rejects
+missing fields, duplicates, gaps and out-of-order rows.
+
+Required input: `dataKind` (`measured|synthetic`, user-declared), `capacitiesKwh`
+(three numbers 0–1000), `chargePowerKw` / `dischargePowerKw` (AC, 0–1000),
+`reservePercent` (0–100), `efficiencyPercent` (0.001–100), `importRate` and
+`exportRate` (0–1000, common caller currency/kWh). Optional nullable
+`exportLimitKw` is 0–1000; null means unlimited. Zero means no exports. No
+credentials, site identifiers or filenames form part of the request.
+
+Output: `version:hourly-battery-v1`, `dataKind`, `hours`, UTC `start` and exclusive
+`end`, `pvKwh`, `loadKwh`, `baseline` and three `candidates`. Each flow contains
+`capacityKwh`, `cyclingCapacityKwh`, `endingCyclingEnergyKwh`, `importKwh`,
+`exportKwh`, `curtailedKwh`, `chargedKwh`, `deliveredKwh`, `lossKwh`, and
+`netEnergyCost`. Candidates additionally contain `periodSavings` against the
+zero-battery baseline. Energy/money totals are rounded to six decimals; negative
+savings remain visible. There is no annualization, payback or equipment ranking.
+See [method and verification](docs/hourly-battery.md).
+
+Task 9.12 additive hourly response fields: `dataQuality` contains `completeHours`,
+`missingHours` (zero only because incomplete imports are rejected),
+`zeroGenerationHours`, `zeroConsumptionHours`, and `warnings` (codes
+`less-than-seven-days`, `no-generation`, `no-consumption`). Completeness is within
+the accepted period, not a statement of annual representativeness or source validity.
+`comparisonSteps` contains adjacent unique capacities in ascending order with
+`fromCapacityKwh`, `toCapacityKwh`, `additionalSavings` and
+`additionalImportReductionKwh`. These are period differences, rounded to six
+decimals; negative differences are preserved. Identical capacities produce no step.
+Personal/reference attribution and saved profile context are UI-only and are not
+sent to this stateless endpoint. Rates remain explicitly supplied numeric inputs.
