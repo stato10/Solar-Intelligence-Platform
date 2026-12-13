@@ -1,0 +1,14 @@
+{
+  "version": "forecast-shadow-v1",
+  "siteId": "REPLACE_WITH_YOUR_SITE_ID",
+  "capacityKw": 8,
+  "performanceRatio": 0.8,
+  "latitude": 32.08,
+  "longitude": 34.78,
+  "providers": {
+    "open-meteo": "best-match",
+    "weathernext": "3.0.0"
+  },
+  "actualSource": "solaredge",
+  "dataKind": "operational"
+}

@@ -21,7 +21,7 @@ const jetBrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: "Solar Intelligence Platform",
-  description: "AI-powered web application for residential solar optimization.",
+  description: "Make more of the solar system you own. Understand performance, compare upgrades, and plan your next investment with transparent assumptions.",
 };
 
 /**

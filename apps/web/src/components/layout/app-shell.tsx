@@ -30,6 +30,7 @@ import {
   Bell,
   Zap,
   TrendingUp,
+  ShoppingBag,
   Settings,
   Menu,
   X,
@@ -37,7 +38,7 @@ import {
   Info,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics/client";
 import { PageViewTracker } from "@/components/analytics/PageViewTracker";
@@ -59,7 +60,8 @@ interface NavItem {
 
 const NAV_ITEMS: ReadonlyArray<NavItem> = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/opportunities", label: "Upgrades", icon: TrendingUp },
+  { href: "/upgrades", label: "Upgrade Studio", icon: TrendingUp },
+  { href: "/opportunities", label: "Marketplace", icon: ShoppingBag },
   { href: "/maintenance", label: "Maintenance", icon: Wrench },
   { href: "/savings", label: "Savings", icon: PiggyBank },
   { href: "/alerts", label: "Alerts", icon: Bell },
@@ -124,6 +126,7 @@ function resolveBadge(
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const badges = useSidebarBadges();
 
@@ -144,7 +147,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="relative flex min-h-screen bg-slate-950 text-slate-100">
+    <div className="relative flex min-h-screen bg-background text-foreground">
       {/* page_view instrumentation — fires on every route change (doc 17 §3.2) */}
       <PageViewTracker />
 
@@ -159,9 +162,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Sidebar */}
       <aside
+        id="app-navigation"
+        onKeyDown={(event) => {
+          if (event.key === "Escape") setIsMobileMenuOpen(false);
+        }}
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-slate-800 bg-slate-950 transition-transform duration-300 ease-in-out lg:translate-x-0 lg:flex",
-          isMobileMenuOpen ? "translate-x-0" : "-translate-x-full",
+          "fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-slate-800 bg-slate-950 text-slate-100 transition-transform duration-300 ease-in-out lg:translate-x-0 lg:flex",
+          isMobileMenuOpen ? "visible translate-x-0" : "invisible -translate-x-full lg:visible",
         )}
       >
         {/* 1. Brand lockup */}
@@ -278,7 +285,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => {
                 if (pathname !== "/dashboard") {
-                  window.location.href = "/dashboard?tour=true";
+                  router.push("/dashboard?tour=true");
                 } else {
                   window.dispatchEvent(new CustomEvent("sip:open-onboarding"));
                 }
@@ -305,6 +312,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={() => setIsMobileMenuOpen(true)}
               className="p-1 text-slate-300 hover:text-white"
               aria-label="Open menu"
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="app-navigation"
             >
               <Menu className="size-6" />
             </button>

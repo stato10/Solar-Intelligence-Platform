@@ -72,12 +72,10 @@ export class IntelligenceEvaluatorService {
     });
 
     // 4. Determine mode
-    let actualProduction = context.actualKwh;
-    const mode: CalculationMode = actualProduction ? "real" : "estimated";
-
-    if (!actualProduction) {
-      actualProduction = estimation.estimatedKwh;
-    }
+    const hasActualProduction = typeof context.actualKwh === "number"
+      && Number.isFinite(context.actualKwh) && context.actualKwh >= 0;
+    const mode: CalculationMode = hasActualProduction ? "real" : "estimated";
+    const actualProduction = hasActualProduction ? context.actualKwh! : estimation.estimatedKwh;
 
     const tariffs = data.engineTariff ?? { importRate: 0.6, exportRate: 0.2 };
 

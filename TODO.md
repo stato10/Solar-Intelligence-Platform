@@ -40,8 +40,26 @@ Definition of Done:
 - Any future doc changes require versioned updates
 
 ## In Progress
+- No active implementation task.
+
+## Owner Product Follow-ups
+- [ ] 9.14 Unify legacy intelligence arithmetic with parity fixtures and explicit financial assumptions; calibrate confidence and align measured periods [planned] — see `docs/project-alignment.md`.
+- [ ] 9.15 Audit historical telemetry timezone provenance, implement versioned corrections and resolve ambiguous DST ingestion [planned] — do not mass-shift existing rows.
+- [ ] 9.7 Run a measured-site 30-day forecast shadow trial [blocked] — public-source review completed; no suitable ongoing measured-site feed verified. See `docs/forecast-live-readiness.md` for source findings and launch gates; provider access and 30-day collection still pending.
+- [ ] 9.2 Triage remaining production and development dependency advisories; update compatible NestJS/Prisma trees and verify runtime contracts [planned]
+- [ ] 9.3 Validate saved-profile prefills and annual assumptions against real interval inverter/import/export telemetry; cover authenticated owner flow [planned]
+- [ ] 9.4 Add installer quote collection and equipment compatibility evidence before purchase recommendations [planned]
+- [ ] 9.5 Connect product analytics to a production sink and measure owner comparison-to-qualified-quote conversion [planned]
 
 ## Recently Closed
+- [x] 9.13 Data alignment baseline: measured-zero regressions, timezone-aware SolarEdge ingestion, accurate automation copy and documented calculation ownership [done] — see `docs/project-alignment.md`; arithmetic consolidation and historical telemetry remediation remain 9.14/9.15.
+- [x] 9.12 Saved-system hourly journey: currency-matched tariff prefills, profile context, explicit data attribution, quality summary and marginal battery benefit [done] — see `docs/personalized-upgrade-journey.md`; live authenticated pilot remains 9.3.
+- [x] 9.11 Hourly CSV import and chronological three-size battery comparison, measured 744-hour exercise and local UI verification [done] — see `docs/hourly-battery.md`; period estimates only, no annual ROI or equipment compatibility claim.
+- [x] 9.10 Battery size comparison with independent quotes, reserve, degradation, annual export allowance and v2 UI/brief [done] — see `docs/battery-size-comparison.md`; hourly dispatch and kW connection-limit validation remain follow-ups.
+- [x] 9.9 Explicitly aligned Ausgrid winter measurements: 744 eligible hours, local archive, historical persistence baseline, privacy and regression checks [done] — see `docs/ausgrid-aligned-sample.md`; live provider trial remains Task 9.7.
+- [x] 9.8 Public PVDAQ reference sample: anonymous bounded download, provenance hashes, ignored local archive, conservative quality flags and privacy tests [done] — see `docs/pvdaq-local-sample.md`; source timing gate remains open.
+- [x] 9.6 Forecast shadow infrastructure: immutable local forecast archive, telemetry import, common-cohort accuracy reports, synthetic demo and 30 new tests [done] — see `docs/forecast-shadow-experiment.md`; real trial remains unstarted.
+- [x] 9.1 Existing-owner upgrade planner: deterministic comparison, owner journey, draft/brief export, runtime fixes and regression verification [done] — see `docs/owner-upgrade-planner.md` for evidence and rollout limits.
 - [x] 7.12 Energy Decision product links + monetization [done]
 - [x] 7.11 Energy Decision AI frontend integration [done]
 - [x] 7.10 Energy Decision AI (v3 contract) [done]

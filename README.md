@@ -15,6 +15,9 @@
 
 ## Overview
 
+Current implementation boundaries, verification and remaining rollout gates:
+[Project alignment — September 2026](docs/project-alignment.md).
+
 The **Solar Intelligence Platform** is a web-first, service-oriented system that turns
 raw solar, weather, and tariff data into actionable production intelligence. It ingests
 data from external providers (PVGIS, Open-Meteo, OpenWeather One Call 3.0, OpenCage),
@@ -27,6 +30,22 @@ deterministic outputs for human-readable explanations.
 > marketplace/leads flow are implemented. See [`TODO.md`](./TODO.md) for the live phase tracker.
 
 ## Features
+
+- **Forecast shadow experiments** — separate local archives for pre-target
+  forecasts and measured telemetry; common-cohort MAE, RMSE, bias, coverage and
+  daily energy reports. Includes Open-Meteo capture, a normalized provider import
+  boundary and a synthetic demo. See [operator runbook](docs/forecast-shadow-experiment.md).
+  A [public PVDAQ reference sample](docs/pvdaq-local-sample.md) can be downloaded
+  anonymously and processed offline under ignored `local-data/`, with provenance
+  hashes and explicit quality exclusions.
+  The [aligned Ausgrid sample](docs/ausgrid-aligned-sample.md) adds a verified
+  744-hour historical measurement import and an offline previous-day baseline.
+
+- **Upgrade Studio for existing solar owners** — compare demand shifting,
+  battery storage, and panel expansion against keeping the installed system.
+  Transparent input assumptions, optional cost estimates, Python calculations,
+  site/tariff prefills, device-local drafts, and a downloadable installer brief.
+  Open `/upgrades`; see [method and limitations](docs/owner-upgrade-planner.md).
 
 - **Deterministic forecasting** — Python FastAPI engine produces reproducible
   production, soiling, heat, risk, opportunity, and financial outputs from a single

@@ -25,9 +25,14 @@ export default tseslint.config(
   },
   {
     // Command-line scripts (seed, smoke checks) report progress on stdout.
-    files: ["prisma/**/*.ts", "tests/**/*.{ts,mjs}"],
+    files: ["prisma/**/*.ts", "tests/**/*.{ts,mjs,cjs}"],
     languageOptions: { globals: { ...globals.node } },
     rules: { "no-console": "off" }
+  },
+  {
+    files: ["**/*.cjs"],
+    languageOptions: { sourceType: "commonjs" },
+    rules: { "@typescript-eslint/no-require-imports": "off" }
   },
   {
     files: ["**/*.spec.ts", "test/**/*.ts"],

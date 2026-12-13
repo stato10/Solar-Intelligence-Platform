@@ -27,6 +27,9 @@ jobs:
       - name: Lint web
         run: npm run lint:web
 
+      - name: Saved profile boundary tests
+        run: node apps/web/tests/profile-prefill.mjs
+
       - name: Build web
         run: npm run build:web
 
@@ -66,6 +69,9 @@ jobs:
       - name: Lint + typecheck api
         run: npm run lint:api
 
+      - name: Data alignment regression tests
+        run: node --test apps/api/tests/alignment.test.cjs
+
       - name: Unit tests
         run: npm --workspace @sip/api run test
 
@@ -102,6 +108,24 @@ jobs:
 
       - name: Golden fixture tests
         run: python apps/engine/tests/run_golden.py
+
+      - name: Upgrade comparison tests
+        run: python apps/engine/tests/test_upgrades.py
+
+      - name: Hourly battery tests
+        run: python apps/engine/tests/test_hourly_battery.py
+
+      - name: Forecast accuracy tests
+        run: python apps/engine/tests/test_forecast_evaluation.py
+
+      - name: Public PVDAQ normalization tests
+        run: python apps/engine/tests/test_pvdaq_normalization.py
+
+      - name: Public Ausgrid normalization tests
+        run: python apps/engine/tests/test_ausgrid_normalization.py
+
+      - name: Forecast archive and CLI tests
+        run: python -m unittest discover -s scripts/forecast_shadow/tests -v
 
   docker:
     name: Docker images (build)

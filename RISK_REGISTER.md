@@ -19,6 +19,13 @@
 | R-008 | Port/process contention in local dev causes false failures | Medium | Low | P3 | DevOps Local | Stale process occupies service port | Add startup checks and explicit process cleanup guidance | Open |
 
 ## Review Cadence
+- Dependency audit, 2026-09-13: after upgrading Next.js and eslint-config-next to
+  16.3.4, `npm audit --omit=dev --json` reports 21 affected package entries
+  (15 high, 6 moderate, 0 critical). NestJS and Prisma dependency trees still
+  require targeted remediation and runtime regression checks. These are package
+  findings, not 21 independently confirmed exploitable application paths. The
+  full development dependency audit also remains unresolved; this is not a
+  production security sign-off. Track follow-up 9.2 in `TODO.md`.
 - Review before starting each new phase.
 - Re-score likelihood/impact after major integration changes.
 - Close risks only when mitigation is automated and verified by tests.

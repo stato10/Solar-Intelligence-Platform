@@ -39,6 +39,7 @@ import { UsageWindowCard } from "@/components/dashboard/UsageWindowCard";
 import { HardwareConnectCta } from "@/components/dashboard/HardwareConnectCta";
 
 import { OnboardingDialog } from "@/components/dashboard/OnboardingDialog";
+import { UpgradeStudioCta } from "@/components/dashboard/UpgradeStudioCta";
 
 interface DashboardPageProps {
   // Next.js 15+: `searchParams` is a Promise (async dynamic params).
@@ -169,6 +170,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     return (
       <section className="space-y-6">
         <DashboardErrorState message={errorMessage ?? "Unknown dashboard error"} />
+        <UpgradeStudioCta />
       </section>
     );
   }
@@ -177,6 +179,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     return (
       <section className="space-y-6">
         <DashboardEmptyState />
+        <UpgradeStudioCta />
       </section>
     );
   }
@@ -248,6 +251,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           {/* Live-data transparency: are these numbers backed by real
               provider data at the site's coordinates, or fallbacks? */}
           <LiveDataStatusBadge providers={dashboard?.providers} />
+          <UpgradeStudioCta />
 
           {/* 0. Stale-telemetry ribbon — Layer 2 of progressive disclosure.
                Non-destructive; the last-known dashboard stays visible below. */}

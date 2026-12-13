@@ -1,4 +1,5 @@
 import { Injectable, Logger } from "@nestjs/common";
+import { formatSiteTime, resolveSiteTimeSeries } from "./site-time";
 import {
   ConnectorCredentials,
   ConnectorVerifyResult,
@@ -20,15 +21,15 @@ interface SolarEdgeEnergyResponse {
 }
 
 interface SolarEdgeDetailsResponse {
-  details?: { id?: number; name?: string; status?: string };
+  details?: { id?: number; name?: string; status?: string; location?: { timeZone?: string } };
 }
 
 /**
  * SolarEdge Monitoring API adapter.
  * Docs: https://knowledge-center.solaredge.com/sites/kc/files/se_monitoring_api.pdf
  *
- * Rate limits: 300 requests/day per site token — the sync scheduler runs
- * every 15 minutes (96/day) which stays comfortably under it.
+ * Each scheduled sync fetches details (timezone) and energy: 192 requests/day
+ * per site at 15-minute intervals, before manual syncs or connection checks.
  */
 @Injectable()
 export class SolarEdgeConnector implements InverterConnector {
@@ -52,6 +53,7 @@ export class SolarEdgeConnector implements InverterConnector {
         return { ok: false, error: `SolarEdge responded with HTTP ${res.status}.` };
       }
       const body = (await res.json()) as SolarEdgeDetailsResponse;
+      this.siteTimeZone(body);
       return { ok: true, systemName: body.details?.name };
     } catch (error) {
       const message = error instanceof Error ? error.message : "unknown error";
@@ -66,11 +68,16 @@ export class SolarEdgeConnector implements InverterConnector {
     until: Date
   ): Promise<IntervalReading[]> {
     if (!credentials.externalSystemId) return [];
+    if (since >= until) return [];
+    const detailsUrl = `${this.baseUrl}/site/${encodeURIComponent(credentials.externalSystemId)}/details?api_key=${encodeURIComponent(credentials.apiKey)}`;
+    const detailsResponse = await fetch(detailsUrl, { signal: AbortSignal.timeout(10_000) });
+    if (!detailsResponse.ok) throw new Error(`SolarEdge details endpoint returned HTTP ${detailsResponse.status}`);
+    const timeZone = this.siteTimeZone(await detailsResponse.json() as SolarEdgeDetailsResponse);
     const params = new URLSearchParams({
       api_key: credentials.apiKey,
       timeUnit: "QUARTER_OF_AN_HOUR",
-      startTime: this.formatLocal(since),
-      endTime: this.formatLocal(until)
+      startTime: formatSiteTime(since, timeZone),
+      endTime: formatSiteTime(until, timeZone)
     });
     const url = `${this.baseUrl}/site/${encodeURIComponent(credentials.externalSystemId)}/energy?${params.toString()}`;
     const res = await fetch(url, { signal: AbortSignal.timeout(15_000) });
@@ -78,21 +85,30 @@ export class SolarEdgeConnector implements InverterConnector {
       throw new Error(`SolarEdge energy endpoint returned HTTP ${res.status}`);
     }
     const body = (await res.json()) as SolarEdgeEnergyResponse;
+    if (body.energy?.unit !== "Wh" || body.energy?.timeUnit !== "QUARTER_OF_AN_HOUR") {
+      throw new Error("SolarEdge returned an unsupported energy unit or interval.");
+    }
     const values = body.energy?.values ?? [];
+    // Resolve times over the full ordered series (including null values) so
+    // the repeated autumn hour maps to its earlier and later instants.
+    const instants = resolveSiteTimeSeries(values.map((v) => v.date), timeZone);
     return values
-      .filter((v) => v.value !== null && Number.isFinite(v.value))
+      .map((v, index) => ({ value: v.value, timestamp: instants[index] }))
+      .filter((v): v is { value: number; timestamp: Date } =>
+        v.timestamp !== null && v.value !== null && Number.isFinite(v.value) && v.value >= 0)
       .map((v) => ({
-        // SolarEdge returns naive local timestamps; treat as UTC for storage
-        // consistency (per-site timezone correction happens at display time).
-        timestamp: new Date(v.date.replace(" ", "T") + "Z"),
-        productionWh: v.value as number,
+        timestamp: v.timestamp,
+        productionWh: v.value,
         intervalMinutes: 15
       }))
+      .filter((reading) => reading.timestamp >= since && reading.timestamp <= until)
       .sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
   }
 
-  /** SolarEdge expects "yyyy-MM-dd HH:mm:ss". */
-  private formatLocal(date: Date): string {
-    return date.toISOString().slice(0, 19).replace("T", " ");
+  private siteTimeZone(body: SolarEdgeDetailsResponse): string {
+    const timeZone = body.details?.location?.timeZone;
+    if (!timeZone) throw new Error("SolarEdge site timezone is missing; cannot safely import readings.");
+    formatSiteTime(new Date(0), timeZone); // Validate the IANA zone before ingestion.
+    return timeZone;
   }
 }
