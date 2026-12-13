@@ -1,79 +1,90 @@
-version: "3.9"
+# Two ways to use this file:
+#
+#   Local development (run the apps with `npm run dev`):
+#     docker compose up -d postgres
+#
+#   Whole stack from production images:
+#     docker compose --profile app up --build
+#   Web on http://localhost:${WEB_PORT:-3001}. Needs JWT_SECRET and
+#   TELEMETRY_ENCRYPTION_KEY in .env (see .env.example).
 
 services:
-  web:
-    build:
-      context: ./apps/web
-      dockerfile: Dockerfile
-    container_name: sip-web
-    environment:
-      NODE_ENV: ${NODE_ENV:-development}
-      NEXT_PUBLIC_API_BASE_URL: http://localhost:${API_PORT:-3000}/api/v1
-    ports:
-      - "${WEB_PORT:-3001}:3000"
-    depends_on:
-      api:
-        condition: service_started
-
-  api:
-    build:
-      context: ./apps/api
-      dockerfile: Dockerfile
-    container_name: sip-api
-    environment:
-      NODE_ENV: ${NODE_ENV:-development}
-      API_PORT: ${API_PORT:-3000}
-      ENGINE_BASE_URL: ${ENGINE_BASE_URL:-http://engine:8000}
-      JWT_SECRET: ${JWT_SECRET:-replace_me}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-solar_intelligence}
-      REDIS_URL: redis://redis:6379
-    ports:
-      - "${API_PORT:-3000}:3000"
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-
-  engine:
-    build:
-      context: ./apps/engine
-      dockerfile: Dockerfile
-    container_name: sip-engine
-    environment:
-      ENGINE_PORT: ${ENGINE_PORT:-8000}
-    ports:
-      - "${ENGINE_PORT:-8000}:8000"
-
   postgres:
     image: postgres:16-alpine
-    container_name: sip-postgres
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-solar_intelligence}
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      POSTGRES_HOST_AUTH_METHOD: trust
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-solar_intelligence}"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
 
-  redis:
-    image: redis:7-alpine
-    container_name: sip-redis
+  migrate:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: migrate
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-solar_intelligence}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  engine:
+    profiles: ["app"]
+    build:
+      context: apps/engine
+    restart: unless-stopped
+
+  api:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: runtime
+    environment:
+      NODE_ENV: production
+      API_PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-solar_intelligence}
+      ENGINE_BASE_URL: http://engine:8000
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      TELEMETRY_ENCRYPTION_KEY: ${TELEMETRY_ENCRYPTION_KEY:?Set TELEMETRY_ENCRYPTION_KEY in .env}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3001}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENCAGE_API_KEY: ${OPENCAGE_API_KEY:-}
+      OPENWEATHER_API_KEY: ${OPENWEATHER_API_KEY:-}
+      SOLAR_PROVIDER_MODE: ${SOLAR_PROVIDER_MODE:-auto}
+      GEOLOCATION_PROVIDER_MODE: ${GEOLOCATION_PROVIDER_MODE:-auto}
     ports:
-      - "${REDIS_PORT:-6379}:6379"
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      - "127.0.0.1:${API_PORT:-3002}:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      engine:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      API_INTERNAL_URL: http://api:3000/api/v1
+    ports:
+      - "${WEB_PORT:-3001}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   postgres_data:
