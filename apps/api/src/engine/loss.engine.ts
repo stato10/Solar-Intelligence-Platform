@@ -30,6 +30,49 @@ export interface LossBreakdown {
     temperature?: number;
     clouds?: number;
   };
+  attribution: LossAttribution;
+}
+
+/**
+ * The expected-vs-actual gap split in two (ADR-0010). Signed kWh: a negative
+ * value means better than the baseline.
+ * - weatherError: what the weather that happened explains (radiation, cloud,
+ *   temperature). Not actionable; a measure of forecast quality.
+ * - equipmentCorrection: what is left after adjusting for that weather
+ *   (soiling, dust, degradation, clipping, faults). The actionable part.
+ */
+export interface LossAttribution {
+  method: "weather-adjusted-baseline";
+  /** "measured" when actual production is real telemetry, "modelled" when it is itself an estimate. */
+  equipmentBasis: "measured" | "modelled";
+  weatherAdjustedExpectedKwh: number;
+  weatherErrorKwh: number;
+  equipmentCorrectionKwh: number;
+  weatherErrorIls: number;
+  equipmentCorrectionIls: number;
+}
+
+const round2 = (value: number) => Math.round(value * 100) / 100;
+const round3 = (value: number) => Math.round(value * 1000) / 1000;
+const unit = (value: number) => (Number.isFinite(value) ? Math.min(Math.max(value, 0), 1) : 1);
+
+/** Pure split of expected-vs-actual into weather error and equipment correction. */
+export function attributeLoss(input: Pick<LossEvaluationInput, "mode" | "expectedKwh" | "actualKwh" | "selfConsumptionRatio" | "tariff" | "factors">): LossAttribution {
+  const { radiation, cloud, temperature } = input.factors;
+  const weatherAdjusted = input.expectedKwh * unit(radiation) * unit(cloud) * unit(temperature);
+  const weatherError = input.expectedKwh - weatherAdjusted;
+  const equipment = weatherAdjusted - input.actualKwh;
+  const ratio = unit(input.selfConsumptionRatio);
+  const blendedRate = ratio * input.tariff.importRate + (1 - ratio) * input.tariff.exportRate;
+  return {
+    method: "weather-adjusted-baseline",
+    equipmentBasis: input.mode === "real" ? "measured" : "modelled",
+    weatherAdjustedExpectedKwh: round3(weatherAdjusted),
+    weatherErrorKwh: round3(weatherError),
+    equipmentCorrectionKwh: round3(equipment),
+    weatherErrorIls: round2(weatherError * blendedRate),
+    equipmentCorrectionIls: round2(equipment * blendedRate)
+  };
 }
 
 @Injectable()
@@ -92,6 +135,7 @@ export class LossEngine {
       confidence,
       confidenceScore: score,
       causes,
+      attribution: attributeLoss(input),
     };
   }
 }

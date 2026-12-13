@@ -132,6 +132,16 @@ export interface IntelligenceLossBreakdown {
     temperature?: number;
     clouds?: number;
   };
+  /** Weather error vs equipment correction (ADR-0010). Not yet shown in the UI. */
+  attribution?: {
+    method: "weather-adjusted-baseline";
+    equipmentBasis: "measured" | "modelled";
+    weatherAdjustedExpectedKwh: number;
+    weatherErrorKwh: number;
+    equipmentCorrectionKwh: number;
+    weatherErrorIls: number;
+    equipmentCorrectionIls: number;
+  };
 }
 
 export interface DashboardIntelligence {
