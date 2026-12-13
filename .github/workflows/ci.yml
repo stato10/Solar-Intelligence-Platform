@@ -31,8 +31,24 @@ jobs:
         run: npm run build:web
 
   api:
-    name: API (typecheck + build)
+    name: API (lint + tests + build)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: sip_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d sip_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sip_ci
     steps:
       - uses: actions/checkout@v4
 
@@ -47,8 +63,21 @@ jobs:
       - name: Generate Prisma client
         run: npm --workspace @sip/api run prisma:generate
 
-      - name: Typecheck api
+      - name: Lint + typecheck api
         run: npm run lint:api
+
+      - name: Unit tests
+        run: npm --workspace @sip/api run test
+
+      - name: Apply migrations
+        run: npm --workspace @sip/api run prisma:migrate:deploy
+
+      - name: Check schema matches migrations
+        working-directory: apps/api
+        run: npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+
+      - name: End-to-end tests
+        run: npm --workspace @sip/api run test:e2e
 
       - name: Build api
         run: npm run build:api
@@ -73,3 +102,38 @@ jobs:
 
       - name: Golden fixture tests
         run: python apps/engine/tests/run_golden.py
+
+  docker:
+    name: Docker images (build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build api image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          target: runtime
+          push: false
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+
+      - name: Build web image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          push: false
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+
+      - name: Build engine image
+        uses: docker/build-push-action@v6
+        with:
+          context: apps/engine
+          push: false
+          cache-from: type=gha,scope=engine
+          cache-to: type=gha,mode=max,scope=engine

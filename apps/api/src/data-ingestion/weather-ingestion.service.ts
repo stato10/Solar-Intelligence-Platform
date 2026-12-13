@@ -5,8 +5,7 @@ import {
   WeatherHourlyEntry,
   WeatherProvider,
   WeatherRiskAlert,
-  WeatherSnapshotInput,
-  WeatherSnapshotOutput
+  WeatherSnapshotInput
 } from "../integrations/providers/contracts/weather-provider.interface";
 import { ProviderNormalizerService } from "./provider-normalizer.service";
 

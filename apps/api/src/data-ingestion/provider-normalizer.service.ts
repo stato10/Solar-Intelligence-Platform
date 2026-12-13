@@ -27,7 +27,7 @@ export class ProviderNormalizerService {
    * Converts a given timestamp string/ms to the site's timezone.
    * Resolves basic timestamps to ISO strings.
    */
-  normalizeTimestamp(timestamp: string | number, timezone: string): string {
+  normalizeTimestamp(timestamp: string | number, _timezone: string): string {
     const date = new Date(timestamp);
     // In a full implementation, we'd use intl or date-fns-tz to format exact string,
     // but ISO is canonically safe for backend storage.

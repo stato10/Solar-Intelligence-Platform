@@ -19,6 +19,8 @@
     "lint": "npm run lint:web && npm run lint:api",
     "lint:web": "npm --workspace web run lint",
     "lint:api": "npm --workspace @sip/api run lint",
+    "test:api": "npm --workspace @sip/api run test",
+    "test:api:e2e": "npm --workspace @sip/api run test:e2e",
     "engine:setup": "python -m pip install -r apps/engine/requirements.txt"
   },
   "devDependencies": {

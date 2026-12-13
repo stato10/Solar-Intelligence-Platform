@@ -1,6 +1,5 @@
 import { Injectable } from "@nestjs/common";
 import {
-  Actionability,
   AiInsightContractInput,
   AiInsightContractOutput,
   AggregateSourceRef,
@@ -412,7 +411,7 @@ export class AiInsightsFallbackService {
     input: AiInsightContractInput | AiInsightContractInputV3,
     productRecommendations: ProductRecommendationItem[]
   ): AiInsightContractOutput["savingsExplanation"] {
-    const { financial, selfConsumption, optimization, soiling, heat, risks, benchmark } = input.aggregate;
+    const { financial, selfConsumption, optimization, soiling, heat, risks } = input.aggregate;
     const withoutUpgradeItems: AiInsightContractOutput["savingsExplanation"]["withoutUpgrades"]["items"] =
       [];
 
