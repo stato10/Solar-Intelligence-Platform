@@ -39,8 +39,8 @@ export type OnboardingSubstate =
 /** Input signals the detector needs. All optional on purpose — callers from
  *  server components may not know every signal up front. */
 export interface OnboardingSignals {
-  /** `sip.accessToken` cookie value, or undefined when unauthenticated. */
-  accessToken?: string;
+  /** True when the caller has a signed-in session. */
+  isAuthenticated?: boolean;
   /** `sip.activeSiteId` cookie value, or undefined when no site is selected. */
   activeSiteId?: string;
   /** Engine calculation mode for the latest aggregate. */
@@ -78,9 +78,9 @@ export const STALE_TELEMETRY_THRESHOLD_MS = 24 * 60 * 60 * 1000; // 24h
 export function deriveOnboardingSubstate(
   signals: OnboardingSignals,
 ): OnboardingSubstate {
-  const { accessToken, activeSiteId, mode, lastGeneratedAtIso } = signals;
+  const { isAuthenticated, activeSiteId, mode, lastGeneratedAtIso } = signals;
 
-  if (!accessToken) return "anonymous";
+  if (!isAuthenticated) return "anonymous";
   if (!activeSiteId) return "no-site";
 
   // Forecast mode means the engine never received real hardware data for

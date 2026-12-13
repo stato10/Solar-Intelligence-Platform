@@ -13,7 +13,6 @@ import {
 } from "@/lib/api/onboarding";
 import { geocodeAddress } from "@/lib/api/geocoding";
 
-const ACCESS_TOKEN_KEY = "sip.accessToken";
 const AUTH_USER_KEY = "sip.authUser";
 const STEP1_SNAPSHOT_KEY = "sip.onboarding.step1";
 
@@ -135,8 +134,7 @@ export function OnboardingStep1Form() {
     setCountryCode(null);
 
     try {
-      const accessToken = localStorage.getItem(ACCESS_TOKEN_KEY) ?? undefined;
-      const result = await geocodeAddress(address, accessToken);
+      const result = await geocodeAddress(address);
 
       if (!result) {
         setErrorMessage(
@@ -183,7 +181,6 @@ export function OnboardingStep1Form() {
       return;
     }
 
-    const accessToken = localStorage.getItem(ACCESS_TOKEN_KEY) ?? undefined;
     setPending(true);
 
     try {
@@ -196,8 +193,7 @@ export function OnboardingStep1Form() {
           latitude: toNumber(latitude),
           longitude: toNumber(longitude),
           timezone: timezone.trim()
-        },
-        accessToken
+        }
       );
 
       const createdSolarSystem = await createSolarSystem(
@@ -210,8 +206,7 @@ export function OnboardingStep1Form() {
           panelEfficiency: toNumber(panelEfficiency),
           lastCleaningDate: new Date(lastCleaningDate).toISOString(),
           ...(inverterType.trim() ? { inverterType: inverterType.trim() } : {})
-        },
-        accessToken
+        }
       );
 
       const snapshot: OnboardingStep1Snapshot = {

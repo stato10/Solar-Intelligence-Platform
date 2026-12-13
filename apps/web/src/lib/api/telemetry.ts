@@ -35,7 +35,7 @@ interface Envelope<T> {
 
 export async function createInverterConnection(
   input: CreateInverterConnectionInput,
-  accessToken: string
+  accessToken?: string
 ): Promise<InverterConnection> {
   const res = await postJson<CreateInverterConnectionInput, Envelope<InverterConnection>>(
     API_ENDPOINTS.telemetry.connections,
@@ -67,15 +67,19 @@ export async function fetchInverterConnection(
   }
 }
 
+/**
+ * In the browser the access token is an HttpOnly cookie that the backend
+ * proxy attaches, so `accessToken` is only passed by server-side callers.
+ */
 export async function deleteInverterConnection(
   siteId: string,
-  accessToken: string
+  accessToken?: string
 ): Promise<void> {
   const response = await fetch(
     `${getApiBaseUrl()}${API_ENDPOINTS.telemetry.connections}/${siteId}`,
     {
       method: "DELETE",
-      headers: { Authorization: `Bearer ${accessToken}` },
+      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
       cache: "no-store"
     }
   );
@@ -86,7 +90,7 @@ export async function deleteInverterConnection(
 
 export async function syncInverterNow(
   siteId: string,
-  accessToken: string
+  accessToken?: string
 ): Promise<{ inserted: number }> {
   const res = await postJson<Record<string, never>, Envelope<{ inserted: number }>>(
     `${API_ENDPOINTS.telemetry.connections}/${siteId}/sync`,

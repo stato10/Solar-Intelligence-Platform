@@ -99,3 +99,11 @@ export async function registerAuth(
 export async function loginAuth(payload: AuthLoginRequest): Promise<AuthLoginResponseData> {
   return postAuth<AuthLoginRequest, AuthLoginResponseData>(API_ENDPOINTS.auth.login, payload);
 }
+
+/** Revokes the session on the API and clears the session cookies. */
+export async function logoutAuth(): Promise<void> {
+  await fetch(`${getApiBaseUrl()}${API_ENDPOINTS.auth.logout}`, {
+    method: "POST",
+    cache: "no-store"
+  });
+}

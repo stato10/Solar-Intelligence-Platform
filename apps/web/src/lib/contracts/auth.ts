@@ -18,14 +18,21 @@ export interface AuthLoginRequest {
   password: string;
 }
 
+/**
+ * Login/register responses as the browser sees them. The API also returns
+ * an access token, but the /api/backend proxy moves it into an HttpOnly
+ * cookie and strips it from the body.
+ */
 export interface AuthRegisterResponseData {
   user: AuthUser;
-  accessToken: string;
 }
 
 export interface AuthLoginResponseData {
   user: AuthUser;
-  accessToken: string;
+}
+
+export interface AuthLogoutResponseData {
+  loggedOut: boolean;
 }
 
 export interface AuthMeResponseData {

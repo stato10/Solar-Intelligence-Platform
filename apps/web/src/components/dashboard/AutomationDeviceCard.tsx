@@ -47,10 +47,9 @@ const CONFIDENCE_LABEL: Record<SmartDeviceRecommendationVm["confidence"], string
 export interface AutomationDeviceCardProps {
   device: SmartDeviceRecommendationVm;
   siteId: string;
-  accessToken?: string;
 }
 
-export function AutomationDeviceCard({ device, siteId, accessToken }: AutomationDeviceCardProps) {
+export function AutomationDeviceCard({ device, siteId }: AutomationDeviceCardProps) {
   const { start } = useConversionFlow();
   const flowState = useConversionFlowState();
   const { currency, locale } = useCurrency();
@@ -99,10 +98,9 @@ export function AutomationDeviceCard({ device, siteId, accessToken }: Automation
       priority: device.confidence === "high" ? "high" : "medium",
       ctaKind: "configure",
       siteId,
-      accessToken,
     };
     start(context);
-  }, [accessToken, device, siteId, start]);
+  }, [device, siteId, start]);
 
   return (
     <article className="relative glass-card rounded-2xl p-5 md:p-6 overflow-hidden transition-shadow hover:shadow-md">

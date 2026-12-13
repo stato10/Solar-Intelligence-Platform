@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Request, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Post, Request, UseGuards } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
 import { AppThrottlerGuard, AUTH_THROTTLE } from "../common/throttling";
 import { LoginDto } from "./dto/login.dto";
@@ -22,6 +22,14 @@ export class AuthController {
   @Post("login")
   login(@Body() payload: LoginDto) {
     return this.authService.login(payload);
+  }
+
+  /** Revokes every token issued to the caller (bumps tokenVersion). */
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(200)
+  @Post("logout")
+  logout(@Request() req: { user: RequestUser }) {
+    return this.authService.logout(req.user.sub);
   }
 
   @UseGuards(JwtAuthGuard)

@@ -29,7 +29,6 @@ interface OpportunityActionCardProps {
   estimatedValue?: string;
   actionLabel: string;
   payload: CreateLeadIntentPayload;
-  accessToken?: string;
 }
 
 function topicToRecommendation(topic: string): RecommendationType {
@@ -77,7 +76,6 @@ export function OpportunityActionCard({
   estimatedValue,
   actionLabel,
   payload,
-  accessToken,
 }: OpportunityActionCardProps) {
   const isEnabled =
     process.env.NEXT_PUBLIC_FEATURE_MARKETPLACE_OPPORTUNITIES === "true";
@@ -98,7 +96,6 @@ export function OpportunityActionCard({
       priority: "medium",
       ctaKind: type === "automation" ? "configure" : "quote",
       siteId: payload.siteId || undefined,
-      accessToken,
     };
     start(context);
   };
