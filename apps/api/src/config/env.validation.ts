@@ -1,3 +1,4 @@
+import { assertValidCorsOrigins, parseCorsOrigins } from "./cors";
 import { BOOLEAN_FLAG_NAMES } from "./feature-flags";
 
 type EnvInput = Record<string, unknown>;
@@ -18,6 +19,27 @@ export function validateEnv(config: EnvInput) {
     throw new Error("JWT_SECRET must be set and at least 32 characters long");
   }
 
+  const isProduction = config.NODE_ENV === "production";
+
+  const corsOrigins = parseCorsOrigins(
+    typeof config.CORS_ORIGINS === "string" ? config.CORS_ORIGINS : undefined,
+    typeof config.NODE_ENV === "string" ? config.NODE_ENV : undefined
+  );
+  if (isProduction && corsOrigins.length === 0) {
+    throw new Error("CORS_ORIGINS must list the web app origin(s) in production");
+  }
+  assertValidCorsOrigins(corsOrigins);
+
+  const telemetryKey = config.TELEMETRY_ENCRYPTION_KEY;
+  if (isProduction) {
+    if (typeof telemetryKey !== "string" || telemetryKey.trim().length < 32) {
+      throw new Error("TELEMETRY_ENCRYPTION_KEY must be set and at least 32 characters long in production");
+    }
+    if (telemetryKey === config.JWT_SECRET) {
+      throw new Error("TELEMETRY_ENCRYPTION_KEY must differ from JWT_SECRET");
+    }
+  }
+
   for (const flag of BOOLEAN_FLAG_NAMES) {
     const value = config[flag];
     if (value !== undefined && value !== "" && value !== "true" && value !== "false") {
@@ -26,6 +48,7 @@ export function validateEnv(config: EnvInput) {
   }
 
   ensureNumber("API_PORT", config.API_PORT);
+  ensureNumber("TRUST_PROXY_HOPS", config.TRUST_PROXY_HOPS);
   ensureNumber("DB_PORT", config.DB_PORT);
   ensureNumber("OPENCAGE_DEFAULT_LIMIT", config.OPENCAGE_DEFAULT_LIMIT);
 

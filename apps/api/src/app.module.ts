@@ -1,5 +1,7 @@
 import { MiddlewareConsumer, Module, NestModule } from "@nestjs/common";
 import { ScheduleModule } from "@nestjs/schedule";
+import { ThrottlerModule } from "@nestjs/throttler";
+import { THROTTLER_OPTIONS } from "./common/throttling";
 import { AiModule } from "./ai/ai.module";
 import { AppController } from "./app.controller";
 import { AppService } from "./app.service";
@@ -20,7 +22,7 @@ import { DataIngestionModule } from "./data-ingestion/data-ingestion.module";
 import { TelemetryModule } from "./telemetry/telemetry.module";
 
 @Module({
-  imports: [ScheduleModule.forRoot(), ConfigModule, PrismaModule, AuthModule, IntegrationsModule, DomainModule, DashboardModule, AiModule, LeadsModule, MarketplaceModule, ProvidersModule, ProductsModule, DataIngestionModule, TelemetryModule],
+  imports: [ScheduleModule.forRoot(), ThrottlerModule.forRoot(THROTTLER_OPTIONS), ConfigModule, PrismaModule, AuthModule, IntegrationsModule, DomainModule, DashboardModule, AiModule, LeadsModule, MarketplaceModule, ProvidersModule, ProductsModule, DataIngestionModule, TelemetryModule],
   controllers: [AppController],
   providers: [AppService]
 })

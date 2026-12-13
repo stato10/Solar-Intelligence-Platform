@@ -1,12 +1,15 @@
 import { Body, Controller, Headers, Post, UseGuards } from "@nestjs/common";
+import { Throttle } from "@nestjs/throttler";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
+import { AppThrottlerGuard, PAID_API_THROTTLE } from "../common/throttling";
 import { AiService } from "./ai.service";
 
+@UseGuards(JwtAuthGuard, AppThrottlerGuard)
+@Throttle(PAID_API_THROTTLE)
 @Controller("ai")
 export class AiController {
   constructor(private readonly aiService: AiService) {}
 
-  @UseGuards(JwtAuthGuard)
   @Post("insights")
   async generateInsights(
     @Body() payload: unknown,
@@ -24,7 +27,6 @@ export class AiController {
     };
   }
 
-  @UseGuards(JwtAuthGuard)
   @Post("insights/v3")
   async generateInsightsV3(
     @Body() payload: unknown,
