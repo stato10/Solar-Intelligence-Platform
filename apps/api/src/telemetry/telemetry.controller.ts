@@ -9,7 +9,9 @@ import {
   Request,
   UseGuards
 } from "@nestjs/common";
+import { Throttle } from "@nestjs/throttler";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
+import { AppThrottlerGuard, PAID_API_THROTTLE } from "../common/throttling";
 import { CreateConnectionDto } from "./dto/create-connection.dto";
 import { TelemetryService } from "./telemetry.service";
 
@@ -26,6 +28,9 @@ function envelope<T>(data: T) {
 export class TelemetryController {
   constructor(private readonly telemetryService: TelemetryService) {}
 
+  // Both call the vendor API, which has a daily request quota per site.
+  @UseGuards(AppThrottlerGuard)
+  @Throttle(PAID_API_THROTTLE)
   @Post("connections")
   async createConnection(@Request() req: any, @Body() payload: CreateConnectionDto) {
     return envelope(await this.telemetryService.createConnection(payload, req.user.sub));
@@ -42,6 +47,8 @@ export class TelemetryController {
     return envelope({ deleted: true });
   }
 
+  @UseGuards(AppThrottlerGuard)
+  @Throttle(PAID_API_THROTTLE)
   @Post("connections/:siteId/sync")
   async syncSite(@Request() req: any, @Param("siteId") siteId: string) {
     return envelope(await this.telemetryService.syncSite(siteId, req.user.sub));

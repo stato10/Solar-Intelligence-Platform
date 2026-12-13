@@ -61,7 +61,10 @@ export class PrismaUsersRepository implements UsersRepository {
       data: {
         ...(payload.fullName !== undefined ? { fullName: payload.fullName } : {}),
         ...(payload.email !== undefined ? { email: payload.email.toLowerCase() } : {}),
-        ...(payload.role !== undefined ? { role: payload.role } : {})
+        // A role change revokes the user's existing tokens.
+        ...(payload.role !== undefined
+          ? { role: payload.role, tokenVersion: { increment: 1 } }
+          : {})
       }
     });
     return toUserEntity(user);

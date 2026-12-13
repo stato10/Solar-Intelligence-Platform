@@ -1,5 +1,7 @@
 import { Body, Controller, Get, Inject, Post, Query, UseGuards } from "@nestjs/common";
+import { Throttle } from "@nestjs/throttler";
 import { JwtAuthGuard } from "../../auth/guards/jwt-auth.guard";
+import { AppThrottlerGuard, PAID_API_THROTTLE } from "../../common/throttling";
 import { OpenMeteoWeatherProvider } from "./adapters/open-meteo-weather.provider";
 import { OpenWeatherWeatherProvider } from "./adapters/openweather-weather.provider";
 import { PvgisSolarProvider } from "./adapters/pvgis-solar.provider";
@@ -17,7 +19,8 @@ import { ProviderSelectionService } from "./strategy/provider-selection.service"
  * Direct access to external data providers (several use paid API keys).
  * Authenticated so anonymous callers cannot spend the provider quota.
  */
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, AppThrottlerGuard)
+@Throttle(PAID_API_THROTTLE)
 @Controller("integrations/providers")
 export class ProvidersController {
   constructor(
