@@ -73,6 +73,23 @@ return `404`.
 - `GET /api/v1/solar-systems/:id`
 - `PATCH /api/v1/solar-systems/:id`
 
+### Batteries **[JWT, ownership-scoped via site]** (ADR-0009)
+- `GET /api/v1/batteries?siteId=&page=&limit=` — the caller's batteries (404 for a site they do not own)
+- `POST /api/v1/batteries` — `siteId`, `nominalCapacityKwh` required; optional Battery Passport fields
+  (`serialNumber`, `chemistry`, `manufacturedAt`, `installedAt`, `usableCapacityKwh`, `nominalVoltageV`,
+  `maxChargeKw`, `maxDischargeKw`, `roundTripEfficiencyPercent`, `stateOfHealthPercent`,
+  `stateOfHealthMeasuredAt`, `cycleCount`, `firmwareVersion`, `carbonFootprintKgCo2ePerKwh`,
+  `recycledContentPercent`, `warrantyYears`, `warrantyThroughputMwh`, `passportUrl` (https only, never
+  fetched by the server), `dataAccessLevel` (`public` | `restricted` | `private`, default `private`))
+  and `provenance`
+- `GET /api/v1/batteries/:id`, `PATCH /api/v1/batteries/:id` (null clears a field), `DELETE /api/v1/batteries/:id`
+
+`provenance` is a map `{ <field>: { source, reliability, observedAt?, note? } }`. Clients may send
+`source` ∈ `user_input | installer_report | manufacturer_spec | battery_passport` and `reliability` ∈
+`verified | reported | estimated`; `inverter_telemetry`, `bms_telemetry`, `engine_estimate`,
+`system_default` and `measured` are server-only. A field set without provenance is recorded as
+`user_input / reported` at the time of the write; clearing a field removes its provenance.
+
 ### Marketplace & Leads
 - `POST /api/v1/marketplace/opportunities/derive` — derives marketplace opportunities from a dashboard aggregate (+ optional AI insights)
 - `GET /api/v1/providers` — marketplace provider catalog

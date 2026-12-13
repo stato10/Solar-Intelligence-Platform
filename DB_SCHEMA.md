@@ -44,6 +44,10 @@ canonical definitions live in `apps/api/prisma/schema.prisma`.
 ### `Tariff`
 - `id`, `siteId` (FK → Site, cascade), `selfConsumptionRate` / `exportRate` (NUMERIC(12,4), money per kWh), `currency`, `isActive`, `effectiveFrom`, `effectiveUntil?`, `createdAt`, `updatedAt`
 
+### `Battery` (N per site, ADR-0009)
+- `id`, `siteId` (FK → Site, cascade), `label?`, Battery Passport fields (`manufacturer?`, `model?`, `serialNumber?`, `chemistry?` (`lfp`/`nmc`/`nca`/`lto`/`lead_acid`/`sodium_ion`/`other`), `manufacturedAt?`, `installedAt?`, `nominalCapacityKwh`, `usableCapacityKwh?`, `nominalVoltageV?`, `maxChargeKw?`, `maxDischargeKw?`, `roundTripEfficiencyPercent?`, `stateOfHealthPercent?`, `stateOfHealthMeasuredAt?`, `cycleCount?`, `firmwareVersion?`, `carbonFootprintKgCo2ePerKwh?`, `recycledContentPercent?`, `warrantyYears?`, `warrantyThroughputMwh?`, `passportUrl?`), `dataAccessLevel` (`public`/`restricted`/`private`, default `private`), `provenance` (JSONB map field → `{source, reliability, observedAt?, note?}`), `createdAt`, `updatedAt`.
+- CHECK constraints: capacity > 0, usable ≤ nominal, percentages within 0–100, `cycleCount` ≥ 0, `provenance` is a JSON object.
+
 ### Marketplace: `Provider`, `Product`, `LeadIntent`, `RecommendationLink`
 - `Provider`: `id`, `name`, `slug` (unique), `category` (cleaning/maintenance/installation/battery/ev_charging/automation), `description?`, `serviceAreas[]`, contact fields, `isActive`.
 - `Product`: `id`, `name`, `slug` (unique), `category` (battery/ev_charger/switcher/cooling/automatic_cleaning), `brand?`, price range, `affiliateUrl?`, `isActive`.

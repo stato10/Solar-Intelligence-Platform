@@ -63,6 +63,7 @@ model Site {
   inverterConnection InverterConnection?
   telemetryReadings  TelemetryReading[]
   leadIntents        LeadIntent[]
+  batteries          Battery[]
 
   @@index([userId])
 }
@@ -352,5 +353,66 @@ model SiteMonthlySummary {
   updatedAt     DateTime @updatedAt
 
   @@unique([siteId, month])
+  @@index([siteId])
+}
+
+// -------------------------------------------------------------
+// 9. Battery assets with Battery Passport data (ADR-0009)
+// -------------------------------------------------------------
+
+enum BatteryChemistry {
+  lfp
+  nmc
+  nca
+  lto
+  lead_acid
+  sodium_ion
+  other
+}
+
+// Who may see the passport data once a share route exists. Today every
+// battery route is owner-only, whatever the level.
+enum DataAccessLevel {
+  public
+  restricted
+  private
+}
+
+model Battery {
+  id                          String            @id @default(uuid())
+  siteId                      String
+  site                        Site              @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  label                       String?
+  manufacturer                String?
+  model                       String?
+  serialNumber                String?
+  chemistry                   BatteryChemistry?
+  manufacturedAt              DateTime?
+  installedAt                 DateTime?
+  nominalCapacityKwh          Float
+  usableCapacityKwh           Float?
+  nominalVoltageV             Float?
+  maxChargeKw                 Float?
+  maxDischargeKw              Float?
+  roundTripEfficiencyPercent  Float?
+  // State of health, percent of rated capacity (0-100).
+  stateOfHealthPercent        Float?
+  stateOfHealthMeasuredAt     DateTime?
+  cycleCount                  Int?
+  firmwareVersion             String?
+  carbonFootprintKgCo2ePerKwh Float?
+  recycledContentPercent      Float?
+  warrantyYears               Int?
+  // Energy the warranty covers over the battery's life, MWh discharged.
+  warrantyThroughputMwh       Float?
+  // Link to the issuer's passport record. Stored and returned, never fetched by the server.
+  passportUrl                 String?
+  dataAccessLevel             DataAccessLevel   @default(private)
+  // { <field>: { source, reliability, observedAt?, note? } }, validated in
+  // src/common/provenance.ts. Only fields listed in BATTERY_PROVENANCE_FIELDS.
+  provenance                  Json              @default("{}")
+  createdAt                   DateTime          @default(now())
+  updatedAt                   DateTime          @updatedAt
+
   @@index([siteId])
 }
