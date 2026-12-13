@@ -193,7 +193,7 @@ export interface SolarSystemPatch {
   inverterType?: string;
   /** ISO-8601 date string. */
   installationDate?: string;
-  lastCleaningDate?: string;
+  lastCleaningDate?: string | null;
 }
 
 export interface TariffPatch {

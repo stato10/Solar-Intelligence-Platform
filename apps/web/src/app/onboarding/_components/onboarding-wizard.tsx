@@ -31,6 +31,7 @@ import {
   resolveDomainUserId,
 } from "@/lib/api/onboarding";
 import { geocodeAddress } from "@/lib/api/geocoding";
+import { lastCleaningDatePayload, localDateValue, validateLastCleaningDate } from "@/lib/utils/cleaning-date";
 import { setActiveSite } from "@/app/actions";
 import {
   generateSolarSetupExplanation,
@@ -214,7 +215,7 @@ export function OnboardingWizard() {
   // Derived snapshot holder
   const [step1Snapshot, setStep1Snapshot] = useState<OnboardingStep1Snapshot | null>(null);
 
-  const todayDateValue = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const todayDateValue = useMemo(() => localDateValue(), []);
 
   // ── Apply country defaults when address is resolved or the user picks
   //    a country in the tariff step. Currency + typical rates follow the
@@ -344,7 +345,8 @@ export function OnboardingWizard() {
       if (!isFinite(toNum(panelWattage)) || toNum(panelWattage) < 1) return "Panel wattage must be ≥ 1 W.";
       const pev = toNum(panelEfficiency);
       if (!isFinite(pev) || pev < 0 || pev > 100) return "Panel efficiency must be 0–100%.";
-      if (!lastCleaningDate) return "Last cleaning date is required.";
+      const cleaningError = validateLastCleaningDate(lastCleaningDate, todayDateValue);
+      if (cleaningError) return cleaningError;
     }
     if (step === 5) {
       const sc = toNum(selfConsumptionRate);
@@ -379,7 +381,7 @@ export function OnboardingWizard() {
           siteId: createdSite.id, systemSizeKw: toNum(systemSizeKw),
           tilt: toNum(tilt), azimuth: toNum(azimuth),
           panelWattage: toNum(panelWattage), panelEfficiency: toNum(panelEfficiency),
-          lastCleaningDate: new Date(lastCleaningDate).toISOString(),
+          ...lastCleaningDatePayload(lastCleaningDate),
           ...(inverterType.trim() ? { inverterType: inverterType.trim() } : {}),
         });
         const snapshot: OnboardingStep1Snapshot = {
@@ -671,7 +673,7 @@ export function OnboardingWizard() {
                 </FieldGroup>
                 <FieldGroup>
                   <Label htmlFor="cleaning">
-                    <FieldTooltip label="Last cleaning date"
+                    <FieldTooltip label="Last cleaning date (optional)"
                       tip={setupRec?.fieldHelp.lastCleaningDate ?? "Used to calculate soiling loss since last maintenance."} />
                   </Label>
                   <Input id="cleaning" type="date" value={lastCleaningDate}

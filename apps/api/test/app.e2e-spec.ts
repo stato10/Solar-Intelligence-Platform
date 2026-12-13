@@ -149,6 +149,53 @@ describe("API (e2e)", () => {
       expect(otherList.body.meta.pagination.total).toBe(0);
     });
 
+    it("accepts a solar system without a last cleaning date, and lets it be set and cleared", async () => {
+      const auth = { authorization: `Bearer ${owner.token}` };
+      const system = {
+        siteId: siteIds[1],
+        systemSizeKw: 6,
+        tilt: 25,
+        azimuth: 180,
+        panelWattage: 410,
+        panelEfficiency: 21
+      };
+      const created = await http.post("/api/v1/solar-systems").set(auth).send(system).expect(201);
+      expect(created.body.data.lastCleaningDate).toBeNull();
+      const id = created.body.data.id;
+
+      const set = await http
+        .patch(`/api/v1/solar-systems/${id}`)
+        .set(auth)
+        .send({ lastCleaningDate: "2026-03-01T00:00:00.000Z" })
+        .expect(200);
+      expect(set.body.data.lastCleaningDate).toBe("2026-03-01T00:00:00.000Z");
+
+      const cleared = await http
+        .patch(`/api/v1/solar-systems/${id}`)
+        .set(auth)
+        .send({ lastCleaningDate: null })
+        .expect(200);
+      expect(cleared.body.data.lastCleaningDate).toBeNull();
+    });
+
+    it("rejects a last cleaning date in the future", async () => {
+      const nextMonth = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+      const res = await http
+        .post("/api/v1/solar-systems")
+        .set("authorization", `Bearer ${owner.token}`)
+        .send({
+          siteId: siteIds[2],
+          systemSizeKw: 6,
+          tilt: 25,
+          azimuth: 180,
+          panelWattage: 410,
+          panelEfficiency: 21,
+          lastCleaningDate: nextMonth
+        })
+        .expect(400);
+      expect(res.body.message).toContain("lastCleaningDate cannot be in the future");
+    });
+
     it("keeps leads private and stores demo leads without a site", async () => {
       await http
         .post("/api/v1/leads/intents")

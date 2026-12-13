@@ -18,7 +18,7 @@ function toSolarSystemEntity(model: {
   panelType: string | null;
   inverterType: string | null;
   installationDate: Date | null;
-  lastCleaningDate: Date;
+  lastCleaningDate: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }): SolarSystemEntity {
@@ -34,7 +34,7 @@ function toSolarSystemEntity(model: {
     panelType: model.panelType ?? undefined,
     inverterType: model.inverterType ?? undefined,
     installationDate: model.installationDate?.toISOString() ?? undefined,
-    lastCleaningDate: model.lastCleaningDate.toISOString(),
+    lastCleaningDate: model.lastCleaningDate?.toISOString() ?? null,
     createdAt: model.createdAt.toISOString(),
     updatedAt: model.updatedAt.toISOString()
   };
@@ -80,7 +80,7 @@ export class PrismaSolarSystemsRepository implements SolarSystemsRepository {
     const system = await this.prisma.solarSystem.create({
       data: {
         ...rest,
-        lastCleaningDate: new Date(lastCleaningDate),
+        lastCleaningDate: lastCleaningDate ? new Date(lastCleaningDate) : null,
         ...(installationDate !== undefined
           ? { installationDate: new Date(installationDate) }
           : {})
@@ -108,7 +108,10 @@ export class PrismaSolarSystemsRepository implements SolarSystemsRepository {
           ? { installationDate: new Date(payload.installationDate) }
           : {}),
         ...(payload.lastCleaningDate !== undefined
-          ? { lastCleaningDate: new Date(payload.lastCleaningDate) }
+          ? {
+              lastCleaningDate:
+                payload.lastCleaningDate === null ? null : new Date(payload.lastCleaningDate)
+            }
           : {})
       }
     });

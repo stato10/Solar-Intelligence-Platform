@@ -30,6 +30,9 @@ jobs:
       - name: Saved profile boundary tests
         run: node apps/web/tests/profile-prefill.mjs
 
+      - name: Onboarding cleaning-date tests
+        run: node apps/web/tests/cleaning-date.mjs
+
       - name: Build web
         run: npm run build:web
 
