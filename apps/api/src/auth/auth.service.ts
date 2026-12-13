@@ -7,6 +7,13 @@ import { LoginDto } from "./dto/login.dto";
 import { RegisterDto } from "./dto/register.dto";
 import { AuthUser } from "./interfaces/auth-user.interface";
 
+/**
+ * bcrypt hash of a random value, compared against when the user does not
+ * exist or has no password, so login timing doesn't reveal which emails
+ * are registered.
+ */
+const TIMING_EQUALIZER_HASH = "$2b$10$VVQZ7k/jV7gS1GSxf.pB6.bk6MtzCngzGW4wB7UnNwg3hx7Ao4oh2";
+
 interface JwtClaims {
   sub: string;
   email: string;
@@ -64,7 +71,11 @@ export class AuthService {
       where: { email }
     });
 
-    if (!user || !(await compare(payload.password, user.passwordHash))) {
+    const passwordMatches = await compare(
+      payload.password,
+      user?.passwordHash ?? TIMING_EQUALIZER_HASH
+    );
+    if (!user || !user.passwordHash || !passwordMatches) {
       throw new UnauthorizedException("Invalid credentials");
     }
     const publicUser = this.publicUser(user);

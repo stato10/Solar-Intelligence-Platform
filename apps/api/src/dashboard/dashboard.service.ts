@@ -11,6 +11,22 @@ import {
 } from "../intelligence";
 import { AggregateDashboardRequestDto } from "./dto/aggregate-dashboard.dto";
 
+/**
+ * How an aggregate call may touch persisted site data.
+ *
+ * - `"none"` (default): stateless. Never reads or writes snapshots/summaries.
+ *   Required for any caller whose `siteId` comes from an untrusted request
+ *   body (e.g. the anonymous demo endpoint) — otherwise a caller could read
+ *   another tenant's cached aggregate or overwrite it with forged inputs.
+ * - `"site"`: the caller has already verified the site exists and that the
+ *   requester owns it, and built the payload from persisted records.
+ */
+export type AggregatePersistence = "none" | "site";
+
+export interface AggregateOptions {
+  persistence?: AggregatePersistence;
+}
+
 @Injectable()
 export class DashboardService {
   private readonly logger = new Logger(DashboardService.name);
@@ -25,13 +41,20 @@ export class DashboardService {
     private readonly intelligence: IntelligenceEvaluatorService
   ) {}
 
-  async aggregate(payload: AggregateDashboardRequestDto, correlationId?: string) {
+  async aggregate(
+    payload: AggregateDashboardRequestDto,
+    correlationId?: string,
+    options: AggregateOptions = {}
+  ) {
+    const siteBacked = options.persistence === "site";
     const generatedAt = payload.generatedAt ?? new Date().toISOString();
     const lossPercent = payload.lossPercent ?? 14;
     const startedAt = Date.now();
 
     // ─── Step 1: Check for fresh cached snapshot ──────────────────────
-    const existingSnapshot = await this.snapshotWriter.getCurrentSnapshot(payload.siteId);
+    const existingSnapshot = siteBacked
+      ? await this.snapshotWriter.getCurrentSnapshot(payload.siteId)
+      : null;
 
     if (existingSnapshot && this.freshnessPolicy.isFresh(existingSnapshot.fetchedAt, "weather_current")) {
       const cachedAggregate = existingSnapshot.aggregateJson as Record<string, unknown> | null;
@@ -170,19 +193,22 @@ export class DashboardService {
       });
 
       // ─── Step 5: Persist to database (fire-and-forget) ────────────
-      this.persistSnapshot(
-        payload.siteId,
-        weatherSnapshot,
-        solarBaseline,
-        response,
-        engineData
-      ).catch((err) => {
-        this.logger.error(
-          `Failed to persist snapshot for site ${payload.siteId}: ${
-            err instanceof Error ? err.message : "unknown"
-          }`
-        );
-      });
+      // Only for verified, site-backed calls — never for stateless requests.
+      if (siteBacked) {
+        this.persistSnapshot(
+          payload.siteId,
+          weatherSnapshot,
+          solarBaseline,
+          response,
+          engineData
+        ).catch((err) => {
+          this.logger.error(
+            `Failed to persist snapshot for site ${payload.siteId}: ${
+              err instanceof Error ? err.message : "unknown"
+            }`
+          );
+        });
+      }
 
       this.logger.log(
         JSON.stringify({

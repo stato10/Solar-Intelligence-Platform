@@ -1,7 +1,13 @@
-import { Body, Controller, Get, Headers, Post } from "@nestjs/common";
+import { Body, Controller, Get, Headers, Post, UseGuards } from "@nestjs/common";
+import { JwtAuthGuard } from "../../auth/guards/jwt-auth.guard";
 import { EngineClientService } from "./engine-client.service";
 import { EngineCalculateV1RequestDto } from "./dto/engine-calculate-v1.dto";
 
+/**
+ * Diagnostic proxy to the calculation engine. Authenticated so the internal
+ * engine is not exposed to anonymous callers.
+ */
+@UseGuards(JwtAuthGuard)
 @Controller("integrations/engine")
 export class EngineController {
   constructor(private readonly engineClientService: EngineClientService) {}
