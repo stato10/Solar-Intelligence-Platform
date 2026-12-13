@@ -26,10 +26,17 @@ const MIGRATION_SQL = readFileSync(
 );
 
 const dbName = `sip_utc_migration_smoke_${Date.now()}`;
-const adminUrl = new URL(process.env.DATABASE_URL);
+const baseUrl = new URL(process.env.DATABASE_URL);
+const schema = baseUrl.searchParams.get("schema");
+if (schema && schema !== "public") {
+  throw new Error(`This smoke test expects the public schema, got "${schema}".`);
+}
+// Keep connection options such as sslmode; drop only Prisma's schema param,
+// which the pg client does not understand.
+baseUrl.searchParams.delete("schema");
+const adminUrl = new URL(baseUrl);
 adminUrl.pathname = "/postgres";
-adminUrl.search = "";
-const testUrl = new URL(process.env.DATABASE_URL);
+const testUrl = new URL(baseUrl);
 testUrl.pathname = `/${dbName}`;
 
 const admin = new pg.Client({ connectionString: adminUrl.toString() });
@@ -38,7 +45,7 @@ await admin.query(`CREATE DATABASE "${dbName}"`);
 try {
   execFileSync("npx", ["prisma", "migrate", "deploy"], {
     cwd: API_DIR, stdio: "ignore", shell: process.platform === "win32",
-    env: { ...process.env, DATABASE_URL: testUrl.toString() }
+    env: { ...process.env, DATABASE_URL: `${testUrl.toString()}${testUrl.search ? "&" : "?"}schema=public` }
   });
 
   const db = new pg.Client({ connectionString: testUrl.toString() });
@@ -48,7 +55,8 @@ try {
     await db.query(`INSERT INTO "Site" ("id","userId","siteName","address","latitude","longitude","timezone","updatedAt") VALUES
       ('ny','u1','ny','a',0,0,'America/New_York',now()),
       ('tlv','u1','tlv','a',0,0,'Asia/Jerusalem',now()),
-      ('bad','u1','bad','a',0,0,'Not/AZone',now())`);
+      ('bad','u1','bad','a',0,0,'Not/AZone',now()),
+      ('lc','u1','lc','a',0,0,'asia/jerusalem',now())`);
     await db.query(`INSERT INTO "TelemetryReading" ("id","siteId","timestamp","productionWh","intervalMinutes","source") VALUES
       ('n1','ny','2026-03-08 01:45:00',1,15,'solaredge'),
       ('n2','ny','2026-03-08 02:30:00',2,15,'solaredge'),
@@ -57,7 +65,8 @@ try {
       ('t1','tlv','2026-07-15 12:00:00',5,15,'solaredge'),
       ('t2','tlv','2026-07-15 09:00:00',6,15,'solaredge'),
       ('m1','tlv','2026-07-15 12:15:00',7,15,'mock'),
-      ('b1','bad','2026-07-15 12:00:00',8,15,'solaredge')`);
+      ('b1','bad','2026-07-15 12:00:00',8,15,'solaredge'),
+      ('l1','lc','2026-01-15 12:00:00',9,15,'solaredge')`);
     // Seeded after the migration already ran, so apply the conversion once more.
     await db.query(MIGRATION_SQL);
     const { rows } = await db.query(
@@ -69,7 +78,8 @@ try {
       n1: "2026-03-08 06:45", // EST
       // n2 named the skipped spring hour and is removed
       n3: "2026-03-08 07:30", // EDT
-      n4: "2026-11-01 06:30", // repeated autumn hour: one row, one instant
+      l1: "2026-01-15 10:00", // timezone matched case-insensitively
+      n4: "2026-11-01 05:30", // repeated autumn hour: the stored first (EDT) occurrence
       t1: "2026-07-15 09:00", // lands where t2 used to be without a unique clash
       t2: "2026-07-15 06:00"
     });
