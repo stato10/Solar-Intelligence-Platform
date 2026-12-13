@@ -1,0 +1,74 @@
+# ADR-0010: Weather error vs equipment correction now; forecast router and confidence bands next
+
+**Status:** Proposed
+**Date:** 2026-12-13
+**Deciders:** Avraham
+
+## Context
+The brief of 1–7.12.2026 points to physics-informed forecasting (SAPE: spectral irradiance + I-V +
+operational telemetry, 1–12 h horizon, −10.3 % RMSE / −10.9 % MAPE on four datasets). The same brief
+rates this a *medium* signal: it has not been validated on Israeli climate, clouds and dust, and a home
+site with partial telemetry should not expect the same gain. Its product conclusion: keep PVGIS and the
+weather forecast as the baseline, and add a correction model on top.
+
+Today `LossEngine` (`apps/api/src/engine/loss.engine.ts`) computes one gap, `expected − actual`, and
+splits it proportionally across cloud, temperature and dust factors. That mixes two different things:
+
+- **Weather error**: the forecast assumed different weather than what happened. Nobody can act on it;
+  it measures forecast quality.
+- **Equipment correction**: after adjusting for the weather that did happen, the system still made less
+  (soiling, degradation, clipping, faults). This is what the owner can act on, and what a future
+  correction model must learn.
+
+## Decision
+**Now (implemented with this ADR):** split the loss into `weatherErrorKwh = expected −
+weatherAdjustedExpected` and `equipmentCorrectionKwh = weatherAdjustedExpected − actual`, where
+`weatherAdjustedExpected = expected × radiation × cloud × temperature` factors (observed weather only,
+no dust/soiling). Both are signed (good weather gives a negative weather error). Each part gets its own money value; the
+equipment part is the actionable loss. The existing `totalLossKwh`, `totalMoneyLossIls` and `causes`
+fields keep their meaning so the dashboard contract does not break; moving recommendations onto the
+equipment part is a follow-up.
+
+**Next (planned, not built):**
+1. **Forecast router by horizon** behind one interface in the engine: persistence/nowcast for
+   0–1 h (last telemetry × clear-sky ratio), weather model for 1–12 h, ensemble (PVGIS baseline +
+   Open-Meteo/OpenWeather) for day-ahead. Selection is a pure function of horizon and available inputs,
+   so it stays deterministic and golden-testable.
+2. **Confidence bands** (P10/P50/P90) on every forecast, derived from the recorded error history of the
+   chosen route per site and horizon (empirical quantiles); fall back to fixed bands per route until a
+   site has 30 days of history.
+3. **Correction model** trained on `equipmentCorrectionKwh` with module temperature, actual power,
+   clear-sky index, clipping state and recent forecast error as features, run in shadow mode first
+   (see `docs/forecast-shadow-experiment.md`) and promoted only after it beats the baseline on Israeli
+   sites.
+4. **C&I grid connection**: `connectionVoltage`, `connectionDistance`, `overheadOrUnderground`,
+   `environmentalSensitivity`, `estimatedGridCAPEX`, `connectionLeadTime` on a C&I/utility project
+   model (none exists yet), feeding `connectionCapex` and a start delay into Battery ROI. No effect on
+   the residential roof calculator.
+
+## Options Considered
+
+### Split with a weather-adjusted baseline (chosen)
+**Pros:** uses factors we already compute; deterministic; gives the correction model a clean target.
+**Cons:** only as good as the factor models (the cloud factor is a simple exponential).
+
+### Keep proportional attribution
+**Pros:** no change. **Cons:** a cloudy day looks like a dirty panel; recommendations act on weather.
+
+### Replace the forecast engine with a physics-informed model now
+**Pros:** possible accuracy gain. **Cons:** unvalidated in Israel, needs I-V and module temperature that
+home sites rarely report, and no error history yet to prove a gain. Rejected until shadow results exist.
+
+## Consequences
+- Easier: telling the owner what is actionable; measuring forecast quality per provider.
+- Harder: two numbers to explain instead of one (the AI explanation must use both).
+- Revisit when: 30+ days of telemetry per site exist (bands, router evaluation); Israeli validation of
+  physics-informed models is published ("Watch").
+
+## Action Items
+1. [x] `LossEngine` returns `attribution { weatherErrorKwh, equipmentCorrectionKwh, … }` with money per
+   part; unit tests.
+2. [ ] Recommendations and the dashboard card use the equipment part (backlog X11).
+3. [ ] Forecast router + P10/P50/P90 bands in the engine with golden fixtures (backlog X7, X8).
+4. [ ] C&I connection fields and project model (backlog X9).
+5. [ ] Correction model in shadow mode (backlog X10).
