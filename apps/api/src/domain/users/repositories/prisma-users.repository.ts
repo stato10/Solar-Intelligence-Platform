@@ -1,15 +1,9 @@
 import { Injectable } from "@nestjs/common";
-import { hashSync } from "bcryptjs";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { CreateUserDto } from "../dto/create-user.dto";
 import { UpdateUserDto } from "../dto/update-user.dto";
 import { UserEntity } from "../entities/user.entity";
 import { UsersRepository } from "./users.repository";
-
-const DOMAIN_USER_PLACEHOLDER_PASSWORD_HASH = hashSync(
-  "domain_user_placeholder_password",
-  10
-);
 
 function toUserEntity(model: {
   id: string;
@@ -53,8 +47,9 @@ export class PrismaUsersRepository implements UsersRepository {
         fullName: payload.fullName,
         email: payload.email.toLowerCase(),
         role: payload.role,
-        // Domain users currently do not provide passwords in this flow.
-        passwordHash: DOMAIN_USER_PLACEHOLDER_PASSWORD_HASH
+        // Admin-provisioned users have no password until they set one, so
+        // they cannot be logged into with a guessable shared secret.
+        passwordHash: null
       }
     });
     return toUserEntity(user);

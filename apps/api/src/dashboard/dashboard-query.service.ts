@@ -64,7 +64,7 @@ export class DashboardQueryService {
     // Telemetry summary and the modeled aggregate are independent — run
     // them in parallel. Telemetry failures must never break the dashboard.
     const [dashboardData, telemetry] = await Promise.all([
-      this.dashboardService.aggregate(payload, correlationId),
+      this.dashboardService.aggregate(payload, correlationId, { persistence: "site" }),
       this.telemetryService.getSummary(siteId).catch(() => null)
     ]);
     return {

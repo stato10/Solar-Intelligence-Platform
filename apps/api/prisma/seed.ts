@@ -23,7 +23,7 @@ async function main() {
     create: {
       email: "demo@solarplatform.com",
       fullName: "Demo Owner",
-      passwordHash: "mocked_hash_for_dev", // In a real app we'd bcrypt this
+      passwordHash: null, // Seeded demo owner cannot log in with a password
       role: "owner"
     }
   });
