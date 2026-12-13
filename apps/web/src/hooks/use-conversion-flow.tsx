@@ -68,7 +68,6 @@ export interface ConversionContext {
   priority: "high" | "medium" | "low";
   ctaKind: CatalogCtaKind;
   siteId?: string;
-  accessToken?: string;
 }
 
 export type ConversionStep =
@@ -349,7 +348,6 @@ export function ConversionFlowProvider({
               consent: { acceptedAt: new Date().toISOString() },
             },
           },
-          context.accessToken,
         );
         track(
           "lead_submitted",

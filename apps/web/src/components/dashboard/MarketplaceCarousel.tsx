@@ -84,7 +84,6 @@ export interface MarketplaceCarouselProps {
   // Legacy props preserved for callers not yet migrated. They do not
   // drive any behaviour but keep compile-time compatibility.
   siteId?: string;
-  accessToken?: string;
 }
 
 // ---------------------------------------------------------------------------

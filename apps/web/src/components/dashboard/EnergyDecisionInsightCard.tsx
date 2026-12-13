@@ -58,7 +58,6 @@ interface EnergyDecisionInsightCardProps {
   priority: ActionPriority;
   opportunities?: MarketplaceOpportunity[];
   siteId?: string;
-  accessToken?: string;
   /** Forces a less prominent layout (used by the Explore-later lane). */
   compact?: boolean;
 }
@@ -117,7 +116,6 @@ export function EnergyDecisionInsightCard({
   priority,
   opportunities = [],
   siteId,
-  accessToken,
   compact,
 }: EnergyDecisionInsightCardProps) {
   const { currency, locale } = useCurrency();
@@ -175,7 +173,6 @@ export function EnergyDecisionInsightCard({
                     : "EV charger request from AI decisions",
                 estimatedValue: decision.estimatedBenefitRangeIlsMonthly?.min,
               }}
-              accessToken={accessToken}
             />
           ),
         }

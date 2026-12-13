@@ -11,7 +11,6 @@ import { setActiveSite } from "@/app/actions";
 
 type AuthMode = "login" | "register";
 
-const ACCESS_TOKEN_KEY = "sip.accessToken";
 const AUTH_USER_KEY = "sip.authUser";
 const ACTIVE_SITE_COOKIE = "sip.activeSiteId";
 
@@ -28,7 +27,6 @@ function readCookie(name: string): string | null {
  */
 async function routeAfterAuth(
   mode: AuthMode,
-  accessToken: string,
   router: ReturnType<typeof useRouter>,
 ) {
   if (mode === "register") {
@@ -37,7 +35,7 @@ async function routeAfterAuth(
   }
 
   try {
-    const sites = await fetchUserSites(accessToken);
+    const sites = await fetchUserSites();
     if (sites.length === 0) {
       router.push("/onboarding");
       return;
@@ -93,10 +91,10 @@ export function AuthForm() {
     return null;
   }
 
-  function persistSession(accessToken: string, user: AuthUser) {
-    localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+  // The access token is set as an HttpOnly cookie by the /api/backend proxy;
+  // only the non-secret profile is kept client-side.
+  function persistUser(user: AuthUser) {
     localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
-    document.cookie = `${ACCESS_TOKEN_KEY}=${encodeURIComponent(accessToken)}; path=/; max-age=604800; samesite=lax`;
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -123,12 +121,8 @@ export function AuthForm() {
               password
             });
 
-      if (!result.accessToken) {
-        throw new Error("Authentication response is missing access token");
-      }
-
-      persistSession(result.accessToken, result.user);
-      await routeAfterAuth(mode, result.accessToken, router);
+      persistUser(result.user);
+      await routeAfterAuth(mode, router);
     } catch (error) {
       if (error instanceof AuthApiError) {
         setErrorMessage(error.message);

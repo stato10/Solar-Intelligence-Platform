@@ -13,7 +13,6 @@ import {
 } from "@/lib/api/onboarding";
 import { getDefaultTariff } from "@/lib/utils/tariff";
 
-const ACCESS_TOKEN_KEY = "sip.accessToken";
 const STEP1_SNAPSHOT_KEY = "sip.onboarding.step1";
 const STEP2_SNAPSHOT_KEY = "sip.onboarding.step2";
 
@@ -146,7 +145,6 @@ export function OnboardingStep2Form() {
       return;
     }
 
-    const accessToken = localStorage.getItem(ACCESS_TOKEN_KEY) ?? undefined;
     setPending(true);
 
     let createdTariffId: string | null = null;
@@ -159,8 +157,7 @@ export function OnboardingStep2Form() {
           exportRate: toNumber(exportRate),
           currency: currency.trim(),
           effectiveFrom: new Date(effectiveFrom).toISOString()
-        },
-        accessToken
+        }
       );
       createdTariffId = createdTariff.id;
 
@@ -173,8 +170,7 @@ export function OnboardingStep2Form() {
           hasWashingMachine,
           hasAc,
           usageFlexibilityLevel: toInteger(usageFlexibilityLevel)
-        },
-        accessToken
+        }
       );
 
       const snapshot: OnboardingStep2Snapshot = {

@@ -1,4 +1,4 @@
-import { getApiBaseUrl } from "./env";
+import { buildApiUrl, getApiBaseUrl } from "./env";
 
 export class ApiHttpError extends Error {
   readonly status: number;
@@ -41,12 +41,7 @@ export async function getJson<TRes>(
   searchParams?: Record<string, string>,
   options?: { headers?: Record<string, string> }
 ): Promise<TRes> {
-  const url = new URL(`${getApiBaseUrl()}${path}`);
-  if (searchParams) {
-    Object.entries(searchParams).forEach(([key, value]) => {
-      url.searchParams.append(key, value);
-    });
-  }
+  const url = buildApiUrl(path, searchParams);
 
   const response = await fetch(url.toString(), {
     method: "GET",

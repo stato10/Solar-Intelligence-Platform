@@ -33,7 +33,6 @@ export interface OpportunitySectionProps {
   subtitle: string;
   items: CatalogItem[];
   siteId: string;
-  accessToken?: string;
   /** Pre-computed muted flag per item (doc 07 §8). Falls back to
    *  internal logic when absent. */
   mutedItemIds?: ReadonlySet<string>;
@@ -48,7 +47,6 @@ export function OpportunitySection({
   subtitle,
   items,
   siteId,
-  accessToken,
   mutedItemIds,
 }: OpportunitySectionProps) {
   const { start } = useConversionFlow();
@@ -108,7 +106,6 @@ export function OpportunitySection({
         priority: item.confidence === "high" ? "high" : "medium",
         ctaKind: item.ctaKind,
         siteId,
-        accessToken,
       };
       track(
         "catalog_item_clicked",
@@ -123,7 +120,7 @@ export function OpportunitySection({
       );
       start(context);
     },
-    [accessToken, siteId, start],
+    [siteId, start],
   );
 
   const muted = mutedItemIds ?? defaultMutedIds(items);

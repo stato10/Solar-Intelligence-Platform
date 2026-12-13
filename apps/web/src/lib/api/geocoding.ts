@@ -1,5 +1,5 @@
 import { API_ENDPOINTS } from "./endpoints";
-import { getApiBaseUrl } from "./env";
+import { buildApiUrl } from "./env";
 
 export interface GeocodingResult {
   formattedAddress: string;
@@ -35,10 +35,9 @@ export async function geocodeAddress(
   }
 
   try {
-    const url = new URL(
-      `${getApiBaseUrl()}${API_ENDPOINTS.integrations.geolocationForward}`
-    );
-    url.searchParams.set("query", query.trim());
+    const url = buildApiUrl(API_ENDPOINTS.integrations.geolocationForward, {
+      query: query.trim()
+    });
 
     const headers: Record<string, string> = {};
     if (accessToken) {

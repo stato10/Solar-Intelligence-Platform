@@ -16,7 +16,6 @@ interface HeroInsightCardProps {
   opportunities?: MarketplaceOpportunity[];
   siteId?: string;
   siteName?: string;
-  accessToken?: string;
 }
 
 /**
@@ -114,7 +113,7 @@ function deriveHeroCopy(hero: HeroInsightVm): HeroCopy {
   }
 }
 
-export function HeroInsightCard({ hero, opportunities = [], siteId, siteName, accessToken }: HeroInsightCardProps) {
+export function HeroInsightCard({ hero, opportunities = [], siteId, siteName }: HeroInsightCardProps) {
   const config = STATUS_CONFIG[hero.status];
   const StatusIcon = config.icon;
   const copy = deriveHeroCopy(hero);
@@ -225,7 +224,6 @@ export function HeroInsightCard({ hero, opportunities = [], siteId, siteName, ac
                 title: "Cleaning Request from Dashboard Hero",
                 estimatedValue: parseFloat(hero.moneyImpact.replace(/[^\d.]/g, "")) || undefined,
               }}
-              accessToken={accessToken}
             />
           ) : (
             <div className="mt-4 flex flex-wrap gap-4">

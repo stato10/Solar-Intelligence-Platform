@@ -8,10 +8,9 @@ interface UsageWindowCardProps {
   usageWindow: UsageWindowVm;
   opportunities?: MarketplaceOpportunity[];
   siteId?: string;
-  accessToken?: string;
 }
 
-export function UsageWindowCard({ usageWindow, opportunities = [], siteId, accessToken }: UsageWindowCardProps) {
+export function UsageWindowCard({ usageWindow, opportunities = [], siteId }: UsageWindowCardProps) {
   // Mock times for the visual strip
   const hours = [8, 10, 12, 14, 16, 18];
   const activeStart = parseInt(usageWindow.windowStart.split(":")[0], 10);
@@ -111,7 +110,6 @@ export function UsageWindowCard({ usageWindow, opportunities = [], siteId, acces
               title: "Automation Request from Usage Window",
               estimatedValue: parseFloat(usageWindow.estimatedSavings.replace(/[^\d.]/g, '')) || undefined,
             }}
-            accessToken={accessToken}
           />
         ) : (
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-xl border border-border/50 bg-card/40 p-4">
