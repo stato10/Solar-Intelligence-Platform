@@ -90,6 +90,15 @@ export class AuthService {
     );
   }
 
+  /** Called behind JwtAuthGuard. Invalidates all of the user's access tokens. */
+  async logout(userId: string) {
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { tokenVersion: { increment: 1 } }
+    });
+    return this.buildResponse({ loggedOut: true }, true);
+  }
+
   /** Called behind JwtAuthGuard, which has already loaded and validated the user. */
   async me(userId: string) {
     const user = await this.prisma.user.findUnique({

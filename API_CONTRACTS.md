@@ -8,6 +8,7 @@
 ## Base Information
 - Base URL (local): `http://localhost:${API_PORT}/api/v1` (default `3000`; local dev commonly uses `3002` — see `.env` / `NEXT_PUBLIC_API_BASE_URL`)
 - Authentication: `Authorization: Bearer <jwt>` (JWT issued by `/auth/register` / `/auth/login`)
+- Web app: the browser never holds the JWT. It calls `/api/backend/*` on the web origin; that Next.js route stores the JWT in an HttpOnly `sip.accessToken` cookie on login/register (removing it from the response body), forwards it as the bearer token, and clears it on logout or an upstream 401. Non-GET requests from other sites are refused (403).
 - Versioning strategy: strict path versioning (`/api/v1/...`)
 - Content type: `application/json`
 
@@ -40,6 +41,7 @@ return `404`.
 - `POST /api/v1/auth/register`
 - `POST /api/v1/auth/login`
 - `GET /api/v1/auth/me` **[JWT]**
+- `POST /api/v1/auth/logout` **[JWT]**: revokes every token issued to the user (bumps `tokenVersion`)
 
 ### Sites **[JWT, ownership-scoped]**
 - `GET /api/v1/sites` — always filtered to the authenticated user

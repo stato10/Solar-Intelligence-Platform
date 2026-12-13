@@ -2,11 +2,6 @@
   "name": "solar-intelligence-platform",
   "version": "0.1.0",
   "private": true,
-  "overrides": {
-    "@nestjs/common": "11.1.17",
-    "@nestjs/core": "11.1.17",
-    "@nestjs/platform-express": "11.1.17"
-  },
   "workspaces": [
     "apps/web",
     "apps/api",
@@ -24,6 +19,8 @@
     "lint": "npm run lint:web && npm run lint:api",
     "lint:web": "npm --workspace web run lint",
     "lint:api": "npm --workspace @sip/api run lint",
+    "test:api": "npm --workspace @sip/api run test",
+    "test:api:e2e": "npm --workspace @sip/api run test:e2e",
     "engine:setup": "python -m pip install -r apps/engine/requirements.txt"
   },
   "devDependencies": {

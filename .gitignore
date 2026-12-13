@@ -35,3 +35,6 @@ tmp/
 local-data/
 Project/
 .qodo/
+
+# Test coverage output
+coverage/

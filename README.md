@@ -134,7 +134,7 @@ solar-intelligence-platform/
 | Node.js    | `22.x` (LTS)           | Pinned via [`.nvmrc`](./.nvmrc) — run `nvm use`        |
 | npm        | `>= 10`                | Ships with Node 22                                     |
 | Python     | `3.12+`                | Required for the FastAPI engine                        |
-| Docker     | `>= 24`                | Postgres + Redis via the bundled `docker-compose.yml`  |
+| Docker     | `>= 24`                | Postgres via the bundled `docker-compose.yml`          |
 
 ### Install
 
@@ -157,7 +157,8 @@ Copy `.env.example` to `.env` at the repo root and fill in the secrets you need
 ### Run the platform
 
 ```bash
-docker compose up -d postgres redis   # data services
+docker compose up -d postgres         # database
+npm --workspace @sip/api run prisma:migrate:deploy
 npm run dev                            # web + api + engine concurrently
 ```
 
@@ -173,8 +174,20 @@ npm run dev:engine   # FastAPI on http://localhost:8000
 
 ```bash
 npm run build       # build web + api
-npm run lint        # eslint (web) + tsc --noEmit (api)
+npm run lint        # eslint + typecheck (web and api)
+npm run test:api    # API unit tests (Jest, no database)
+npm run test:api:e2e  # API end-to-end tests (needs DATABASE_URL, migrated)
 ```
+
+### Run everything in Docker (production images)
+
+```bash
+cp .env.example .env    # set JWT_SECRET and TELEMETRY_ENCRYPTION_KEY (openssl rand -hex 32 each)
+docker compose --profile app up --build
+```
+
+This builds the `web`, `api` and `engine` images, runs database migrations
+once (`migrate` service), and serves the app on http://localhost:3001.
 
 ### Database (Prisma)
 
@@ -198,7 +211,9 @@ Root-level scripts (defined in [`package.json`](./package.json)):
 | `npm run dev:api`       | NestJS dev server (watch mode)                                          |
 | `npm run dev:engine`    | FastAPI engine via Uvicorn on port `8000`                               |
 | `npm run build`         | Build the web and api workspaces                                        |
-| `npm run lint`          | ESLint (web) + `tsc --noEmit` (api)                                     |
+| `npm run lint`          | ESLint + typecheck for web and api                                      |
+| `npm run test:api`      | API unit tests (Jest)                                                   |
+| `npm run test:api:e2e`  | API end-to-end tests against Postgres (`DATABASE_URL`)                  |
 | `npm run engine:setup`  | `pip install -r apps/engine/requirements.txt`                           |
 
 Engine and integration smoke tests:
@@ -213,9 +228,13 @@ python apps/api/tests/run_dashboard_snapshot.py
 
 ## Deployment
 
-- **Web** — Vercel-friendly (Next.js 16 App Router). Set `NEXT_PUBLIC_API_BASE_URL`.
+- **Web** — Next.js 16 standalone server (`apps/web/Dockerfile`), or Vercel. Set
+  `API_INTERNAL_URL` (or `NEXT_PUBLIC_API_BASE_URL`) to the API's URL; browsers only
+  talk to the web origin, which proxies `/api/backend/*` to the API.
 - **API** — Container image; deploy to any container runtime (ECS, Fly.io, Render,
-  Kubernetes). Requires `DATABASE_URL`, `JWT_SECRET`, and provider keys.
+  Kubernetes). Requires `DATABASE_URL`, `JWT_SECRET`, `TELEMETRY_ENCRYPTION_KEY`,
+  `CORS_ORIGINS`, and provider keys. Run the image's `migrate` target (or
+  `prisma migrate deploy`) before each release.
 - **Engine** — Container image; stateless FastAPI service. Expose port `8000`.
 - **Database** — Managed PostgreSQL recommended (RDS, Neon, Supabase, Cloud SQL).
 

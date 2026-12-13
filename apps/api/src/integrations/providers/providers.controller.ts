@@ -59,10 +59,6 @@ export class ProvidersController {
         },
         geolocation
       },
-      meta: {
-        timestamp: new Date().toISOString(),
-        version: "v1"
-      }
     };
   }
 
@@ -90,10 +86,6 @@ export class ProvidersController {
           chain: geolocationChain
         }
       },
-      meta: {
-        timestamp: new Date().toISOString(),
-        version: "v1"
-      }
     };
   }
 
@@ -103,10 +95,6 @@ export class ProvidersController {
     return {
       success: true,
       data,
-      meta: {
-        timestamp: new Date().toISOString(),
-        version: "v1"
-      }
     };
   }
 
@@ -116,10 +104,6 @@ export class ProvidersController {
     return {
       success: true,
       data,
-      meta: {
-        timestamp: new Date().toISOString(),
-        version: "v1"
-      }
     };
   }
 
@@ -129,10 +113,6 @@ export class ProvidersController {
     return {
       success: true,
       data,
-      meta: {
-        timestamp: new Date().toISOString(),
-        version: "v1"
-      }
     };
   }
 
@@ -142,10 +122,6 @@ export class ProvidersController {
     return {
       success: true,
       data,
-      meta: {
-        timestamp: new Date().toISOString(),
-        version: "v1"
-      }
     };
   }
 
@@ -155,10 +131,6 @@ export class ProvidersController {
     return {
       success: true,
       data,
-      meta: {
-        timestamp: new Date().toISOString(),
-        version: "v1"
-      }
     };
   }
 
@@ -172,10 +144,6 @@ export class ProvidersController {
     return {
       success: true,
       data,
-      meta: {
-        timestamp: new Date().toISOString(),
-        version: "v1"
-      }
     };
   }
 }

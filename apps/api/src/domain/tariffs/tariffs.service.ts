@@ -1,5 +1,5 @@
 import { ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
-import { paginateArray } from "../common/pagination";
+import { resolvePageWindow, toPaginatedResult } from "../common/pagination";
 import { SitesService } from "../sites/sites.service";
 import { CreateTariffDto } from "./dto/create-tariff.dto";
 import { TariffsListQueryDto } from "./dto/tariffs-list-query.dto";
@@ -15,25 +15,16 @@ export class TariffsService {
   ) {}
 
   async findAll(query: TariffsListQueryDto, requesterId?: string) {
-    const tariffs = await this.tariffsRepository.findAll();
-    let filtered = tariffs.filter((tariff) => {
-      if (query.siteId && tariff.siteId !== query.siteId) {
-        return false;
-      }
-      if (query.currency && tariff.currency !== query.currency) {
-        return false;
-      }
-      return true;
-    });
-    if (requesterId !== undefined) {
-      if (query.siteId) {
-        await this.sitesService.findOne(query.siteId, requesterId);
-      } else {
-        const ownedSiteIds = await this.sitesService.getOwnedSiteIds(requesterId);
-        filtered = filtered.filter((tariff) => ownedSiteIds.has(tariff.siteId));
-      }
+    if (requesterId !== undefined && query.siteId) {
+      // 404 for a site the caller does not own, instead of an empty page.
+      await this.sitesService.findOne(query.siteId, requesterId);
     }
-    return paginateArray(filtered, query);
+    const window = resolvePageWindow(query);
+    const page = await this.tariffsRepository.findPage(
+      { siteId: query.siteId, currency: query.currency, ownerUserId: requesterId },
+      window
+    );
+    return toPaginatedResult(page, window);
   }
 
   async create(payload: CreateTariffDto, requesterId?: string) {

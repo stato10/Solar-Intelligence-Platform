@@ -8,7 +8,7 @@
  * detection has to work without a dashboard-specific data fetch. We use
  * two cheap signals:
  *
- *   1. Cookies (`sip.accessToken`, `sip.activeSiteId`) — enough to
+ *   1. Cookies (`sip.session` marker, `sip.activeSiteId`) — enough to
  *      distinguish "anonymous" and "no-site" reliably.
  *   2. A cached substate mirror (`sip.substate`) that the dashboard page
  *      writes out on every render — lets the sidebar show "Estimated",
@@ -25,6 +25,7 @@ import {
   type OnboardingSubstate,
 } from "@/lib/view-models/onboarding";
 import { SystemStatusChip } from "./SystemStatusChip";
+import { hasClientSession } from "@/lib/auth/client-session";
 
 const SUBSTATE_COOKIE = "sip.substate";
 const SUBSTATE_DETAIL_COOKIE = "sip.substateDetail";
@@ -51,7 +52,6 @@ export function SidebarSystemStatus() {
 
   useEffect(() => {
     function readSubstate() {
-      const accessToken = getCookie("sip.accessToken");
       const activeSiteId = getCookie("sip.activeSiteId");
       const mirrored = getCookie(SUBSTATE_COOKIE);
       const mirroredDetail = getCookie(SUBSTATE_DETAIL_COOKIE);
@@ -67,7 +67,7 @@ export function SidebarSystemStatus() {
 
       // Cold boot / non-dashboard page: make the best guess from cookies.
       const guess = deriveOnboardingSubstate({
-        accessToken,
+        isAuthenticated: hasClientSession(),
         activeSiteId,
       });
       setSubstate(guess);

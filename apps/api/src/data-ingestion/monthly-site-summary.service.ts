@@ -1,3 +1,4 @@
+import { decimalToNumberOrNull } from "../common/decimal";
 import { Injectable, Logger } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 
@@ -26,7 +27,7 @@ export class MonthlySiteSummaryService {
       return { trend: "stable", avgDeviation: 0, totalSavings: 0 };
     }
 
-    const totalSavings = summaries.reduce((acc, curr) => acc + (curr.dailySavings || 0), 0);
+    const totalSavings = summaries.reduce((acc, curr) => acc + (decimalToNumberOrNull(curr.dailySavings) ?? 0), 0);
     const avgDeviation = summaries.reduce((acc, curr) => acc + curr.deviationPercent, 0) / summaries.length;
     
     // Very basic trend detection

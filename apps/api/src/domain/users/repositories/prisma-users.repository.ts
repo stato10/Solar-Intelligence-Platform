@@ -1,9 +1,10 @@
 import { Injectable } from "@nestjs/common";
-import { PrismaService } from "../../../prisma/prisma.service";
+import { PageOf, PageWindow } from "../../common/pagination";
+import { Prisma, PrismaService } from "../../../prisma/prisma.service";
 import { CreateUserDto } from "../dto/create-user.dto";
 import { UpdateUserDto } from "../dto/update-user.dto";
 import { UserEntity } from "../entities/user.entity";
-import { UsersRepository } from "./users.repository";
+import { UsersListFilter, UsersRepository } from "./users.repository";
 
 function toUserEntity(model: {
   id: string;
@@ -27,11 +28,28 @@ function toUserEntity(model: {
 export class PrismaUsersRepository implements UsersRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(): Promise<UserEntity[]> {
-    const users = await this.prisma.user.findMany({
-      orderBy: { createdAt: "desc" }
-    });
-    return users.map(toUserEntity);
+  async findPage(filter: UsersListFilter, window: PageWindow): Promise<PageOf<UserEntity>> {
+    const where: Prisma.UserWhereInput = {
+      ...(filter.role ? { role: filter.role } : {}),
+      ...(filter.search
+        ? {
+            OR: [
+              { fullName: { contains: filter.search, mode: "insensitive" } },
+              { email: { contains: filter.search, mode: "insensitive" } }
+            ]
+          }
+        : {})
+    };
+    const [users, total] = await this.prisma.$transaction([
+      this.prisma.user.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        skip: window.skip,
+        take: window.take
+      }),
+      this.prisma.user.count({ where })
+    ]);
+    return { items: users.map(toUserEntity), total };
   }
 
   async findById(id: string): Promise<UserEntity | null> {

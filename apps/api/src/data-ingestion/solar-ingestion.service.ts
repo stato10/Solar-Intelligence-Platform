@@ -82,7 +82,7 @@ export class SolarIngestionService {
    * This is based on standard solar irradiance seasonal variation:
    * Summer months produce ~30-40% more than winter months in mid-latitudes.
    */
-  private buildMonthlyProfile(avgDailyKwh: number, avgMonthlyKwh: number): MonthlyProfileEntry[] {
+  private buildMonthlyProfile(avgDailyKwh: number, _avgMonthlyKwh: number): MonthlyProfileEntry[] {
     // Seasonal multipliers for mid-latitude locations (approx 25-40° lat)
     // These represent relative production compared to annual average
     const seasonalMultipliers = [

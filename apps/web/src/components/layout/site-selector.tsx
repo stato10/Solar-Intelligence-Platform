@@ -8,29 +8,13 @@ import { ApiHttpError } from "@/lib/api/client";
 import type { Site } from "@/lib/contracts/onboarding";
 import { setActiveSite } from "@/app/actions";
 import { cn } from "@/lib/utils";
-
-const ACCESS_TOKEN_KEY = "sip.accessToken";
+import { hasClientSession } from "@/lib/auth/client-session";
 
 function getCookieValue(name: string) {
   if (typeof document === "undefined") return null;
   const match = document.cookie.match(new RegExp("(^| )" + name + "=([^;]+)"));
   if (match) return match[2];
   return null;
-}
-
-/**
- * Clear a stale access token from both localStorage and the mirrored cookie
- * so subsequent client fetches don't keep producing 401s and tripping the
- * Next.js dev overlay. Safe no-op on the server.
- */
-function clearStaleAccessToken() {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.removeItem(ACCESS_TOKEN_KEY);
-  } catch {
-    // localStorage can throw in private mode; ignore.
-  }
-  document.cookie = `${ACCESS_TOKEN_KEY}=; path=/; max-age=0; samesite=lax`;
 }
 
 /**
@@ -54,14 +38,13 @@ export function SiteSelector() {
 
   useEffect(() => {
     async function loadSites() {
-      const token = localStorage.getItem(ACCESS_TOKEN_KEY) ?? undefined;
-      if (!token) {
+      if (!hasClientSession()) {
         setIsLoading(false);
         return;
       }
 
       try {
-        const userSites = await fetchUserSites(token);
+        const userSites = await fetchUserSites();
         setSites(userSites);
 
         let currentActiveId = getCookieValue("sip.activeSiteId");
@@ -94,9 +77,9 @@ export function SiteSelector() {
           }
         }
       } catch (error) {
-        if (error instanceof ApiHttpError && error.status === 401) {
-          clearStaleAccessToken();
-        } else {
+        // A 401 means the session expired; the backend proxy has already
+        // cleared the session cookies, so there is nothing to clean up here.
+        if (!(error instanceof ApiHttpError && error.status === 401)) {
           console.warn("Could not load user sites via SiteSelector:", error);
         }
       } finally {

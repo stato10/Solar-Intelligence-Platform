@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
-import { AuthTokenCookieSync } from "@/components/auth/auth-token-cookie-sync";
+import { LegacyTokenCleanup } from "@/components/auth/legacy-token-cleanup";
 import { getSessionTariff } from "@/lib/api/session-data";
 import { AppShell } from "@/components/layout/app-shell";
 import { GeolocationBridge } from "@/components/layout/GeolocationBridge";
@@ -48,7 +48,7 @@ export default async function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className={`${plusJakarta.variable} ${jetBrainsMono.variable} antialiased`} suppressHydrationWarning>
         <Toaster>
-          <AuthTokenCookieSync />
+          <LegacyTokenCleanup />
           {/* Captures the visitor's real location (with permission) so demo
               dashboards use live local weather/solar data. */}
           <GeolocationBridge />

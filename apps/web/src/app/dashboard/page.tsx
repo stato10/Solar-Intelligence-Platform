@@ -94,7 +94,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
     // Detect the natural substate from signals the data layer gave us.
     const naturalSubstate = deriveOnboardingSubstate({
-      accessToken,
+      isAuthenticated: Boolean(accessToken),
       activeSiteId,
       mode: dashboard?.intelligence?.lossBreakdown?.mode as
         | "real"
@@ -271,7 +271,6 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
               opportunities={opportunities}
               siteId={dashboardVm.siteId}
               siteName={dashboardVm.siteName}
-              accessToken={accessToken}
             />
           )}
 
@@ -292,7 +291,6 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
                   priority="high"
                   opportunities={opportunities}
                   siteId={dashboardVm.siteId}
-                  accessToken={accessToken}
                 />
               ))}
             </ActionLane>
@@ -311,7 +309,6 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
                   priority="medium"
                   opportunities={opportunities}
                   siteId={dashboardVm.siteId}
-                  accessToken={accessToken}
                 />
               ))}
             </ActionLane>
@@ -331,7 +328,6 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
                   priority="low"
                   opportunities={opportunities}
                   siteId={dashboardVm.siteId}
-                  accessToken={accessToken}
                   compact
                 />
               ))}
@@ -390,7 +386,6 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
               usageWindow={dashboardVm.usageWindow}
               opportunities={opportunities}
               siteId={dashboardVm.siteId}
-              accessToken={accessToken}
             />
           </EstimatedSurface>
 

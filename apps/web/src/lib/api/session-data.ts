@@ -9,6 +9,7 @@
 
 import { cache } from "react";
 import { cookies } from "next/headers";
+import { ACCESS_TOKEN_COOKIE } from "@/lib/auth/session-cookies";
 import type { DashboardAggregateData } from "@/lib/contracts";
 import type { Tariff } from "@/lib/contracts/onboarding";
 import {
@@ -28,7 +29,7 @@ export interface SessionCookies {
 export const getSessionCookies = cache(async (): Promise<SessionCookies> => {
   const store = await cookies();
   return {
-    accessToken: store.get("sip.accessToken")?.value,
+    accessToken: store.get(ACCESS_TOKEN_COOKIE)?.value,
     activeSiteId: store.get("sip.activeSiteId")?.value,
     geo: parseGeoCookie(store.get("sip.geo")?.value),
   };

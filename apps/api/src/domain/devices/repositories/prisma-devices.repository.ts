@@ -1,9 +1,10 @@
 import { Injectable } from "@nestjs/common";
-import { PrismaService } from "../../../prisma/prisma.service";
+import { PageOf, PageWindow } from "../../common/pagination";
+import { Prisma, PrismaService } from "../../../prisma/prisma.service";
 import { CreateDeviceProfileDto } from "../dto/create-device-profile.dto";
 import { UpdateDeviceProfileDto } from "../dto/update-device-profile.dto";
 import { DeviceProfileEntity } from "../entities/device-profile.entity";
-import { DevicesRepository } from "./devices.repository";
+import { DevicesListFilter, DevicesRepository } from "./devices.repository";
 
 function toFlexibleLoadShiftingPossible(level: number): boolean {
   return level >= 3;
@@ -38,11 +39,21 @@ function toDeviceProfileEntity(model: {
 export class PrismaDevicesRepository implements DevicesRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(): Promise<DeviceProfileEntity[]> {
-    const profiles = await this.prisma.siteDeviceProfile.findMany({
-      orderBy: { createdAt: "desc" }
-    });
-    return profiles.map(toDeviceProfileEntity);
+  async findPage(filter: DevicesListFilter, window: PageWindow): Promise<PageOf<DeviceProfileEntity>> {
+    const where: Prisma.SiteDeviceProfileWhereInput = {
+      ...(filter.siteId ? { siteId: filter.siteId } : {}),
+      ...(filter.ownerUserId ? { site: { userId: filter.ownerUserId } } : {})
+    };
+    const [profiles, total] = await this.prisma.$transaction([
+      this.prisma.siteDeviceProfile.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        skip: window.skip,
+        take: window.take
+      }),
+      this.prisma.siteDeviceProfile.count({ where })
+    ]);
+    return { items: profiles.map(toDeviceProfileEntity), total };
   }
 
   async findById(id: string): Promise<DeviceProfileEntity | null> {

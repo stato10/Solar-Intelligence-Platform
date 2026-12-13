@@ -3,7 +3,8 @@ import { SiteEntity } from "../domain/sites/entities/site.entity";
 import { SolarSystemEntity } from "../domain/solar-systems/entities/solar-system.entity";
 import { TariffEntity } from "../domain/tariffs/entities/tariff.entity";
 import { UserEntity } from "../domain/users/entities/user.entity";
-import { PrismaService } from "../prisma/prisma.service";
+import { decimalToNumber } from "../common/decimal";
+import { Prisma, PrismaService } from "../prisma/prisma.service";
 import { AggregateDashboardRequestDto } from "./dto/aggregate-dashboard.dto";
 import { DemoSeedFailureStep, DemoSeedRequestDto } from "./dto/demo-seed-request.dto";
 import { DashboardService } from "./dashboard.service";
@@ -207,16 +208,16 @@ function toSolarSystemEntity(model: {
 function toTariffEntity(model: {
   id: string;
   siteId: string;
-  selfConsumptionRate: number;
-  exportRate: number;
+  selfConsumptionRate: Prisma.Decimal | number;
+  exportRate: Prisma.Decimal | number;
   currency: string;
   effectiveFrom: Date;
 }): TariffEntity {
   return {
     id: model.id,
     siteId: model.siteId,
-    selfConsumptionRate: model.selfConsumptionRate,
-    exportRate: model.exportRate,
+    selfConsumptionRate: decimalToNumber(model.selfConsumptionRate),
+    exportRate: decimalToNumber(model.exportRate),
     currency: model.currency,
     effectiveFrom: model.effectiveFrom.toISOString()
   };

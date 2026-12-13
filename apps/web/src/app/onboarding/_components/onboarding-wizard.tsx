@@ -40,7 +40,6 @@ import {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const ACCESS_TOKEN_KEY = "sip.accessToken";
 const AUTH_USER_KEY = "sip.authUser";
 const STEP1_SNAPSHOT_KEY = "sip.onboarding.step1";
 const STEP2_SNAPSHOT_KEY = "sip.onboarding.step2";
@@ -289,8 +288,7 @@ export function OnboardingWizard() {
     setError(null);
     setResolvedAddress(null);
     try {
-      const token = localStorage.getItem(ACCESS_TOKEN_KEY) ?? undefined;
-      const result = await geocodeAddress(address, token);
+      const result = await geocodeAddress(address);
       if (!result) {
         setError("Could not resolve address. Enter coordinates manually or try a different address.");
         return;
@@ -371,20 +369,19 @@ export function OnboardingWizard() {
       try {
         const authUser = parseAuthUser(localStorage.getItem(AUTH_USER_KEY));
         if (!authUser) throw new Error("Not authenticated. Please sign in again.");
-        const token = localStorage.getItem(ACCESS_TOKEN_KEY) ?? undefined;
         const domainUserId = await resolveDomainUserId(authUser);
         const createdSite = await createSite({
           userId: domainUserId, siteName: siteName.trim(),
           address: address.trim(), latitude: toNum(latitude),
           longitude: toNum(longitude), timezone: timezone.trim(),
-        }, token);
+        });
         const createdSystem = await createSolarSystem({
           siteId: createdSite.id, systemSizeKw: toNum(systemSizeKw),
           tilt: toNum(tilt), azimuth: toNum(azimuth),
           panelWattage: toNum(panelWattage), panelEfficiency: toNum(panelEfficiency),
           lastCleaningDate: new Date(lastCleaningDate).toISOString(),
           ...(inverterType.trim() ? { inverterType: inverterType.trim() } : {}),
-        }, token);
+        });
         const snapshot: OnboardingStep1Snapshot = {
           siteId: createdSite.id, solarSystemId: createdSystem.id,
           createdAt: new Date().toISOString(),
@@ -405,20 +402,19 @@ export function OnboardingWizard() {
     if (step === 5) {
       setPending(true);
       try {
-        const token = localStorage.getItem(ACCESS_TOKEN_KEY) ?? undefined;
         const siteId = step1Snapshot?.siteId;
         if (!siteId) throw new Error("Site data missing. Please restart from step 2.");
         const effectiveFrom = new Date().toISOString();
         const createdTariff = await createTariff({
           siteId, selfConsumptionRate: toNum(selfConsumptionRate),
           exportRate: toNum(exportRate), currency: currency.trim(), effectiveFrom,
-        }, token);
+        });
         const createdDevice = await createDeviceProfile({
           siteId,
           hasBoiler: devices.hasBoiler, hasEv: devices.hasEv,
           hasDishwasher: devices.hasDishwasher, hasWashingMachine: devices.hasWashingMachine,
           hasAc: devices.hasAc, usageFlexibilityLevel: flexLevel,
-        }, token);
+        });
         localStorage.setItem(STEP2_SNAPSHOT_KEY, JSON.stringify({
           siteId, tariffId: createdTariff.id,
           deviceProfileId: createdDevice.id, createdAt: new Date().toISOString(),

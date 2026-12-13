@@ -1,5 +1,5 @@
 import { ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
-import { paginateArray } from "../common/pagination";
+import { resolvePageWindow, toPaginatedResult } from "../common/pagination";
 import { SitesService } from "../sites/sites.service";
 import { CreateSolarSystemDto } from "./dto/create-solar-system.dto";
 import { SolarSystemsListQueryDto } from "./dto/solar-systems-list-query.dto";
@@ -18,19 +18,16 @@ export class SolarSystemsService {
   ) {}
 
   async findAll(query: SolarSystemsListQueryDto, requesterId?: string) {
-    const systems = await this.systemsRepository.findAll();
-    let filtered = query.siteId
-      ? systems.filter((system) => system.siteId === query.siteId)
-      : systems;
-    if (requesterId !== undefined) {
-      if (query.siteId) {
-        await this.sitesService.findOne(query.siteId, requesterId);
-      } else {
-        const ownedSiteIds = await this.sitesService.getOwnedSiteIds(requesterId);
-        filtered = filtered.filter((system) => ownedSiteIds.has(system.siteId));
-      }
+    if (requesterId !== undefined && query.siteId) {
+      // 404 for a site the caller does not own, instead of an empty page.
+      await this.sitesService.findOne(query.siteId, requesterId);
     }
-    return paginateArray(filtered, query);
+    const window = resolvePageWindow(query);
+    const page = await this.systemsRepository.findPage(
+      { siteId: query.siteId, ownerUserId: requesterId },
+      window
+    );
+    return toPaginatedResult(page, window);
   }
 
   async create(payload: CreateSolarSystemDto, requesterId?: string) {

@@ -59,6 +59,9 @@ storage, observation revisions, source separation, raw Open-Meteo normalization,
 and CLI import/report roundtrips. Live provider access and measured-site accuracy
 are separate acceptance gates; synthetic tests are not a live benchmark.
 
+> Phase gates and the current command list. The target strategy (test stack, coverage targets,
+> first suites to write) is in [`docs/testing-strategy.md`](docs/testing-strategy.md).
+
 ## Purpose
 Define a phase-aware testing system that keeps contracts stable, prevents regressions, and supports deterministic outputs for engine-driven modules.
 

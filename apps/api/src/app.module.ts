@@ -1,6 +1,9 @@
 import { MiddlewareConsumer, Module, NestModule } from "@nestjs/common";
+import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
 import { ScheduleModule } from "@nestjs/schedule";
 import { ThrottlerModule } from "@nestjs/throttler";
+import { AllExceptionsFilter } from "./common/all-exceptions.filter";
+import { ResponseMetaInterceptor } from "./common/response-meta.interceptor";
 import { THROTTLER_OPTIONS } from "./common/throttling";
 import { AiModule } from "./ai/ai.module";
 import { AppController } from "./app.controller";
@@ -25,7 +28,11 @@ import { UpgradesModule } from "./upgrades/upgrades.module";
 @Module({
   imports: [ScheduleModule.forRoot(), ThrottlerModule.forRoot(THROTTLER_OPTIONS), ConfigModule, PrismaModule, AuthModule, IntegrationsModule, DomainModule, DashboardModule, AiModule, LeadsModule, MarketplaceModule, ProvidersModule, ProductsModule, DataIngestionModule, TelemetryModule, UpgradesModule],
   controllers: [AppController],
-  providers: [AppService]
+  providers: [
+    AppService,
+    { provide: APP_FILTER, useClass: AllExceptionsFilter },
+    { provide: APP_INTERCEPTOR, useClass: ResponseMetaInterceptor }
+  ]
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {

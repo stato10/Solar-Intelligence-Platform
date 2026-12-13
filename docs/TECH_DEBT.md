@@ -1,0 +1,83 @@
+# Tech-Debt Backlog
+
+The single prioritized backlog of technical debt. Source: the senior audit of 2026-12-13
+(commit `93f7d29`, [report](https://claude.ai/artifact/WA7FV62B2f2C7oqHEdcaW6)); IDs (C/H/D/M) match
+the report, `L` = low-severity items, `X` = items added after the audit.
+
+**How to use it**
+- Pick work from the top of the open list. Reference the ID in the branch/PR (`fix(api): D1 …`).
+- When a PR fixes an item, move it to *Done* with the PR link in the same PR.
+- Anything you find but don't fix goes here (not in a `TODO` comment), scored the same way.
+- Re-score when context changes (e.g. going to production raises the risk of H1/M5/M8).
+
+**Scoring** (engineering:tech-debt): Impact 1–5 (how much it slows us), Risk 1–5 (what happens if we
+don't fix it), Effort 1–5 (5 = hardest). **Priority = (Impact + Risk) × (6 − Effort).**
+
+## In flight (open PRs)
+
+| ID | Item | PR |
+| --- | --- | --- |
+| C1 | Public `POST /dashboard/aggregate` read/wrote any site's snapshot (IDOR + data poisoning) | [#1](https://github.com/stato10/Solar-Intelligence-Platform/pull/1) |
+| C2 | Known placeholder password hashes; demo seed open in production | [#1](https://github.com/stato10/Solar-Intelligence-Platform/pull/1) |
+| C3 | Three tables in the schema with no migration | [#1](https://github.com/stato10/Solar-Intelligence-Platform/pull/1) |
+| H4 | Public provider/engine proxy routes spending paid quota | [#1](https://github.com/stato10/Solar-Intelligence-Platform/pull/1) |
+| H8 | Lead intents leaking across users via `site-demo-001` | [#1](https://github.com/stato10/Solar-Intelligence-Platform/pull/1) |
+| — | Lockfile out of sync; API fails to start after root `npm ci` | [#2](https://github.com/stato10/Solar-Intelligence-Platform/pull/2) |
+| H2, H3, H6, H7, H10, M9 | Role from DB + token version, rate limiting, CORS/helmet, required encryption key, dependency upgrades, shared OpenAI client with timeout | [#3](https://github.com/stato10/Solar-Intelligence-Platform/pull/3) |
+| H5, M10, M11 (partial) | AI timeout/model config; email normalization, 72-char password cap, bcrypt cost 12; production env checks for new secrets | [#3](https://github.com/stato10/Solar-Intelligence-Platform/pull/3) |
+
+## Open backlog (highest priority first)
+
+| # | ID | Category | Item | Where | I | R | E | **P** | Fix |
+| ---: | --- | --- | --- | --- | :-: | :-: | :-: | :-: | --- |
+| 1 | X1 | Infra | CI does not gate on schema drift, `npm audit`, or dependency updates | `.github/workflows/ci.yml` | 3 | 4 | 1 | **35** | `prisma migrate diff` drift job, `npm audit --omit=dev --audit-level=high`, Dependabot for npm/pip/actions |
+| 2 | M1 | Test | No API unit/integration tests; smoke scripts not in CI | `apps/api/tests`, CI | 5 | 5 | 3 | **30** | [ADR-0008](adr/0008-api-test-stack.md): Jest + Supertest + Postgres; ownership tests first |
+| 3 | D1 | Code/Perf | `findAll()` loads whole tables, filters/paginates in JS; `getOwnedSiteIds` loads every user's sites; no max `limit` | `domain/*/repositories`, `sites.service.ts`, `common/pagination.ts` | 3 | 4 | 2 | **28** | `where`/`skip`/`take`/`orderBy`/`count` in Prisma; cap limit at 100 |
+| 4 | H9 | Infra/Sec | docker-compose: Postgres `trust` auth + exposed port, Redis without password, `JWT_SECRET` default `replace_me` | `docker-compose.yml` | 1 | 4 | 1 | **25** | Remove `trust`, bind DB/Redis to 127.0.0.1, no defaults for secrets |
+| 5 | M5 | Infra | Dockerfiles run dev servers as root, `npm install`, no multi-stage; engine deps unpinned | `apps/*/Dockerfile`, `requirements.txt` | 2 | 4 | 2 | **24** | Build + runtime stages, non-root user, `next build`/standalone, `node dist/main`, pinned requirements, `HEALTHCHECK` |
+| 6 | H1 | Security | JWT in `localStorage` + JS-written cookie (no HttpOnly/Secure), 7-day lifetime, no logout/revocation from the web | `auth-form.tsx`, `auth-token-cookie-sync.tsx` | 2 | 5 | 3 | **21** | ADR first; HttpOnly+Secure+SameSite cookie set server-side, 15-min access + rotating refresh token |
+| 7 | M2 | Code | API "lint" is only `tsc`; no ESLint/Prettier; 51 `any` | `apps/api/package.json` | 3 | 2 | 2 | **20** | typescript-eslint strict, `no-explicit-any`, one Prettier config for the monorepo |
+| 8 | M3 | Code | Response envelope duplicated per controller; `@Request() req: any`; no global exception filter | `*.controller.ts` | 3 | 2 | 2 | **20** | Envelope interceptor, typed `@CurrentUser()`, error filter with correlation id |
+| 9 | L8 | Security | No Next middleware; each protected page guards itself | `apps/web` | 2 | 3 | 2 | **20** | One `middleware.ts`/`proxy.ts` redirecting to `/auth` (do with H1) |
+| 10 | M7 | Security | Internal details exposed: engine health returns `engineBaseUrl`; provider errors returned as 400 | `engine-client.service.ts`, `telemetry.service.ts` | 1 | 3 | 1 | **20** | Generic client errors (502 upstream), details in logs only |
+| 11 | M10b | Security | Register reveals existing emails ("User already exists"); no email verification | `auth.service.ts` | 2 | 3 | 2 | **20** | Uniform register response; verification flow later |
+| 12 | M11b | Config | Env validation is manual and partial; `postgres:postgres` default inside code | `config/*`, `prisma.service.ts` | 2 | 3 | 2 | **20** | One schema for all env vars; fail startup in production instead of defaulting |
+| 13 | D3 | Data | `LeadIntent` has no FKs to Site/User; code uses `(this.prisma as any).leadIntent` | `schema.prisma`, `leads.service.ts` | 2 | 2 | 1 | **20** | `@relation` with `onDelete`; drop `as any` |
+| 14 | L5 | Code | Prisma client imported from `node_modules/.prisma/client/default` | `prisma.service.ts:3` | 1 | 3 | 1 | **20** | Import from `@prisma/client` or a configured output path |
+| 15 | D2 | Data | Money stored as `Float` (tariffs, savings, prices, estimatedValue) | `schema.prisma` | 2 | 4 | 3 | **18** | `Decimal @db.Decimal(12,4)` + migration + mapping |
+| 16 | H5b | Security/Cost | AI input still comes from the client; no per-user quota or result cache | `ai/ai.service.ts` | 2 | 4 | 3 | **18** | Build input on the server from `siteId`; cache by input hash; daily quota; `json_schema` outputs |
+| 17 | M8 | Ops | Health doesn't check DB; logs are JSON inside strings; correlation id unbounded; no metrics/tracing | `app.controller.ts`, `request-logging.middleware.ts` | 3 | 3 | 3 | **18** | `@nestjs/terminus`, `nestjs-pino`, validate correlation id, OpenTelemetry |
+| 18 | M6 | Arch | Telemetry scheduler uses an in-memory `running` flag; duplicate syncs with >1 replica; serial | `telemetry-sync.scheduler.ts` | 2 | 3 | 3 | **15** | pg advisory lock (now) or BullMQ on Redis (later), bounded concurrency + backoff |
+| 19 | D4 | Data | Free-text `currency`; no "one active tariff per site"; Tariff 1:N in schema but 1:1 in service | `schema.prisma`, `tariffs.service.ts` | 2 | 3 | 3 | **15** | ISO-4217 enum/CHAR(3), partial unique index, pick one model (history by `effectiveFrom`) |
+| 20 | D6 | Data | No CHECK constraints on tilt, azimuth, latitude, `usageFlexibilityLevel` | `schema.prisma` | 1 | 2 | 1 | **15** | CHECK constraints in a migration |
+| 21 | L1 | Hygiene | Scratch files committed (`apps/api/test*.js/ts`, `apps/web/ts-error*.log` with a local path) | repo | 1 | 2 | 1 | **15** | Delete + `.gitignore` |
+| 22 | L3 | Test/Code | Engine is one 624-line `main.py`; golden tests only, no unit tests | `apps/engine/src/main.py` | 3 | 2 | 3 | **15** | Split into modules; pytest unit tests per calculator |
+| 23 | M4 | Arch | Contracts duplicated by hand (`ai-insight-v3.ts` ×2, 696 lines); `packages/types` empty; no OpenAPI | `api/src/ai/contracts`, `web/src/lib/contracts` | 4 | 3 | 4 | **14** | Shared Zod schemas in `@sip/types` or a client generated from `@nestjs/swagger` (ADR first) |
+| 24 | L4 | Code | Huge web components (`onboarding-wizard.tsx` 954 lines, `onboarding-step1-form.tsx` 552); cookie regex duplicated in 6 files | `apps/web` | 3 | 1 | 3 | **12** | Split into steps/hooks; one cookie helper in `lib` |
+| 25 | L7 | Docs | 22 Markdown files at the root; `CONTRIBUTING.md` links files that don't exist (`docs/DEVELOPMENT.md`, `SECURITY.md`, `CODEOWNERS`, issue forms, `.prettierrc`, husky) | repo root | 2 | 1 | 2 | **12** | Move to `docs/` with one index; create or remove the missing references |
+| 26 | D7 | Data | `TelemetryReading` grows ~35k rows/site/year with no retention | `schema.prisma` | 2 | 3 | 4 | **10** | Monthly partitioning or TimescaleDB + daily rollups |
+| 27 | D5 | Data | Duplicate indexes (`@@index([siteId])` next to `siteId @unique`) | `schema.prisma` | 1 | 1 | 1 | **10** | Drop the extra `@@index` |
+| 28 | L2 | Infra | Redis configured but unused | `docker-compose.yml` | 1 | 1 | 1 | **10** | Use it (rate limit store, queue, cache) or remove it |
+| 29 | L6 | Deps | `jsonwebtoken` in the root `package.json` | `package.json` | 1 | 1 | 1 | **10** | Remove from root |
+| 30 | D8 | Data | `RecommendationLink` has no timestamps; no audit log for sensitive changes | `schema.prisma` | 1 | 2 | 3 | **9** | Uniform timestamps; audit for User and InverterConnection |
+
+## Remediation plan
+
+Small PRs that can run alongside feature work, in this order once #1–#3 merge:
+
+1. **Quality gates** (X1, M1 harness, L1, L6): CI drift check + `npm audit` + Dependabot; Jest/Supertest
+   harness with ownership tests for every id-taking route. Makes every later PR safer.
+2. **Local/infra hygiene** (H9, M5, L5): safe compose defaults, production Dockerfiles. Required
+   before any real deployment.
+3. **Secure web session** (H1, L8): ADR, then HttpOnly cookie + refresh rotation + middleware.
+4. **Data access** (D1, D3, M11b, M7, M10b): real queries with pagination, FKs, env schema, generic errors.
+5. **Schema correctness** (D2, D4, D6, D5): one migration PR with data conversion and tests.
+6. **API consistency** (M2, M3, M8): ESLint, interceptor/filter/`@CurrentUser`, health + structured logs.
+7. **Cost and scale** (H5b, M6, D7): AI quota/cache, scheduler lock, telemetry retention.
+8. **Maintainability** (M4, L3, L4, L7, L2, D8): shared contracts, engine split, component split, docs.
+
+## Done
+
+| ID | Item | PR |
+| --- | --- | --- |
+| — | — | — |

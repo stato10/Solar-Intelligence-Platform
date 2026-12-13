@@ -1,5 +1,6 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, Request, UseGuards } from "@nestjs/common";
-import { JwtAuthGuard } from "../../auth/guards/jwt-auth.guard";
+import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
+import { CurrentUser } from "../../auth/current-user.decorator";
+import { JwtAuthGuard, type RequestUser } from "../../auth/guards/jwt-auth.guard";
 import { CreateSolarSystemDto } from "./dto/create-solar-system.dto";
 import { SolarSystemsListQueryDto } from "./dto/solar-systems-list-query.dto";
 import { UpdateSolarSystemDto } from "./dto/update-solar-system.dto";
@@ -11,52 +12,38 @@ export class SolarSystemsController {
   constructor(private readonly solarSystemsService: SolarSystemsService) {}
 
   @Get()
-  async findAll(@Request() req: any, @Query() query: SolarSystemsListQueryDto) {
-    const result = await this.solarSystemsService.findAll(query, req.user.sub);
+  async findAll(@CurrentUser() user: RequestUser, @Query() query: SolarSystemsListQueryDto) {
+    const result = await this.solarSystemsService.findAll(query, user.sub);
     return {
       success: true,
       data: result.items,
       meta: {
-        pagination: result.pagination,
-        timestamp: new Date().toISOString(),
-        version: "v1"
+        pagination: result.pagination
       }
     };
   }
 
   @Post()
-  async create(@Request() req: any, @Body() payload: CreateSolarSystemDto) {
+  async create(@CurrentUser() user: RequestUser, @Body() payload: CreateSolarSystemDto) {
     return {
       success: true,
-      data: await this.solarSystemsService.create(payload, req.user.sub),
-      meta: {
-        timestamp: new Date().toISOString(),
-        version: "v1"
-      }
+      data: await this.solarSystemsService.create(payload, user.sub),
     };
   }
 
   @Get(":id")
-  async findOne(@Request() req: any, @Param("id") id: string) {
+  async findOne(@CurrentUser() user: RequestUser, @Param("id") id: string) {
     return {
       success: true,
-      data: await this.solarSystemsService.findOne(id, req.user.sub),
-      meta: {
-        timestamp: new Date().toISOString(),
-        version: "v1"
-      }
+      data: await this.solarSystemsService.findOne(id, user.sub),
     };
   }
 
   @Patch(":id")
-  async update(@Request() req: any, @Param("id") id: string, @Body() payload: UpdateSolarSystemDto) {
+  async update(@CurrentUser() user: RequestUser, @Param("id") id: string, @Body() payload: UpdateSolarSystemDto) {
     return {
       success: true,
-      data: await this.solarSystemsService.update(id, payload, req.user.sub),
-      meta: {
-        timestamp: new Date().toISOString(),
-        version: "v1"
-      }
+      data: await this.solarSystemsService.update(id, payload, user.sub),
     };
   }
 }

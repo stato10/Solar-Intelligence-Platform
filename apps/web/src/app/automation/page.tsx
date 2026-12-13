@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getSessionCookies, getSessionDashboard } from "@/lib/api/session-data";
+import { getSessionDashboard } from "@/lib/api/session-data";
 import { toAutomationPageViewModel } from "@/lib/view-models/automation";
 import { deriveNavBadgeCounts } from "@/lib/view-models/nav-badges";
 import { NavBadgesBridge } from "@/components/layout/NavBadgesBridge";
@@ -19,12 +19,9 @@ import {
 export default async function AutomationPage() {
   let errorMessage: string | null = null;
   let vm: ReturnType<typeof toAutomationPageViewModel> | null = null;
-  let accessToken: string | undefined;
   let navBadges: NavBadgeCounts | null = null;
 
   try {
-    const session = await getSessionCookies();
-    accessToken = session.accessToken;
     const data = await getSessionDashboard();
 
     vm = toAutomationPageViewModel(data);
@@ -125,7 +122,6 @@ export default async function AutomationPage() {
                 key={device.id}
                 device={device}
                 siteId={vm.context.siteId}
-                accessToken={accessToken}
               />
             ))}
           </div>

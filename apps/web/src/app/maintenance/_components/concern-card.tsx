@@ -72,10 +72,9 @@ const CONFIDENCE_LABEL: Record<MaintenanceConcernVm["confidence"], string> = {
 export interface ConcernCardProps {
   concern: MaintenanceConcernVm;
   siteId: string;
-  accessToken?: string;
 }
 
-export function ConcernCard({ concern, siteId, accessToken }: ConcernCardProps) {
+export function ConcernCard({ concern, siteId }: ConcernCardProps) {
   const { start } = useConversionFlow();
   const flowState = useConversionFlowState();
   const { currency, locale } = useCurrency();
@@ -142,10 +141,9 @@ export function ConcernCard({ concern, siteId, accessToken }: ConcernCardProps) 
       priority: concern.severity === "critical" ? "high" : concern.severity === "warning" ? "medium" : "low",
       ctaKind: concern.recommendationType === "automation_opportunity" ? "configure" : "book",
       siteId,
-      accessToken,
     };
     start(context);
-  }, [accessToken, concern, siteId, start]);
+  }, [concern, siteId, start]);
 
   return (
     <article
