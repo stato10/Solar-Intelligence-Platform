@@ -153,7 +153,7 @@ match the asset (`applicability_unknown` never binds). `IL-URBAN-PREMIUM-2026` i
 - `POST /api/v1/dashboard/demo/seed` — idempotent local demo seeding (dev tool). Returns 404 unless `DEMO_SEED_ENABLED=true`, or `NODE_ENV` is not `production` and the flag is unset. The demo owner has no password and cannot log in
 
 ### Telemetry (Phase 9) **[JWT, ownership-scoped via site]**
-- `POST /api/v1/telemetry/connections` — connect an inverter (`{ siteId, vendor, apiKey, externalSystemId? }`); verifies against the vendor API, encrypts the key at rest, and runs a 7-day backfill. Supported vendors: `solaredge`, `mock`.
+- `POST /api/v1/telemetry/connections` — connect an inverter (`{ siteId, vendor, apiKey, externalSystemId? }`); verifies against the vendor API, encrypts the key at rest, and runs a 7-day backfill. Supported vendors: `solaredge`, `pvoutput` (the owner's own PVOutput.org API key + numeric system id; ADR-0011), `mock`.
 - `GET /api/v1/telemetry/connections/:siteId` — connection status (never returns the key)
 - `DELETE /api/v1/telemetry/connections/:siteId` — disconnect
 - `POST /api/v1/telemetry/connections/:siteId/sync` — manual sync; returns `{ inserted }`

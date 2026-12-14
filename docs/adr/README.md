@@ -20,3 +20,4 @@ API ↔ engine or API ↔ web contract model; choosing or changing a deploy targ
 | [0008](0008-api-test-stack.md) | API tests: Jest + Supertest against a real PostgreSQL | Proposed |
 | [0009](0009-battery-assets-provenance-regulatory-rules.md) | Battery assets with passport data, per-field provenance, regulatory rules and a stacked Battery ROI | Proposed |
 | [0010](0010-forecast-router-and-loss-attribution.md) | Weather error vs equipment correction now; forecast router and confidence bands next | Proposed |
+| [0011](0011-period-weather-and-pvoutput-production.md) | Period weather from Open-Meteo and measured production from PVOutput for the loss split | Proposed |

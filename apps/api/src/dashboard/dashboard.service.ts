@@ -3,6 +3,9 @@ import { EngineClientService } from "../integrations/engine/engine-client.servic
 import { AirQualityIngestionService } from "../data-ingestion/air-quality-ingestion.service";
 import { FreshnessPolicyService } from "../data-ingestion/freshness-policy.service";
 import { SnapshotWriterService } from "../data-ingestion/snapshot-writer.service";
+import { describeError } from "../common/describe-error";
+import type { LossPeriod } from "./loss-period";
+import { LossPeriodService } from "./loss-period.service";
 import { WeatherIngestionService, weatherSourceOf } from "../data-ingestion/weather-ingestion.service";
 import { SolarIngestionService } from "../data-ingestion/solar-ingestion.service";
 import {
@@ -38,7 +41,8 @@ export class DashboardService {
     private readonly weatherIngestion: WeatherIngestionService,
     private readonly solarIngestion: SolarIngestionService,
     private readonly airQualityIngestion: AirQualityIngestionService,
-    private readonly intelligence: IntelligenceEvaluatorService
+    private readonly intelligence: IntelligenceEvaluatorService,
+    private readonly lossPeriods: LossPeriodService
   ) {}
 
   async aggregate(
@@ -75,7 +79,7 @@ export class DashboardService {
 
     // ─── Step 2: Fetch fresh data from providers ──────────────────────
     try {
-      const [weatherSnapshot, solarBaseline, airQualitySnapshot] = await Promise.all([
+      const [weatherSnapshot, solarBaseline, airQualitySnapshot, lossPeriod] = await Promise.all([
         this.weatherIngestion.ingestWeather({
           siteId: payload.siteId,
           latitude: payload.latitude,
@@ -96,7 +100,9 @@ export class DashboardService {
           latitude: payload.latitude,
           longitude: payload.longitude,
           timezone: payload.timezone
-        })
+        }),
+        // Measured yesterday for the loss split: owner-verified sites only (ADR-0011).
+        siteBacked ? this.loadLossPeriod(payload.siteId) : Promise.resolve(null)
       ]);
 
       // If both ingestions failed, fall back to stale snapshot
@@ -186,7 +192,8 @@ export class DashboardService {
           // Real trailing dry-spell length from weather history; fallback when unavailable
           daysWithoutRain: weatherSnapshot?.daysWithoutRain ?? 5,
           // A single current reading, never period weather (X7).
-          weather: { source: weatherSourceOf(weatherSnapshot), basis: "current_snapshot" }
+          weather: { source: weatherSourceOf(weatherSnapshot), basis: "current_snapshot" },
+          ...(lossPeriod ? { lossPeriod } : {})
         },
         engineTariff: {
           importRate: payload.tariff?.importRate ?? 0.6,
@@ -358,5 +365,14 @@ export class DashboardService {
       !!v.benchmark &&
       !!v.selfConsumption
     );
+  }
+
+  private async loadLossPeriod(siteId: string): Promise<LossPeriod | null> {
+    try {
+      return await this.lossPeriods.forSite(siteId);
+    } catch (error) {
+      this.logger.warn(`Loss period unavailable for site ${siteId}: ${describeError(error)}`);
+      return null;
+    }
   }
 }

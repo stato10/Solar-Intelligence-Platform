@@ -68,3 +68,31 @@ export function resolveSiteTimeSeries(values: string[], timeZone: string): Array
     return candidates[occurrence] ?? null;
   });
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** A site-local calendar day and its UTC bounds [start, end). */
+export interface LocalDay {
+  /** YYYY-MM-DD, site-local. */
+  date: string;
+  start: Date;
+  end: Date;
+}
+
+/** First instant of a local date (midnight, or 01:00 when a DST change skips midnight). */
+export function startOfLocalDay(date: string, timeZone: string): Date {
+  for (const time of ["00:00:00", "01:00:00"]) {
+    const candidates = siteTimeCandidates(`${date} ${time}`, timeZone);
+    if (candidates.length > 0) return candidates[0];
+  }
+  throw new Error(`Cannot resolve the start of ${date} in ${timeZone}.`);
+}
+
+export const shiftLocalDate = (date: string, days: number): string =>
+  new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+
+/** The local day that contains `instant`. */
+export function localDayOf(instant: Date, timeZone: string): LocalDay {
+  const date = formatSiteTime(instant, timeZone).slice(0, 10);
+  return { date, start: startOfLocalDay(date, timeZone), end: startOfLocalDay(shiftLocalDate(date, 1), timeZone) };
+}

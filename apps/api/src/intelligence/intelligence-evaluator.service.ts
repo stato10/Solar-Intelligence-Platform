@@ -12,7 +12,7 @@ import { OpportunityEngineService } from "./opportunity-engine.service";
 import { ProfitLossService } from "./profit-loss.service";
 import { WeatherRiskService } from "./weather-risk.service";
 import { EstimatedProductionEngine } from "../engine/estimated-production.engine";
-import { LossEngine, type LossBreakdown } from "../engine/loss.engine";
+import { LossEngine, type LossBreakdown, type WeatherBasis } from "../engine/loss.engine";
 import { FinancialEngine } from "../engine/financial.engine";
 import { RecommendationEngine } from "../engine/recommendation.engine";
 import { CalculationMode } from "../engine/calculation-mode";
@@ -72,11 +72,33 @@ export class IntelligenceEvaluatorService {
       daysWithoutRain: context.daysWithoutRain ?? 0
     });
 
-    // 4. Determine mode
+    // 4. Determine mode. A measured day (telemetry + that day's weather, ADR-0011)
+    // takes precedence for the loss calculation.
+    const period = data.engineContext?.lossPeriod;
     const hasActualProduction = typeof context.actualKwh === "number"
       && Number.isFinite(context.actualKwh) && context.actualKwh >= 0;
-    const mode: CalculationMode = hasActualProduction ? "real" : "estimated";
-    const actualProduction = hasActualProduction ? context.actualKwh! : estimation.estimatedKwh;
+    const mode: CalculationMode = period || hasActualProduction ? "real" : "estimated";
+    const actualProduction = period
+      ? period.actualKwh
+      : hasActualProduction ? context.actualKwh! : estimation.estimatedKwh;
+    let lossFactors = estimation.factors;
+    // The safe default context above is not an observation.
+    let lossWeather: WeatherBasis = data.engineContext?.weather ?? { source: "defaulted", basis: "current_snapshot" };
+    if (period) {
+      // A measured day always comes with that day's observed weather (LossPeriodService).
+      lossWeather = { source: "observed", basis: "period" };
+      lossFactors = this.estimatedProductionEngine.estimate({
+        expectedKwh: expected,
+        ghi: 1000, // radiation is not part of the split (ADR-0010)
+        ghiClearSky: 1000,
+        cloudCoverPercent: period.weather.cloudCoverPercent,
+        maxTemperature: period.weather.maxTemperatureC,
+        // Dust and soiling change over days, so today's values stand in for
+        // yesterday's; they only shape `causes`, not the split (ADR-0011).
+        pm10: context.pm10 ?? 10,
+        daysWithoutRain: context.daysWithoutRain ?? 0
+      }).factors;
+    }
 
     const tariffs = data.engineTariff ?? { importRate: 0.6, exportRate: 0.2 };
 
@@ -88,10 +110,9 @@ export class IntelligenceEvaluatorService {
         mode,
         selfConsumptionRatio: 0.7, // Hardcoded fallback for now, avoiding circular financial dependency
         tariff: { currency: "ILS", ...tariffs },
-        factors: estimation.factors,
+        factors: lossFactors,
         hasHistoricalData: true,
-        // The safe default context above is not an observation.
-        weather: data.engineContext?.weather ?? { source: "defaulted", basis: "current_snapshot" }
+        weather: lossWeather
       });
     } catch (e) {
       this.logger.error("Calculation failed for explicit loss breakdown", e instanceof Error ? e.stack : e);

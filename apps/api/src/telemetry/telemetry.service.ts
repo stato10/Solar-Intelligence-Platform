@@ -3,6 +3,7 @@ import { SitesService } from "../domain/sites/sites.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ConnectorFactory } from "./connectors/connector.factory";
 import { InverterVendorId } from "./connectors/inverter-connector.interface";
+import { localDayOf } from "./connectors/site-time";
 import { decryptCredential, encryptCredential } from "./credential-crypto";
 import { CreateConnectionDto } from "./dto/create-connection.dto";
 
@@ -30,6 +31,27 @@ export interface TelemetrySummary {
 const BACKFILL_DAYS = 7;
 /** Re-fetch overlap so late vendor updates are corrected on the next sync. */
 const SYNC_OVERLAP_MS = 60 * 60 * 1000;
+
+/**
+ * Which readings a sync fetches. Incremental vendors fetch from the last sync
+ * minus an overlap. Whole-day vendors (PVOutput) re-fetch from the start of
+ * yesterday (or of the backfill) to the end of today, and that window is
+ * replaced.
+ */
+export function syncWindow(input: {
+  lastSyncAt: Date | null;
+  until: Date;
+  replacesWholeDays: boolean;
+  timeZone: string;
+}): { since: Date; replaceUntil: Date | null } {
+  const since = input.lastSyncAt
+    ? new Date(input.lastSyncAt.getTime() - SYNC_OVERLAP_MS)
+    : new Date(input.until.getTime() - BACKFILL_DAYS * 24 * 60 * 60 * 1000);
+  if (!input.replacesWholeDays) return { since, replaceUntil: null };
+  const yesterday = localDayOf(new Date(localDayOf(input.until, input.timeZone).start.getTime() - 1), input.timeZone);
+  const from = since < yesterday.start ? localDayOf(since, input.timeZone).start : yesterday.start;
+  return { since: from, replaceUntil: localDayOf(input.until, input.timeZone).end };
+}
 
 @Injectable()
 export class TelemetryService {
@@ -119,9 +141,13 @@ export class TelemetryService {
 
     const connector = this.connectorFactory.forVendor(connection.vendor as InverterVendorId);
     const until = new Date();
-    const since = connection.lastSyncAt
-      ? new Date(connection.lastSyncAt.getTime() - SYNC_OVERLAP_MS)
-      : new Date(until.getTime() - BACKFILL_DAYS * 24 * 60 * 60 * 1000);
+    const siteTimeZone = await this.siteTimeZone(siteId);
+    const window = syncWindow({
+      lastSyncAt: connection.lastSyncAt,
+      until,
+      replacesWholeDays: connector.replacesWholeDays === true,
+      timeZone: siteTimeZone
+    });
 
     try {
       const readings = await connector.fetchReadings(
@@ -129,22 +155,32 @@ export class TelemetryService {
           apiKey: decryptCredential(connection.apiKeyEncrypted),
           externalSystemId: connection.externalSystemId ?? undefined
         },
-        since,
-        until
+        window.since,
+        until,
+        { siteTimeZone }
       );
+      const rows = readings.map((r) => ({
+        siteId,
+        timestamp: r.timestamp,
+        productionWh: r.productionWh,
+        intervalMinutes: r.intervalMinutes,
+        source: connection.vendor
+      }));
 
       let inserted = 0;
-      if (readings.length > 0) {
-        const result = await this.prisma.telemetryReading.createMany({
-          data: readings.map((r) => ({
-            siteId,
-            timestamp: r.timestamp,
-            productionWh: r.productionWh,
-            intervalMinutes: r.intervalMinutes,
-            source: connection.vendor
-          })),
-          skipDuplicates: true
-        });
+      // An empty answer never wipes stored days.
+      if (window.replaceUntil && rows.length > 0) {
+        // Whole local days are re-imported, so this vendor's rows in them are
+        // replaced, never merged (late uploads and re-cut intervals).
+        const [, created] = await this.prisma.$transaction([
+          this.prisma.telemetryReading.deleteMany({
+            where: { siteId, source: connection.vendor, timestamp: { gte: window.since, lt: window.replaceUntil } }
+          }),
+          this.prisma.telemetryReading.createMany({ data: rows, skipDuplicates: true })
+        ]);
+        inserted = created.count;
+      } else if (!window.replaceUntil && rows.length > 0) {
+        const result = await this.prisma.telemetryReading.createMany({ data: rows, skipDuplicates: true });
         inserted = result.count;
       }
 
@@ -233,6 +269,12 @@ export class TelemetryService {
       select: { siteId: true }
     });
     return rows.map((r) => r.siteId);
+  }
+
+  private async siteTimeZone(siteId: string): Promise<string> {
+    const site = await this.prisma.site.findUnique({ where: { id: siteId }, select: { timezone: true } });
+    if (!site) throw new NotFoundException(`Site ${siteId} not found`);
+    return site.timezone;
   }
 
   private toView(record: {

@@ -2,12 +2,14 @@ import { Module } from "@nestjs/common";
 import { MockOpenCageGeolocationProvider } from "./adapters/mock-opencage-geolocation.provider";
 import { MockPvgisSolarProvider } from "./adapters/mock-pvgis-solar.provider";
 import { OpenMeteoAirQualityProvider } from "./adapters/open-meteo-air-quality.provider";
+import { OpenMeteoPeriodWeatherProvider } from "./adapters/open-meteo-period-weather.provider";
 import { OpenMeteoWeatherProvider } from "./adapters/open-meteo-weather.provider";
 import { OpenCageGeolocationProvider } from "./adapters/opencage-geolocation.provider";
 import { OpenWeatherWeatherProvider } from "./adapters/openweather-weather.provider";
 import { PvgisSolarProvider } from "./adapters/pvgis-solar.provider";
 import {
   AIR_QUALITY_PROVIDER_TOKEN,
+  PERIOD_WEATHER_PROVIDER_TOKEN,
   GEOLOCATION_PROVIDER_TOKEN,
   SOLAR_PROVIDER_TOKEN,
   WEATHER_PROVIDER_TOKEN
@@ -24,6 +26,7 @@ import { WeatherProviderOrchestratorService } from "./strategy/weather-provider-
     MockPvgisSolarProvider,
     PvgisSolarProvider,
     OpenMeteoWeatherProvider,
+    OpenMeteoPeriodWeatherProvider,
     OpenMeteoAirQualityProvider,
     OpenWeatherWeatherProvider,
     MockOpenCageGeolocationProvider,
@@ -45,6 +48,11 @@ import { WeatherProviderOrchestratorService } from "./strategy/weather-provider-
       useExisting: GeolocationProviderOrchestratorService
     },
     {
+      // Single source; the fallback is "no period weather" (ADR-0011).
+      provide: PERIOD_WEATHER_PROVIDER_TOKEN,
+      useExisting: OpenMeteoPeriodWeatherProvider
+    },
+    {
       provide: AIR_QUALITY_PROVIDER_TOKEN,
       useExisting: OpenMeteoAirQualityProvider
     }
@@ -54,6 +62,7 @@ import { WeatherProviderOrchestratorService } from "./strategy/weather-provider-
     WEATHER_PROVIDER_TOKEN,
     GEOLOCATION_PROVIDER_TOKEN,
     AIR_QUALITY_PROVIDER_TOKEN,
+    PERIOD_WEATHER_PROVIDER_TOKEN,
     ProviderSelectionService,
     SolarProviderOrchestratorService,
     WeatherProviderOrchestratorService,

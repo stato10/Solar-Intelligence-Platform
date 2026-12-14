@@ -17,8 +17,12 @@ export default registerAs("app", () => ({
   weatherPrimaryProvider: process.env.WEATHER_PRIMARY_PROVIDER ?? "open_meteo",
   openMeteo: {
     baseUrl: process.env.OPEN_METEO_BASE_URL ?? "https://api.open-meteo.com",
+    archiveBaseUrl: process.env.OPEN_METEO_ARCHIVE_BASE_URL ?? "https://archive-api.open-meteo.com",
     forecastDays: Number(process.env.OPEN_METEO_FORECAST_DAYS ?? 7),
     timezone: process.env.OPEN_METEO_TIMEZONE ?? "auto"
+  },
+  pvoutput: {
+    baseUrl: process.env.PVOUTPUT_API_BASE_URL ?? "https://pvoutput.org"
   },
   openWeather: {
     baseUrl: process.env.OPENWEATHER_BASE_URL ?? "https://api.openweathermap.org",

@@ -1,3 +1,4 @@
+import type { LossPeriod } from "../dashboard/loss-period";
 import type { LossBreakdown, WeatherBasis } from "../engine/loss.engine";
 /**
  * Types returned by the Intelligence Layer and appended additively to the
@@ -193,6 +194,8 @@ export interface IntelligenceInput {
     actualKwh?: number; // to signal real vs estimated
     /** Where the weather values came from and which period they describe (ADR-0010). */
     weather?: WeatherBasis;
+    /** Yesterday's measured production and weather, when the site has telemetry (ADR-0011). */
+    lossPeriod?: LossPeriod;
   };
   engineTariff?: {
     importRate: number;
