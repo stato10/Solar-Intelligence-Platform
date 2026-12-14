@@ -133,15 +133,19 @@ export interface IntelligenceLossBreakdown {
     clouds?: number;
   };
   /** Weather error vs equipment correction (ADR-0010). Not yet shown in the UI. */
-  attribution?: {
-    method: "weather-adjusted-baseline";
-    equipmentBasis: "measured" | "modelled";
-    weatherAdjustedExpectedKwh: number;
-    weatherErrorKwh: number;
-    equipmentCorrectionKwh: number;
-    weatherErrorIls: number;
-    equipmentCorrectionIls: number;
-  };
+  attribution?:
+    | {
+        available: true;
+        method: "weather-adjusted-baseline";
+        weatherBasis: "current_snapshot";
+        confidence: "low";
+        weatherAdjustedExpectedKwh: number;
+        weatherErrorKwh: number;
+        equipmentCorrectionKwh: number;
+        weatherErrorIls: number;
+        equipmentCorrectionIls: number;
+      }
+    | { available: false; reason: "no_telemetry" | "weather_defaulted" | "weather_unknown" };
 }
 
 export interface DashboardIntelligence {

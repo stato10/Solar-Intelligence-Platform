@@ -1,3 +1,4 @@
+import type { LossBreakdown } from "../engine/loss.engine";
 /**
  * Types returned by the Intelligence Layer and appended additively to the
  * dashboard aggregate response under the `intelligence` field.
@@ -84,6 +85,13 @@ export interface IntelligenceOpportunity {
   priority: number;
 }
 
+/** Shape returned when the loss engine throws (kept for existing clients). */
+export interface LossBreakdownFailure {
+  error: true;
+  message: string;
+  mode: "forecast";
+}
+
 export interface DashboardIntelligence {
   status: IntelligenceStatusBlock;
   profit: IntelligenceProfitBlock;
@@ -91,7 +99,7 @@ export interface DashboardIntelligence {
   opportunities: IntelligenceOpportunity[];
   generatedAt: string;
   // Extended fields for detail views and engines
-  lossBreakdown?: any;
+  lossBreakdown?: LossBreakdown | LossBreakdownFailure | null;
   estimation?: any;
   engineRecommendations?: any;
   simulations?: any;
@@ -183,6 +191,8 @@ export interface IntelligenceInput {
     pm10?: number;
     daysWithoutRain?: number;
     actualKwh?: number; // to signal real vs estimated
+    /** "observed" when the weather values came from a provider; otherwise fallbacks. */
+    weatherSource?: "observed" | "defaulted";
   };
   engineTariff?: {
     importRate: number;

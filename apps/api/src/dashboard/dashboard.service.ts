@@ -184,7 +184,8 @@ export class DashboardService {
           // Live Open-Meteo Air Quality pm10; conservative fallback when unavailable
           pm10: airQualitySnapshot?.pm10 ?? 45,
           // Real trailing dry-spell length from weather history; fallback when unavailable
-          daysWithoutRain: weatherSnapshot?.daysWithoutRain ?? 5
+          daysWithoutRain: weatherSnapshot?.daysWithoutRain ?? 5,
+          weatherSource: weatherSnapshot ? "observed" : "defaulted"
         },
         engineTariff: {
           importRate: payload.tariff?.importRate ?? 0.6,

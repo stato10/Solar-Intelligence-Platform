@@ -29,7 +29,16 @@ which is instantaneous (0 at night) and already contains the cloud attenuation, 
 double-count clouds; a period clear-sky index replaces the cloud factor with the forecast router.
 With factors ≤ 1 the weather error is never negative; the equipment correction is negative when the
 system beats the weather-adjusted baseline. A negative weather error becomes possible once the
-baseline is a weather *forecast* rather than a typical-year benchmark. Each part gets its own money value; the
+baseline is a weather *forecast* rather than a typical-year benchmark.
+
+The split is reported only when it means something: with measured production (`mode = real`) and
+observed weather. Without telemetry the "actual" is itself our model, so its "equipment" part would
+only echo the model's own dust/soiling assumptions; without observed weather the factors are
+fallbacks. In those cases `attribution = { available: false, reason }`. Because the factors come from
+the current weather snapshot while expected/actual cover a day, the split carries `confidence: "low"`
+and `weatherBasis: "current_snapshot"` until the forecast router provides period weather (X7). One
+clamped self-consumption ratio is used for the totals and both parts, and the equipment money is the
+rounded gap minus the weather part, so the parts add up exactly. Each part gets its own money value; the
 equipment part is the actionable loss. The existing `totalLossKwh`, `totalMoneyLossIls` and `causes`
 fields keep their meaning so the dashboard contract does not break; moving recommendations onto the
 equipment part is a follow-up.

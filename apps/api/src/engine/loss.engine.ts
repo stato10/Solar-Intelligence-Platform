@@ -15,6 +15,12 @@ export interface LossEvaluationInput {
     soiling: number;
   };
   hasHistoricalData: boolean;
+  /**
+   * Where the weather factors came from. "defaulted" = no weather data (a
+   * fallback clear/average day), which must not be read as an observation.
+   * Missing = defaulted.
+   */
+  weatherSource?: "observed" | "defaulted";
 }
 
 export interface LossBreakdown {
@@ -30,32 +36,50 @@ export interface LossBreakdown {
     temperature?: number;
     clouds?: number;
   };
-  attribution: LossAttribution;
+  attribution: LossAttribution | LossAttributionUnavailable;
+}
+
+/** Returned instead of a split when it would not be meaningful. */
+export interface LossAttributionUnavailable {
+  available: false;
+  /**
+   * no_telemetry: actual production is itself a model, so the "equipment"
+   * part would only be the model's own dust/soiling/night assumptions.
+   * weather_defaulted: no weather was observed. weather_unknown: a weather
+   * factor is not a number.
+   */
+  reason: "no_telemetry" | "weather_defaulted" | "weather_unknown";
 }
 
 /**
- * The expected-vs-actual gap split in two (ADR-0010).
+ * The expected-vs-actual gap split in two (ADR-0010). Only for measured
+ * production with observed weather.
  * - weatherError = expected - weatherAdjustedExpected: what the weather that
  *   happened explains. Not actionable; a measure of forecast quality.
  * - equipmentCorrection = weatherAdjustedExpected - actual: what is left
  *   (soiling, dust, degradation, clipping, faults). The actionable part.
  *
  * The baseline applies the cloud-cover and temperature factors only. The
- * radiation factor is left out: today it is the *current* GHI over a fixed
- * clear-sky value, which is instantaneous (0 at night) and already contains
- * the cloud attenuation, so it would double-count clouds. A period clear-sky
- * index replaces the cloud factor once the forecast router exists (X7).
+ * radiation factor is left out: it is the *current* GHI over a fixed
+ * clear-sky value, instantaneous (0 at night) and already containing the
+ * cloud attenuation, so it would double-count clouds.
+ *
+ * Weather basis: the factors come from the current weather snapshot while
+ * expected/actual cover a whole period (a day), so the split is an
+ * approximation and is marked confidence "low" until period weather exists
+ * (forecast router, backlog X7).
  *
  * Signs: the factors are at most 1, so weatherError is never negative with
  * this baseline; equipmentCorrection is negative when the system beat the
- * weather-adjusted baseline. Money uses the same tariff blend as the totals,
- * but the parts are signed while `totalLossKwh` is floored at 0, so they only
- * add up to the total when actual <= expected.
+ * weather-adjusted baseline. Money: `weatherErrorIls + equipmentCorrectionIls`
+ * equals the signed money gap, which is `totalMoneyLossIls` when actual <=
+ * expected (the totals are floored at 0).
  */
 export interface LossAttribution {
+  available: true;
   method: "weather-adjusted-baseline";
-  /** "measured" when actual production is real telemetry, "modelled" when it is itself an estimate. */
-  equipmentBasis: "measured" | "modelled";
+  weatherBasis: "current_snapshot";
+  confidence: "low";
   weatherAdjustedExpectedKwh: number;
   weatherErrorKwh: number;
   equipmentCorrectionKwh: number;
@@ -65,26 +89,46 @@ export interface LossAttribution {
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 const round3 = (value: number) => Math.round(value * 1000) / 1000;
-const unit = (value: number) => (Number.isFinite(value) ? Math.min(Math.max(value, 0), 1) : 1);
+const clampUnit = (value: number) => Math.min(Math.max(value, 0), 1);
 
-/** Pure split of expected-vs-actual into weather error and equipment correction. */
+/** Self-consumption share used for every money value of one breakdown. */
+export function clampRatio(ratio: number): number {
+  return Number.isFinite(ratio) ? clampUnit(ratio) : 0;
+}
+
+/** Signed money value of a kWh gap, with the same tariff blend as the totals. */
+function gapMoney(kwh: number, ratio: number, tariff: SystemTariff): number {
+  return kwh * ratio * tariff.importRate + kwh * (1 - ratio) * tariff.exportRate;
+}
+
+/**
+ * Pure split of expected-vs-actual into weather error and equipment
+ * correction. `ratio` must already be clamped (see clampRatio).
+ */
 export function attributeLoss(
-  input: Pick<LossEvaluationInput, "mode" | "expectedKwh" | "actualKwh" | "selfConsumptionRatio" | "tariff" | "factors">
-): LossAttribution {
+  input: Pick<LossEvaluationInput, "mode" | "expectedKwh" | "actualKwh" | "tariff" | "factors" | "weatherSource">,
+  ratio: number
+): LossAttribution | LossAttributionUnavailable {
+  if (input.mode !== "real") return { available: false, reason: "no_telemetry" };
+  if (input.weatherSource !== "observed") return { available: false, reason: "weather_defaulted" };
   const { cloud, temperature } = input.factors;
-  const weatherAdjusted = input.expectedKwh * unit(cloud) * unit(temperature);
+  if (!Number.isFinite(cloud) || !Number.isFinite(temperature)) return { available: false, reason: "weather_unknown" };
+
+  const weatherAdjusted = input.expectedKwh * clampUnit(cloud) * clampUnit(temperature);
   const weatherError = input.expectedKwh - weatherAdjusted;
-  const equipment = weatherAdjusted - input.actualKwh;
-  const ratio = unit(input.selfConsumptionRatio);
-  const blendedRate = ratio * input.tariff.importRate + (1 - ratio) * input.tariff.exportRate;
+  const gapIls = round2(gapMoney(input.expectedKwh - input.actualKwh, ratio, input.tariff));
+  const weatherErrorIls = round2(gapMoney(weatherError, ratio, input.tariff));
   return {
+    available: true,
     method: "weather-adjusted-baseline",
-    equipmentBasis: input.mode === "real" ? "measured" : "modelled",
+    weatherBasis: "current_snapshot",
+    confidence: "low",
     weatherAdjustedExpectedKwh: round3(weatherAdjusted),
     weatherErrorKwh: round3(weatherError),
-    equipmentCorrectionKwh: round3(equipment),
-    weatherErrorIls: round2(weatherError * blendedRate),
-    equipmentCorrectionIls: round2(equipment * blendedRate)
+    equipmentCorrectionKwh: round3(weatherAdjusted - input.actualKwh),
+    weatherErrorIls,
+    // The remainder, so the two parts add up to the rounded money gap exactly.
+    equipmentCorrectionIls: round2(gapIls - weatherErrorIls)
   };
 }
 
@@ -103,9 +147,10 @@ export class LossEngine {
 
     const lossKwh = Math.max(0, input.expectedKwh - input.actualKwh);
 
-    // Dual-Tariff Financial Splitting
-    const selfUseLossKwh = lossKwh * input.selfConsumptionRatio;
-    const exportLossKwh = lossKwh * (1 - input.selfConsumptionRatio);
+    // Dual-Tariff Financial Splitting (one clamped ratio for totals and attribution)
+    const ratio = clampRatio(input.selfConsumptionRatio);
+    const selfUseLossKwh = lossKwh * ratio;
+    const exportLossKwh = lossKwh * (1 - ratio);
 
     const selfConsumptionLossIls = selfUseLossKwh * input.tariff.importRate;
     const exportLossIls = exportLossKwh * input.tariff.exportRate;
@@ -152,7 +197,7 @@ export class LossEngine {
       confidence,
       confidenceScore: score,
       causes,
-      attribution: attributeLoss(input),
+      attribution: attributeLoss(input, ratio),
     };
   }
 }

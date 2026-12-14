@@ -14,7 +14,8 @@
     "daysWithoutRain": "number",
     "ghi": "number",
     "pm10": "number",
-    "temperature": "number"
+    "temperature": "number",
+    "weatherSource": "string"
   },
   "engineTariff": {
     "exportRate": "number",
@@ -84,13 +85,8 @@
     "generatedAt": "string",
     "lossBreakdown": {
       "attribution": {
-        "equipmentBasis": "string",
-        "equipmentCorrectionIls": "number",
-        "equipmentCorrectionKwh": "number",
-        "method": "string",
-        "weatherAdjustedExpectedKwh": "number",
-        "weatherErrorIls": "number",
-        "weatherErrorKwh": "number"
+        "available": "boolean",
+        "reason": "string"
       },
       "causes": {
         "clouds": "number",
