@@ -21,6 +21,9 @@ export default registerAs("app", () => ({
     forecastDays: Number(process.env.OPEN_METEO_FORECAST_DAYS ?? 7),
     timezone: process.env.OPEN_METEO_TIMEZONE ?? "auto"
   },
+  pvoutput: {
+    baseUrl: process.env.PVOUTPUT_API_BASE_URL ?? "https://pvoutput.org"
+  },
   openWeather: {
     baseUrl: process.env.OPENWEATHER_BASE_URL ?? "https://api.openweathermap.org",
     apiKey: process.env.OPENWEATHER_API_KEY ?? "",

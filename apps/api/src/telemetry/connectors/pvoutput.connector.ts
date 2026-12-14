@@ -1,4 +1,5 @@
 import { Injectable, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import { formatSiteTime, resolveSiteTimeSeries } from "./site-time";
 import {
   ConnectorContext,
@@ -101,9 +102,14 @@ export function localDays(since: Date, until: Date, timeZone: string): string[] 
 @Injectable()
 export class PvOutputConnector implements InverterConnector {
   readonly vendor = "pvoutput" as const;
+  readonly replacesWholeDays = true;
 
   private readonly logger = new Logger(PvOutputConnector.name);
-  private readonly baseUrl = process.env.PVOUTPUT_API_BASE_URL ?? "https://pvoutput.org";
+  private readonly baseUrl: string;
+
+  constructor(configService: ConfigService) {
+    this.baseUrl = configService.get<string>("app.pvoutput.baseUrl") ?? "https://pvoutput.org";
+  }
 
   async verify(credentials: ConnectorCredentials): Promise<ConnectorVerifyResult> {
     if (!credentials.externalSystemId || !/^\d{1,10}$/.test(credentials.externalSystemId)) {

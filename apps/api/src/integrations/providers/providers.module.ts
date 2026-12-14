@@ -9,6 +9,7 @@ import { OpenWeatherWeatherProvider } from "./adapters/openweather-weather.provi
 import { PvgisSolarProvider } from "./adapters/pvgis-solar.provider";
 import {
   AIR_QUALITY_PROVIDER_TOKEN,
+  PERIOD_WEATHER_PROVIDER_TOKEN,
   GEOLOCATION_PROVIDER_TOKEN,
   SOLAR_PROVIDER_TOKEN,
   WEATHER_PROVIDER_TOKEN
@@ -47,6 +48,11 @@ import { WeatherProviderOrchestratorService } from "./strategy/weather-provider-
       useExisting: GeolocationProviderOrchestratorService
     },
     {
+      // Single source; the fallback is "no period weather" (ADR-0011).
+      provide: PERIOD_WEATHER_PROVIDER_TOKEN,
+      useExisting: OpenMeteoPeriodWeatherProvider
+    },
+    {
       provide: AIR_QUALITY_PROVIDER_TOKEN,
       useExisting: OpenMeteoAirQualityProvider
     }
@@ -56,11 +62,11 @@ import { WeatherProviderOrchestratorService } from "./strategy/weather-provider-
     WEATHER_PROVIDER_TOKEN,
     GEOLOCATION_PROVIDER_TOKEN,
     AIR_QUALITY_PROVIDER_TOKEN,
+    PERIOD_WEATHER_PROVIDER_TOKEN,
     ProviderSelectionService,
     SolarProviderOrchestratorService,
     WeatherProviderOrchestratorService,
-    GeolocationProviderOrchestratorService,
-    OpenMeteoPeriodWeatherProvider
+    GeolocationProviderOrchestratorService
   ]
 })
 export class ProvidersModule {}

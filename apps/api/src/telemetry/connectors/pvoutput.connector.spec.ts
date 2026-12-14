@@ -1,3 +1,4 @@
+import type { ConfigService } from "@nestjs/config";
 import { localDays, parseStatusHistory, PvOutputConnector, statusToReadings } from "./pvoutput.connector";
 
 // getstatus.jsp?h=1 history format: date,time,energy(Wh, cumulative today),efficiency,
@@ -57,6 +58,8 @@ describe("localDays", () => {
   });
 });
 
+const connector = () => new PvOutputConnector({ get: () => undefined } as unknown as ConfigService);
+
 describe("PvOutputConnector", () => {
   const credentials = { apiKey: "test-key", externalSystemId: "12345" };
   const fetchMock = jest.fn();
@@ -69,7 +72,7 @@ describe("PvOutputConnector", () => {
     fetchMock
       .mockResolvedValueOnce(new Response("Bad request 400: No status found", { status: 400 }))
       .mockResolvedValueOnce(new Response(DAY, { status: 200 }));
-    const readings = await new PvOutputConnector().fetchReadings(
+    const readings = await connector().fetchReadings(
       credentials,
       new Date("2026-12-09T12:00:00Z"),
       new Date("2026-12-10T12:00:00Z"),
@@ -86,7 +89,7 @@ describe("PvOutputConnector", () => {
   it("fails the sync on other HTTP errors", async () => {
     fetchMock.mockResolvedValue(new Response("Forbidden 403: Exceeded 60 requests per hour", { status: 403 }));
     await expect(
-      new PvOutputConnector().fetchReadings(credentials, new Date("2026-12-10T08:00:00Z"), new Date("2026-12-10T09:00:00Z"), {
+      connector().fetchReadings(credentials, new Date("2026-12-10T08:00:00Z"), new Date("2026-12-10T09:00:00Z"), {
         siteTimeZone: "UTC"
       })
     ).rejects.toThrow("HTTP 403");
@@ -94,15 +97,15 @@ describe("PvOutputConnector", () => {
 
   it("refuses to import without the site time zone", async () => {
     await expect(
-      new PvOutputConnector().fetchReadings(credentials, new Date("2026-12-10T08:00:00Z"), new Date("2026-12-10T09:00:00Z"))
+      connector().fetchReadings(credentials, new Date("2026-12-10T08:00:00Z"), new Date("2026-12-10T09:00:00Z"))
     ).rejects.toThrow("time zone");
   });
 
   it("verify needs a numeric system id and maps 401 to a key error", async () => {
-    expect(await new PvOutputConnector().verify({ apiKey: "k", externalSystemId: "abc" })).toMatchObject({ ok: false });
+    expect(await connector().verify({ apiKey: "k", externalSystemId: "abc" })).toMatchObject({ ok: false });
     fetchMock.mockResolvedValue(new Response("Unauthorized 401: Invalid API Key", { status: 401 }));
-    expect(await new PvOutputConnector().verify(credentials)).toEqual({ ok: false, error: "PVOutput rejected the API key or system id." });
+    expect(await connector().verify(credentials)).toEqual({ ok: false, error: "PVOutput rejected the API key or system id." });
     fetchMock.mockResolvedValue(new Response("My Roof,5000,4000,20,250,LG,1,5000,Fronius", { status: 200 }));
-    expect(await new PvOutputConnector().verify(credentials)).toEqual({ ok: true, systemName: "My Roof" });
+    expect(await connector().verify(credentials)).toEqual({ ok: true, systemName: "My Roof" });
   });
 });

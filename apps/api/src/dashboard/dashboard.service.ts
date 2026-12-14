@@ -3,6 +3,7 @@ import { EngineClientService } from "../integrations/engine/engine-client.servic
 import { AirQualityIngestionService } from "../data-ingestion/air-quality-ingestion.service";
 import { FreshnessPolicyService } from "../data-ingestion/freshness-policy.service";
 import { SnapshotWriterService } from "../data-ingestion/snapshot-writer.service";
+import { describeError } from "../common/describe-error";
 import type { LossPeriod } from "./loss-period";
 import { LossPeriodService } from "./loss-period.service";
 import { WeatherIngestionService, weatherSourceOf } from "../data-ingestion/weather-ingestion.service";
@@ -370,7 +371,7 @@ export class DashboardService {
     try {
       return await this.lossPeriods.forSite(siteId);
     } catch (error) {
-      this.logger.warn(`Loss period unavailable for site ${siteId}: ${error instanceof Error ? error.message : "unknown"}`);
+      this.logger.warn(`Loss period unavailable for site ${siteId}: ${describeError(error)}`);
       return null;
     }
   }

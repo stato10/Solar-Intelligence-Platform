@@ -85,18 +85,19 @@ export class IntelligenceEvaluatorService {
     // The safe default context above is not an observation.
     let lossWeather: WeatherBasis = data.engineContext?.weather ?? { source: "defaulted", basis: "current_snapshot" };
     if (period) {
-      lossWeather = { source: period.weather ? "observed" : "defaulted", basis: "period" };
-      if (period.weather) {
-        lossFactors = this.estimatedProductionEngine.estimate({
-          expectedKwh: expected,
-          ghi: 1000, // radiation is not part of the split (ADR-0010)
-          ghiClearSky: 1000,
-          cloudCoverPercent: period.weather.cloudCoverPercent,
-          maxTemperature: period.weather.maxTemperatureC,
-          pm10: context.pm10 ?? 10,
-          daysWithoutRain: context.daysWithoutRain ?? 0
-        }).factors;
-      }
+      // A measured day always comes with that day's observed weather (LossPeriodService).
+      lossWeather = { source: "observed", basis: "period" };
+      lossFactors = this.estimatedProductionEngine.estimate({
+        expectedKwh: expected,
+        ghi: 1000, // radiation is not part of the split (ADR-0010)
+        ghiClearSky: 1000,
+        cloudCoverPercent: period.weather.cloudCoverPercent,
+        maxTemperature: period.weather.maxTemperatureC,
+        // Dust and soiling change over days, so today's values stand in for
+        // yesterday's; they only shape `causes`, not the split (ADR-0011).
+        pm10: context.pm10 ?? 10,
+        daysWithoutRain: context.daysWithoutRain ?? 0
+      }).factors;
     }
 
     const tariffs = data.engineTariff ?? { importRate: 0.6, exportRate: 0.2 };
