@@ -30,6 +30,9 @@ double-count clouds; a period clear-sky index replaces the cloud factor with the
 With factors ≤ 1 the weather error is never negative; the equipment correction is negative when the
 system beats the weather-adjusted baseline. A negative weather error becomes possible once the
 baseline is a weather *forecast* rather than a typical-year benchmark.
+*Superseded in part by the ADR-0011 amendment (2026-12-14):* for a measured period the baseline is
+now built from that period's plane-of-array irradiance and temperature, not the cloud factor, and the
+weather error is negative on days sunnier than the typical day.
 
 The split is reported only when it means something: with measured production (`mode = real`) and
 observed weather for the same period as expected/actual. Without telemetry the "actual" is itself our

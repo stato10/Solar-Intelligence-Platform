@@ -89,7 +89,7 @@ export class IntelligenceEvaluatorService {
       lossWeather = { source: "observed", basis: "period" };
       lossFactors = this.estimatedProductionEngine.estimate({
         expectedKwh: expected,
-        ghi: 1000, // radiation is not part of the split (ADR-0010)
+        ghi: 1000, // the split uses the period's plane irradiance instead (ADR-0011)
         ghiClearSky: 1000,
         cloudCoverPercent: period.weather.cloudCoverPercent,
         maxTemperature: period.weather.maxTemperatureC,
@@ -112,7 +112,8 @@ export class IntelligenceEvaluatorService {
         tariff: { currency: "ILS", ...tariffs },
         factors: lossFactors,
         hasHistoricalData: true,
-        weather: lossWeather
+        weather: lossWeather,
+        ...(period ? { weatherAdjustedExpectedKwh: period.weatherAdjustedKwh } : {})
       });
     } catch (e) {
       this.logger.error("Calculation failed for explicit loss breakdown", e instanceof Error ? e.stack : e);

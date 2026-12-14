@@ -10,6 +10,8 @@ export interface LossPeriod {
   actualKwh: number;
   /** Daylight weather of the same day. */
   weather: DaylightWeatherSummary;
+  /** Expected production under that day's measured irradiance (weatherAdjustedDayKwh). */
+  weatherAdjustedKwh: number;
 }
 
 /** Share of the day's daylight hours the readings must cover. */

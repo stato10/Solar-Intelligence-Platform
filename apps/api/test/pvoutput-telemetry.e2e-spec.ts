@@ -29,7 +29,8 @@ function history(skip: (index: number) => boolean): string {
   return records.join(";");
 }
 
-// Hourly weather for the day: daylight 07:00-16:00 (10 hours), 20 % cloud.
+// Hourly weather for the day: daylight 07:00-16:00 (10 hours), 20 % cloud,
+// 500 W/m² on the panel plane.
 function weatherBody(): string {
   const time: string[] = [];
   const ghi: number[] = [];
@@ -38,7 +39,13 @@ function weatherBody(): string {
     ghi.push(h >= 7 && h <= 16 ? 400 : 0);
   }
   return JSON.stringify({
-    hourly: { time, shortwave_radiation: ghi, cloud_cover: time.map(() => 20), temperature_2m: time.map(() => 22) }
+    hourly: {
+      time,
+      shortwave_radiation: ghi,
+      global_tilted_irradiance: ghi.map((g) => (g > 0 ? 500 : 0)),
+      cloud_cover: time.map(() => 20),
+      temperature_2m: time.map(() => 22)
+    }
   });
 }
 
@@ -48,6 +55,7 @@ describe("PVOutput telemetry (e2e)", () => {
   let owner: string;
   let siteId: string;
   let statusBody = history(() => false);
+  let weatherUrl = "";
   const realFetch = global.fetch;
 
   beforeAll(async () => {
@@ -59,7 +67,10 @@ describe("PVOutput telemetry (e2e)", () => {
           ? new Response(statusBody, { status: 200 })
           : new Response("Bad request 400: No status found", { status: 400 });
       }
-      if (url.includes("open-meteo.com")) return new Response(weatherBody(), { status: 200 });
+      if (url.includes("open-meteo.com")) {
+        weatherUrl = url;
+        return new Response(weatherBody(), { status: 200 });
+      }
       return realFetch(input, init);
     }) as typeof fetch;
 
@@ -113,17 +124,31 @@ describe("PVOutput telemetry (e2e)", () => {
     expect(await dayTotalWh()).toBe(12_000);
   });
 
-  it("builds yesterday as a measured day with its weather", async () => {
-    const period = await app.get(LossPeriodService).forSite(siteId);
+  const system = { systemSizeKw: 5, lossPercent: 14, tilt: 20, azimuth: 180 };
+
+  it("builds yesterday as a measured day with its weather and weather-adjusted baseline", async () => {
+    const period = await app.get(LossPeriodService).forSite(siteId, system);
+    // Cell 22 + 0.03 x 500 = 37 °C -> 0.5 x (1 - 0.004 x 12) = 0.476 kWh/m² per hour, 10 hours.
     expect(period).toEqual({
       date: day.date,
       actualKwh: 12,
-      weather: { cloudCoverPercent: 20, maxTemperatureC: 22, daylightHours: 10 }
+      weather: { cloudCoverPercent: 20, maxTemperatureC: 22, daylightHours: 10, effectiveIrradiationKwhM2: expect.closeTo(4.76, 9) },
+      weatherAdjustedKwh: expect.closeTo(5 * 4.76 * 0.97 * 0.86, 9)
     });
+    // South in our convention is 0 in Open-Meteo's.
+    expect(new URL(weatherUrl).searchParams.get("azimuth")).toBe("0");
+    expect(new URL(weatherUrl).searchParams.get("hourly")).toContain("global_tilted_irradiance");
+  });
+
+  it("has no measured day without a valid panel orientation", async () => {
+    const service = app.get(LossPeriodService);
+    expect(await service.forSite(siteId, { systemSizeKw: 5, lossPercent: 14 })).toBeNull();
+    expect(await service.forSite(siteId, { ...system, tilt: 95 })).toBeNull();
+    expect(await service.forSite(siteId, { ...system, azimuth: Number.NaN })).toBeNull();
   });
 
   it("does not treat a mock connection as measured", async () => {
     await app.get(PrismaService).inverterConnection.update({ where: { siteId }, data: { vendor: "mock" } });
-    expect(await app.get(LossPeriodService).forSite(siteId)).toBeNull();
+    expect(await app.get(LossPeriodService).forSite(siteId, system)).toBeNull();
   });
 });

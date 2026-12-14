@@ -52,15 +52,18 @@ describe("IntelligenceEvaluatorService with a measured day (ADR-0011)", () => {
         lossPeriod: {
           date: "2026-12-13",
           actualKwh: expected * 0.5,
-          weather: { cloudCoverPercent: 10, maxTemperatureC: 22, daylightHours: 10 }
+          weather: { cloudCoverPercent: 10, maxTemperatureC: 22, daylightHours: 10, effectiveIrradiationKwhM2: 3 },
+          weatherAdjustedKwh: expected * 0.7
         }
       }
     });
     expect(result.mode).toBe("real");
     expect(result.attribution).toMatchObject({ available: true, weatherBasis: "period" });
     if (!result.attribution.available) throw new Error("expected a split");
-    // Cloud factor exp(-0.04 x 10) = 0.670: the weather explains part of the gap, not all of it.
-    expect(result.attribution.weatherErrorKwh).toBeGreaterThan(0);
+    // The measured day's baseline (70 % of typical) explains 30 points of the 50 % gap.
+    expect(result.attribution.weatherAdjustedExpectedKwh).toBeCloseTo(expected * 0.7, 2);
+    expect(result.attribution.weatherErrorKwh).toBeCloseTo(expected * 0.3, 2);
+    expect(result.attribution.equipmentCorrectionKwh).toBeCloseTo(expected * 0.2, 2);
     expect(result.attribution.weatherErrorKwh + result.attribution.equipmentCorrectionKwh).toBeCloseTo(result.attribution.gapKwh, 9);
   });
 
@@ -75,7 +78,8 @@ describe("IntelligenceEvaluatorService with a measured day (ADR-0011)", () => {
         lossPeriod: {
           date: "2026-12-13",
           actualKwh: expected * 0.8,
-          weather: { cloudCoverPercent: 0, maxTemperatureC: 20, daylightHours: 10 }
+          weather: { cloudCoverPercent: 0, maxTemperatureC: 20, daylightHours: 10, effectiveIrradiationKwhM2: 5 },
+          weatherAdjustedKwh: expected
         }
       }
     });
