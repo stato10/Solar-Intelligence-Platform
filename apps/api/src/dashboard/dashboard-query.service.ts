@@ -19,8 +19,8 @@ export class DashboardQueryService {
   /**
    * Fetches the full site data from DB (Site, SolarSystem, Tariff)
    * constructs the aggregation payload, and returns the dashboard data.
-   * Passes solar system metadata (tilt, azimuth, lastCleaningDate)
-   * so the ingestion layer can use them for PVGIS accuracy.
+   * Passes solar system metadata (size, tilt, azimuth) so the ingestion
+   * layer can use them for PVGIS accuracy.
    */
   async aggregateBySiteId(siteId: string, correlationId?: string, requesterId?: string) {
     // When a requester is provided (JWT-guarded route), site ownership is

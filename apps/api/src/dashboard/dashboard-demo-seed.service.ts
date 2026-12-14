@@ -188,7 +188,7 @@ function toSolarSystemEntity(model: {
   panelWattage: number;
   panelEfficiency: number;
   inverterType: string | null;
-  lastCleaningDate: Date;
+  lastCleaningDate: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }): SolarSystemEntity {
@@ -201,7 +201,7 @@ function toSolarSystemEntity(model: {
     panelWattage: model.panelWattage,
     panelEfficiency: model.panelEfficiency,
     ...(model.inverterType ? { inverterType: model.inverterType } : {}),
-    lastCleaningDate: model.lastCleaningDate.toISOString(),
+    lastCleaningDate: model.lastCleaningDate?.toISOString() ?? null,
     createdAt: model.createdAt.toISOString(),
     updatedAt: model.updatedAt.toISOString()
   };

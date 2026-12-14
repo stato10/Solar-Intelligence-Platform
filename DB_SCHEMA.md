@@ -36,7 +36,7 @@ canonical definitions live in `apps/api/prisma/schema.prisma`.
 - `id`, `userId` (FK → User, cascade), `siteName`, `address`, `latitude`, `longitude`, `timezone`, `countryCode?` (ISO alpha-2, CHECK `^[A-Z]{2}$`; reverse-geocoded on the server, cleared when coordinates change), `createdAt`, `updatedAt`
 
 ### `SolarSystem`
-- `id`, `siteId` (FK → Site, cascade), `systemSizeKw`, `tilt`, `azimuth`, `panelWattage`, `panelEfficiency` (percent 0–100), `panelCount?`, `panelType?`, `inverterType?`, `installationDate?`, `lastCleaningDate`, `isActive`, `createdAt`, `updatedAt`
+- `id`, `siteId` (FK → Site, cascade), `systemSizeKw`, `tilt`, `azimuth`, `panelWattage`, `panelEfficiency` (percent 0–100), `panelCount?`, `panelType?`, `inverterType?`, `installationDate?`, `lastCleaningDate?` (optional, informational; not in the future), `isActive`, `createdAt`, `updatedAt`
 
 ### `SiteDeviceProfile` (one per site)
 - `id`, `siteId` (unique FK → Site), `hasBoiler`, `hasEv`, `hasBattery`, `hasDishwasher`, `hasWashingMachine`, `hasAc`, `usageFlexibilityLevel` (1–5), `flexibleLoadShiftingPossible`, `openToUpgrades`, `homeOccupancyProfile` (`mostly_day` | `mostly_evening` | `mixed`), `createdAt`, `updatedAt`
