@@ -15,7 +15,10 @@
     "ghi": "number",
     "pm10": "number",
     "temperature": "number",
-    "weatherSource": "string"
+    "weather": {
+      "basis": "string",
+      "source": "string"
+    }
   },
   "engineTariff": {
     "exportRate": "number",

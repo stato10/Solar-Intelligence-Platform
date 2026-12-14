@@ -1,4 +1,4 @@
-import type { LossBreakdown } from "../engine/loss.engine";
+import type { LossBreakdown, WeatherBasis } from "../engine/loss.engine";
 /**
  * Types returned by the Intelligence Layer and appended additively to the
  * dashboard aggregate response under the `intelligence` field.
@@ -191,8 +191,8 @@ export interface IntelligenceInput {
     pm10?: number;
     daysWithoutRain?: number;
     actualKwh?: number; // to signal real vs estimated
-    /** "observed" when the weather values came from a provider; otherwise fallbacks. */
-    weatherSource?: "observed" | "defaulted";
+    /** Where the weather values came from and which period they describe (ADR-0010). */
+    weather?: WeatherBasis;
   };
   engineTariff?: {
     importRate: number;

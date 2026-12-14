@@ -8,7 +8,7 @@ const base: LossEvaluationInput = {
   tariff: { currency: "ILS", importRate: 0.6, exportRate: 0.2 },
   factors: { radiation: 1, cloud: 0.9, temperature: 0.95, dust: 0.98, soiling: 0.96 },
   hasHistoricalData: true,
-  weatherSource: "observed"
+  weather: { source: "observed", basis: "period" }
 };
 
 function split(input: LossEvaluationInput = base): LossAttribution {
@@ -23,9 +23,10 @@ describe("attributeLoss", () => {
     expect(split()).toEqual({
       available: true,
       method: "weather-adjusted-baseline",
-      weatherBasis: "current_snapshot",
-      confidence: "low",
+      weatherBasis: "period",
       weatherAdjustedExpectedKwh: 34.2,
+      gapKwh: 10,
+      gapIls: 4,
       weatherErrorKwh: 5.8,
       equipmentCorrectionKwh: 4.2,
       weatherErrorIls: 2.32, // blended rate 0.4
@@ -52,8 +53,9 @@ describe("attributeLoss", () => {
 
   it.each([
     [{ mode: "estimated" as const }, "no_telemetry"],
-    [{ weatherSource: "defaulted" as const }, "weather_defaulted"],
-    [{ weatherSource: undefined }, "weather_defaulted"],
+    [{ weather: { source: "defaulted" as const, basis: "period" as const } }, "weather_defaulted"],
+    [{ weather: undefined }, "weather_defaulted"],
+    [{ weather: { source: "observed" as const, basis: "current_snapshot" as const } }, "weather_not_period_matched"],
     [{ factors: { ...base.factors, cloud: Number.NaN } }, "weather_unknown"],
     [{ factors: { ...base.factors, temperature: Number.POSITIVE_INFINITY } }, "weather_unknown"]
   ])("is unavailable for %j (%s)", (override, reason) => {
@@ -82,6 +84,22 @@ describe("LossEngine", () => {
       expect(Math.round((a.weatherErrorIls + a.equipmentCorrectionIls) * 100)).toBe(Math.round(result!.totalMoneyLossIls * 100));
       expect(result!.totalMoneyLossIls).toBeGreaterThanOrEqual(0);
     }
+  });
+
+  it("makes the kWh parts add up to the rounded gap exactly", () => {
+    // Rounding each part on its own would give 26.665 + (-16.665) = 10.000;
+    // the equipment part is the remainder of the rounded gap (10.001) instead.
+    const a = split({ ...base, expectedKwh: 40.0004, actualKwh: 29.9996, factors: { ...base.factors, cloud: 0.33337, temperature: 1 } });
+    expect(a.gapKwh).toBe(10.001);
+    expect(a.weatherErrorKwh + a.equipmentCorrectionKwh).toBeCloseTo(a.gapKwh, 9);
+  });
+
+  it("keeps cause shares non-negative and finite for out-of-range or missing factors", () => {
+    const causes = new LossEngine().calculateLoss({
+      ...base,
+      factors: { radiation: 1, cloud: 1.3, temperature: Number.NaN, dust: 0.9, soiling: 0.9 }
+    })?.causes;
+    expect(causes).toEqual({ clouds: 0, temperature: 0, dust: 10 });
   });
 
   it("does not report an equipment part without telemetry", () => {

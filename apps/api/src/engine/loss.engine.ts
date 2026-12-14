@@ -15,12 +15,19 @@ export interface LossEvaluationInput {
     soiling: number;
   };
   hasHistoricalData: boolean;
-  /**
-   * Where the weather factors came from. "defaulted" = no weather data (a
-   * fallback clear/average day), which must not be read as an observation.
-   * Missing = defaulted.
-   */
-  weatherSource?: "observed" | "defaulted";
+  /** Where the weather factors came from. Missing = defaulted, current snapshot. */
+  weather?: WeatherBasis;
+}
+
+/**
+ * source: "defaulted" = a fallback clear/average day (no provider value),
+ * which must not be read as an observation.
+ * basis: "period" = the factors describe the same period as expected/actual;
+ * "current_snapshot" = one reading at fetch time (what the dashboard has today).
+ */
+export interface WeatherBasis {
+  source: "observed" | "defaulted";
+  basis: "period" | "current_snapshot";
 }
 
 export interface LossBreakdown {
@@ -45,15 +52,17 @@ export interface LossAttributionUnavailable {
   /**
    * no_telemetry: actual production is itself a model, so the "equipment"
    * part would only be the model's own dust/soiling/night assumptions.
-   * weather_defaulted: no weather was observed. weather_unknown: a weather
-   * factor is not a number.
+   * weather_defaulted: no weather was observed. weather_not_period_matched:
+   * the weather is a single current reading while expected/actual cover a
+   * period, so it cannot explain that period's gap (needs X7).
+   * weather_unknown: a weather factor is not a number.
    */
-  reason: "no_telemetry" | "weather_defaulted" | "weather_unknown";
+  reason: "no_telemetry" | "weather_defaulted" | "weather_not_period_matched" | "weather_unknown";
 }
 
 /**
  * The expected-vs-actual gap split in two (ADR-0010). Only for measured
- * production with observed weather.
+ * production with observed weather for the same period.
  * - weatherError = expected - weatherAdjustedExpected: what the weather that
  *   happened explains. Not actionable; a measure of forecast quality.
  * - equipmentCorrection = weatherAdjustedExpected - actual: what is left
@@ -64,23 +73,22 @@ export interface LossAttributionUnavailable {
  * clear-sky value, instantaneous (0 at night) and already containing the
  * cloud attenuation, so it would double-count clouds.
  *
- * Weather basis: the factors come from the current weather snapshot while
- * expected/actual cover a whole period (a day), so the split is an
- * approximation and is marked confidence "low" until period weather exists
- * (forecast router, backlog X7).
+ * Weather basis: only period weather is accepted. The dashboard has a single
+ * current snapshot today, so the split stays unavailable there until period
+ * weather (X7) and measured production are wired (ADR-0010).
  *
- * Signs: the factors are at most 1, so weatherError is never negative with
- * this baseline; equipmentCorrection is negative when the system beat the
- * weather-adjusted baseline. Money: `weatherErrorIls + equipmentCorrectionIls`
- * equals the signed money gap, which is `totalMoneyLossIls` when actual <=
- * expected (the totals are floored at 0).
+ * Signs: gapKwh/gapIls are expected - actual (negative when the system beat
+ * expectations). The factors are at most 1, so weatherError is never negative;
+ * equipmentCorrection is negative when the system beat the weather-adjusted
+ * baseline. weatherError + equipmentCorrection = gap exactly, in kWh and ILS.
  */
 export interface LossAttribution {
   available: true;
   method: "weather-adjusted-baseline";
-  weatherBasis: "current_snapshot";
-  confidence: "low";
+  weatherBasis: "period";
   weatherAdjustedExpectedKwh: number;
+  gapKwh: number;
+  gapIls: number;
   weatherErrorKwh: number;
   equipmentCorrectionKwh: number;
   weatherErrorIls: number;
@@ -106,28 +114,32 @@ function gapMoney(kwh: number, ratio: number, tariff: SystemTariff): number {
  * correction. `ratio` must already be clamped (see clampRatio).
  */
 export function attributeLoss(
-  input: Pick<LossEvaluationInput, "mode" | "expectedKwh" | "actualKwh" | "tariff" | "factors" | "weatherSource">,
+  input: Pick<LossEvaluationInput, "mode" | "expectedKwh" | "actualKwh" | "tariff" | "factors" | "weather">,
   ratio: number
 ): LossAttribution | LossAttributionUnavailable {
   if (input.mode !== "real") return { available: false, reason: "no_telemetry" };
-  if (input.weatherSource !== "observed") return { available: false, reason: "weather_defaulted" };
+  if (input.weather?.source !== "observed") return { available: false, reason: "weather_defaulted" };
+  if (input.weather.basis !== "period") return { available: false, reason: "weather_not_period_matched" };
   const { cloud, temperature } = input.factors;
   if (!Number.isFinite(cloud) || !Number.isFinite(temperature)) return { available: false, reason: "weather_unknown" };
 
   const weatherAdjusted = input.expectedKwh * clampUnit(cloud) * clampUnit(temperature);
-  const weatherError = input.expectedKwh - weatherAdjusted;
-  const gapIls = round2(gapMoney(input.expectedKwh - input.actualKwh, ratio, input.tariff));
-  const weatherErrorIls = round2(gapMoney(weatherError, ratio, input.tariff));
+  const gap = input.expectedKwh - input.actualKwh;
+  const gapKwh = round3(gap);
+  const weatherErrorKwh = round3(input.expectedKwh - weatherAdjusted);
+  const gapIls = round2(gapMoney(gap, ratio, input.tariff));
+  const weatherErrorIls = round2(gapMoney(input.expectedKwh - weatherAdjusted, ratio, input.tariff));
   return {
     available: true,
     method: "weather-adjusted-baseline",
-    weatherBasis: "current_snapshot",
-    confidence: "low",
+    weatherBasis: "period",
     weatherAdjustedExpectedKwh: round3(weatherAdjusted),
-    weatherErrorKwh: round3(weatherError),
-    equipmentCorrectionKwh: round3(weatherAdjusted - input.actualKwh),
+    gapKwh,
+    gapIls,
+    weatherErrorKwh,
+    // The remainders, so the two parts add up to the rounded gap exactly.
+    equipmentCorrectionKwh: round3(gapKwh - weatherErrorKwh),
     weatherErrorIls,
-    // The remainder, so the two parts add up to the rounded money gap exactly.
     equipmentCorrectionIls: round2(gapIls - weatherErrorIls)
   };
 }
@@ -174,10 +186,12 @@ export class LossEngine {
 
     // Root Cause Analysis (attributing KWH loss proportionally to the degradation factors)
     // The sum of degradations (1 - factor) gives us relative weights.
-    const degCloud = 1 - input.factors.cloud;
-    const degTemp = 1 - input.factors.temperature;
-    const degDust = 1 - input.factors.dust;
-    const degSoil = 1 - input.factors.soiling;
+    // Factors outside 0..1 or not numbers would give negative or NaN shares.
+    const degradation = (factor: number) => (Number.isFinite(factor) ? 1 - clampUnit(factor) : 0);
+    const degCloud = degradation(input.factors.cloud);
+    const degTemp = degradation(input.factors.temperature);
+    const degDust = degradation(input.factors.dust);
+    const degSoil = degradation(input.factors.soiling);
 
     const totalDegradation = degCloud + degTemp + degDust + degSoil;
     
@@ -190,7 +204,7 @@ export class LossEngine {
 
     return {
       mode: input.mode,
-      totalLossKwh: lossKwh,
+      totalLossKwh: round3(lossKwh),
       totalMoneyLossIls: Math.round(totalMoneyLossIls * 100) / 100,
       selfConsumptionLossIls: Math.round(selfConsumptionLossIls * 100) / 100,
       exportLossIls: Math.round(exportLossIls * 100) / 100,

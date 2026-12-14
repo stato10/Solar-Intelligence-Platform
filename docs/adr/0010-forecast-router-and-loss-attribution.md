@@ -32,13 +32,22 @@ system beats the weather-adjusted baseline. A negative weather error becomes pos
 baseline is a weather *forecast* rather than a typical-year benchmark.
 
 The split is reported only when it means something: with measured production (`mode = real`) and
-observed weather. Without telemetry the "actual" is itself our model, so its "equipment" part would
-only echo the model's own dust/soiling assumptions; without observed weather the factors are
-fallbacks. In those cases `attribution = { available: false, reason }`. Because the factors come from
-the current weather snapshot while expected/actual cover a day, the split carries `confidence: "low"`
-and `weatherBasis: "current_snapshot"` until the forecast router provides period weather (X7). One
-clamped self-consumption ratio is used for the totals and both parts, and the equipment money is the
-rounded gap minus the weather part, so the parts add up exactly. Each part gets its own money value; the
+observed weather for the same period as expected/actual. Without telemetry the "actual" is itself our
+model, so its "equipment" part would only echo the model's own dust/soiling assumptions; without
+observed weather the factors are fallbacks (weather is "observed" only when the provider returned both
+temperature and cloud cover); a single current weather reading cannot explain a day's gap. In those
+cases `attribution = { available: false, reason }` (`no_telemetry`, `weather_defaulted`,
+`weather_not_period_matched`, `weather_unknown`).
+
+**Status: dormant.** Today the dashboard passes no measured production (`engineContext.actualKwh` is not
+set, so `mode` is never `real`) and only a current weather snapshot, so the split is computed but always
+unavailable. It switches on when telemetry production is wired into the loss input and period weather
+exists (forecast router, X7); both are tracked in the backlog (X7, X11). We chose an honest
+"unavailable" over a low-confidence number that would mislabel weather as equipment loss.
+
+The result carries the signed gap (`gapKwh`, `gapIls`). One clamped self-consumption ratio is used for
+the totals and both parts, and each equipment part (kWh and money) is the rounded gap minus the rounded
+weather part, so the parts add up exactly. Each part gets its own money value; the
 equipment part is the actionable loss. The existing `totalLossKwh`, `totalMoneyLossIls` and `causes`
 fields keep their meaning so the dashboard contract does not break; moving recommendations onto the
 equipment part is a follow-up.

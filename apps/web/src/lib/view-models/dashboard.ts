@@ -1,4 +1,5 @@
 import type { DashboardAggregateData, DashboardIntelligence } from "@/lib/contracts";
+import type { IntelligenceLossBreakdown } from "@/lib/contracts/dashboard";
 import {
   formatCurrency,
   formatPercent,
@@ -11,6 +12,17 @@ import {
   type CurrencyFormatOptions,
   type SemanticStatus,
 } from "@/lib/utils/formatters";
+
+/**
+ * A loss breakdown that can be displayed, or null for a missing one or for the
+ * `{ error: true }` object the API sends when the calculation failed.
+ */
+export function usableLossBreakdown(
+  value: DashboardIntelligence["lossBreakdown"]
+): IntelligenceLossBreakdown | null {
+  if (!value || "error" in value) return null;
+  return value;
+}
 
 // ---------------------------------------------------------------------------
 // Shared UI contracts (spec: docs/redesign/01-state-contracts.md)

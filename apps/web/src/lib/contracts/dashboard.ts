@@ -137,15 +137,26 @@ export interface IntelligenceLossBreakdown {
     | {
         available: true;
         method: "weather-adjusted-baseline";
-        weatherBasis: "current_snapshot";
-        confidence: "low";
+        weatherBasis: "period";
         weatherAdjustedExpectedKwh: number;
+        gapKwh: number;
+        gapIls: number;
         weatherErrorKwh: number;
         equipmentCorrectionKwh: number;
         weatherErrorIls: number;
         equipmentCorrectionIls: number;
       }
-    | { available: false; reason: "no_telemetry" | "weather_defaulted" | "weather_unknown" };
+    | {
+        available: false;
+        reason: "no_telemetry" | "weather_defaulted" | "weather_not_period_matched" | "weather_unknown";
+      };
+}
+
+/** What the API sends instead of a breakdown when the loss calculation failed. */
+export interface IntelligenceLossBreakdownFailure {
+  error: true;
+  message: string;
+  mode: "forecast";
 }
 
 export interface DashboardIntelligence {
@@ -154,7 +165,7 @@ export interface DashboardIntelligence {
   alerts: IntelligenceAlertItem[];
   opportunities: IntelligenceOpportunityItem[];
   generatedAt: string;
-  lossBreakdown?: IntelligenceLossBreakdown;
+  lossBreakdown?: IntelligenceLossBreakdown | IntelligenceLossBreakdownFailure | null;
   /** Extended engine payloads — not yet consumed by the web UI. */
   estimation?: unknown;
   engineRecommendations?: unknown[];

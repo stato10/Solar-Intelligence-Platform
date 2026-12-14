@@ -91,7 +91,7 @@ export class IntelligenceEvaluatorService {
         factors: estimation.factors,
         hasHistoricalData: true,
         // The safe default context above is not an observation.
-        weatherSource: data.engineContext?.weatherSource ?? "defaulted"
+        weather: data.engineContext?.weather ?? { source: "defaulted", basis: "current_snapshot" }
       });
     } catch (e) {
       this.logger.error("Calculation failed for explicit loss breakdown", e instanceof Error ? e.stack : e);

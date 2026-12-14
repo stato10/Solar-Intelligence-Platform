@@ -5,7 +5,7 @@ import { getSessionCookies, getSessionDashboard, getSessionTariff } from "@/lib/
 import { fetchDeviceProfileBySite } from "@/lib/api/settings-persist";
 import { fetchMarketplaceOpportunities } from "@/lib/api/marketplace";
 import type { MarketplaceOpportunity } from "@/lib/contracts/marketplace";
-import { toDashboardPageViewModel } from "@/lib/view-models/dashboard";
+import { toDashboardPageViewModel, usableLossBreakdown } from "@/lib/view-models/dashboard";
 import { deriveNavBadgeCounts } from "@/lib/view-models/nav-badges";
 import { partitionDecisionsByPriority } from "@/lib/view-models/energy-decisions";
 import {
@@ -184,7 +184,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     );
   }
 
-  const lossBreakdown = dashboard?.intelligence?.lossBreakdown;
+  // A failed calculation arrives as { error: true }; treat it like no data.
+  const lossBreakdown = usableLossBreakdown(dashboard?.intelligence?.lossBreakdown) ?? undefined;
   const headroomMonthlyIls = dashboard?.intelligence?.profit?.headroomMonthlyIls ?? 0;
   const currentMonthlyIls = dashboard?.intelligence?.profit?.currentMonthlyIls ?? 0;
   const maintenanceLeakage = lossBreakdown?.totalMoneyLossIls ?? 0;
