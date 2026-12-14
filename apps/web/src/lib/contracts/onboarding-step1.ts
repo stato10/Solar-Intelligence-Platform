@@ -16,7 +16,8 @@ export interface OnboardingStep1CreateSolarSystemRequest {
   azimuth: number;
   panelWattage: number;
   panelEfficiency: number;
-  lastCleaningDate: string;
+  /** Omitted when the owner doesn't know. */
+  lastCleaningDate?: string;
   inverterType?: string;
 }
 

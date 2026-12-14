@@ -39,6 +39,12 @@ ownership (ADR-0006).
   `sourceUrl`, `lastReviewedAt`. Seed it in a migration from the brief. A rule is **binding** only if it
   is `enacted`, its `effectiveDate` is set and not in the future, it has not expired, and its threshold
   matches the asset. The API decides this (it has the clock and the DB); the engine receives a boolean.
+  The rule's jurisdiction must cover the site's country (`Site.countryCode`, reverse-geocoded on the
+  server and cached; `EU` covers the member states; unknown country → not binding). Streams that exist
+  only by regulation (`premium`, `feed_in_tariff`) must cite a rule of their own category, so a pending
+  premium cannot become binding by omitting the code or citing an unrelated rule. The asset's capacity
+  is the DC sum of the site's active PV systems; AC connection capacity is not stored yet (X9), so kW
+  thresholds are an approximation.
 - Add a pure engine calculator **`POST /battery/roi/v1`** that takes revenue streams, network charges,
   mutual-exclusivity groups and battery limits, and returns two results: **binding** (only streams with
   no rule or a binding rule) and **scenario** (all streams). It runs a **double-counting check** before

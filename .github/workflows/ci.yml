@@ -35,6 +35,9 @@ jobs:
       - name: Saved profile boundary tests
         run: node apps/web/tests/profile-prefill.mjs
 
+      - name: Onboarding cleaning-date tests
+        run: node apps/web/tests/cleaning-date.mjs
+
       - name: Build web
         run: npm run build:web
 
@@ -119,6 +122,9 @@ jobs:
 
       - name: Hourly battery tests
         run: python apps/engine/tests/test_hourly_battery.py
+
+      - name: Battery ROI tests
+        run: python apps/engine/tests/test_battery_roi.py
 
       - name: Forecast accuracy tests
         run: python apps/engine/tests/test_forecast_evaluation.py

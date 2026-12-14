@@ -33,16 +33,23 @@ canonical definitions live in `apps/api/prisma/schema.prisma`.
 - `id`, `email` (unique), `passwordHash` (bcrypt), `fullName`, `role` (`owner` | `admin`), `createdAt`, `updatedAt`
 
 ### `Site`
-- `id`, `userId` (FK → User, cascade), `siteName`, `address`, `latitude`, `longitude`, `timezone`, `createdAt`, `updatedAt`
+- `id`, `userId` (FK → User, cascade), `siteName`, `address`, `latitude`, `longitude`, `timezone`, `countryCode?` (ISO alpha-2, CHECK `^[A-Z]{2}$`; reverse-geocoded on the server, cleared when coordinates change), `createdAt`, `updatedAt`
 
 ### `SolarSystem`
-- `id`, `siteId` (FK → Site, cascade), `systemSizeKw`, `tilt`, `azimuth`, `panelWattage`, `panelEfficiency` (percent 0–100), `panelCount?`, `panelType?`, `inverterType?`, `installationDate?`, `lastCleaningDate`, `isActive`, `createdAt`, `updatedAt`
+- `id`, `siteId` (FK → Site, cascade), `systemSizeKw`, `tilt`, `azimuth`, `panelWattage`, `panelEfficiency` (percent 0–100), `panelCount?`, `panelType?`, `inverterType?`, `installationDate?`, `lastCleaningDate?` (optional, informational; not in the future), `isActive`, `createdAt`, `updatedAt`
 
 ### `SiteDeviceProfile` (one per site)
 - `id`, `siteId` (unique FK → Site), `hasBoiler`, `hasEv`, `hasBattery`, `hasDishwasher`, `hasWashingMachine`, `hasAc`, `usageFlexibilityLevel` (1–5), `flexibleLoadShiftingPossible`, `openToUpgrades`, `homeOccupancyProfile` (`mostly_day` | `mostly_evening` | `mixed`), `createdAt`, `updatedAt`
 
 ### `Tariff`
 - `id`, `siteId` (FK → Site, cascade), `selfConsumptionRate` / `exportRate` (NUMERIC(12,4), money per kWh), `currency`, `isActive`, `effectiveFrom`, `effectiveUntil?`, `createdAt`, `updatedAt`
+
+### `Battery` (N per site, ADR-0009)
+- `id`, `siteId` (FK → Site, cascade), `label?`, Battery Passport fields (`manufacturer?`, `model?`, `serialNumber?`, `chemistry?` (`lfp`/`nmc`/`nca`/`lto`/`lead_acid`/`sodium_ion`/`other`), `manufacturedAt?`, `installedAt?`, `nominalCapacityKwh`, `usableCapacityKwh?`, `nominalVoltageV?`, `maxChargeKw?`, `maxDischargeKw?`, `roundTripEfficiencyPercent?`, `stateOfHealthPercent?`, `stateOfHealthMeasuredAt?`, `cycleCount?`, `firmwareVersion?`, `carbonFootprintKgCo2ePerKwh?`, `recycledContentPercent?`, `warrantyYears?`, `warrantyThroughputMwh?`, `passportUrl?`), `dataAccessLevel` (`public`/`restricted`/`private`, default `private`), `provenance` (JSONB map field → `{source, reliability, observedAt?, note?}`), `createdAt`, `updatedAt`.
+- CHECK constraints: capacity > 0, usable ≤ nominal, percentages within 0–100, `cycleCount` ≥ 0, `provenance` is a JSON object.
+
+### `RegulatoryRule` (reference data, ADR-0009)
+- `id`, `code` (unique, e.g. `IL-URBAN-PREMIUM-2026`), `jurisdiction` (CHECK `^[A-Z]{2}(-[A-Z0-9]{1,3})?$`), `category`, `title`, `summary?`, `status` (`draft`/`consultation`/`pending_decision`/`enacted`/`superseded`/`withdrawn`), `publishedAt?`, `effectiveDate?`, `expiresAt?`, `applicabilityThreshold?` (JSONB), `parameters?` (JSONB), `sourceUrl`, `lastReviewedAt`. Indexed on `(jurisdiction, status)`. Seeded by migration `…_regulatory_rules`; status changes ship as data migrations.
 
 ### Marketplace: `Provider`, `Product`, `LeadIntent`, `RecommendationLink`
 - `Provider`: `id`, `name`, `slug` (unique), `category` (cleaning/maintenance/installation/battery/ev_charging/automation), `description?`, `serviceAreas[]`, contact fields, `isActive`.

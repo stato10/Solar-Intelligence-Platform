@@ -1,0 +1,73 @@
+{
+  "battery": {
+    "usableCapacityKwh": 10,
+    "maxPowerKw": 5,
+    "roundTripEfficiencyPercent": 90,
+    "stateOfHealthPercent": 98,
+    "annualDegradationPercent": 2.5,
+    "maxCyclesPerYear": 300,
+    "warrantyThroughputMwh": 25,
+    "throughputToDateMwh": 1.2
+  },
+  "upfrontCost": 24000,
+  "connectionCapex": 1500,
+  "horizonYears": 10,
+  "discountRatePercent": 4,
+  "revenueStreams": [
+    {
+      "id": "self-use",
+      "kind": "self_consumption",
+      "basis": "energy",
+      "annualEnergyKwh": 2200,
+      "valuePerKwh": 0.62
+    },
+    {
+      "id": "tou-arbitrage",
+      "kind": "energy_arbitrage",
+      "basis": "energy",
+      "annualEnergyKwh": 600,
+      "valuePerKwh": 0.35
+    },
+    {
+      "id": "evening-reserve",
+      "kind": "ancillary_service",
+      "basis": "power",
+      "committedPowerKw": 3,
+      "valuePerKwYear": 90,
+      "window": "evening_peak",
+      "serviceAvailability": {
+        "expectedPercent": 95,
+        "requiredPercent": 90
+      },
+      "expectedDispatchHoursPerYear": 40
+    },
+    {
+      "id": "utility-contract",
+      "kind": "utility_contract",
+      "basis": "power",
+      "committedPowerKw": 3,
+      "valuePerKwYear": 70,
+      "window": "evening_peak"
+    },
+    {
+      "id": "urban-premium",
+      "kind": "premium",
+      "basis": "fixed",
+      "annualFixed": 180,
+      "binding": false,
+      "regulatoryRuleCode": "IL-URBAN-PREMIUM-2026"
+    }
+  ],
+  "mutualExclusivity": [
+    [
+      "evening-reserve",
+      "utility-contract"
+    ]
+  ],
+  "networkCharges": {
+    "perKwhCharged": 0.05,
+    "perKwhDischarged": 0,
+    "fixedAnnual": 40,
+    "gridChargingSharePercent": 30
+  }
+}

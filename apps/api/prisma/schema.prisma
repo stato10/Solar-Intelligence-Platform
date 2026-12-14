@@ -43,16 +43,20 @@ model User {
 // 2. Core Domain: Sites & Topologies
 // -------------------------------------------------------------
 model Site {
-  id        String   @id @default(uuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  siteName  String
-  address   String
-  latitude  Float
-  longitude Float
-  timezone  String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  siteName    String
+  address     String
+  latitude    Float
+  longitude   Float
+  timezone    String
+  // ISO 3166-1 alpha-2, resolved on the server by reverse geocoding the
+  // coordinates (never taken from the client). Null = not resolved yet;
+  // cleared when the coordinates change. Used to match regulatory rules.
+  countryCode String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   solarSystems       SolarSystem[]
   deviceProfile      SiteDeviceProfile?
@@ -63,6 +67,7 @@ model Site {
   inverterConnection InverterConnection?
   telemetryReadings  TelemetryReading[]
   leadIntents        LeadIntent[]
+  batteries          Battery[]
 
   @@index([userId])
 }
@@ -87,7 +92,9 @@ model SolarSystem {
   // Date the system was physically installed. Optional because legacy rows
   // pre-date this column and not every onboarding flow collects it.
   installationDate DateTime?
-  lastCleaningDate DateTime
+  // Optional: many owners don't know when the panels were last cleaned.
+  // Soiling is estimated from weather either way; this is informational.
+  lastCleaningDate DateTime?
   isActive         Boolean   @default(true)
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
@@ -353,4 +360,116 @@ model SiteMonthlySummary {
 
   @@unique([siteId, month])
   @@index([siteId])
+}
+
+// -------------------------------------------------------------
+// 9. Battery assets with Battery Passport data (ADR-0009)
+// -------------------------------------------------------------
+
+enum BatteryChemistry {
+  lfp
+  nmc
+  nca
+  lto
+  lead_acid
+  sodium_ion
+  other
+}
+
+// Who may see the passport data once a share route exists. Today every
+// battery route is owner-only, whatever the level.
+enum DataAccessLevel {
+  public
+  restricted
+  private
+}
+
+model Battery {
+  id                          String            @id @default(uuid())
+  siteId                      String
+  site                        Site              @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  label                       String?
+  manufacturer                String?
+  model                       String?
+  serialNumber                String?
+  chemistry                   BatteryChemistry?
+  manufacturedAt              DateTime?
+  installedAt                 DateTime?
+  nominalCapacityKwh          Float
+  usableCapacityKwh           Float?
+  nominalVoltageV             Float?
+  maxChargeKw                 Float?
+  maxDischargeKw              Float?
+  roundTripEfficiencyPercent  Float?
+  // State of health, percent of rated capacity (0-100).
+  stateOfHealthPercent        Float?
+  stateOfHealthMeasuredAt     DateTime?
+  cycleCount                  Int?
+  firmwareVersion             String?
+  carbonFootprintKgCo2ePerKwh Float?
+  recycledContentPercent      Float?
+  warrantyYears               Int?
+  // Energy the warranty covers over the battery's life, MWh discharged.
+  warrantyThroughputMwh       Float?
+  // Link to the issuer's passport record. Stored and returned, never fetched by the server.
+  passportUrl                 String?
+  dataAccessLevel             DataAccessLevel   @default(private)
+  // { <field>: { source, reliability, observedAt?, note? } }, validated in
+  // src/common/provenance.ts. Only fields listed in BATTERY_PROVENANCE_FIELDS.
+  provenance                  Json              @default("{}")
+  createdAt                   DateTime          @default(now())
+  updatedAt                   DateTime          @updatedAt
+
+  @@index([siteId])
+}
+
+// -------------------------------------------------------------
+// 10. Regulatory rules reference data (ADR-0009)
+// -------------------------------------------------------------
+
+enum RegulatoryRuleStatus {
+  draft
+  consultation
+  pending_decision
+  enacted
+  superseded
+  withdrawn
+}
+
+enum RegulatoryRuleCategory {
+  premium
+  feed_in_tariff
+  storage_obligation
+  grid_connection
+  network_charge
+  revenue_stacking
+  export_limit
+  product_compliance
+}
+
+// A rule only changes a binding calculation when it is enacted, in effect and
+// its applicabilityThreshold matches the asset (src/regulation/rule-binding.ts).
+model RegulatoryRule {
+  id                     String                 @id @default(uuid())
+  // Stable reference used by calculations, e.g. IL-URBAN-PREMIUM-2026.
+  code                   String                 @unique
+  // ISO 3166-1 alpha-2 (EU allowed), optionally with a subdivision: IL, PH, US-CA.
+  jurisdiction           String
+  category               RegulatoryRuleCategory
+  title                  String
+  summary                String?
+  status                 RegulatoryRuleStatus
+  publishedAt            DateTime?
+  effectiveDate          DateTime?
+  expiresAt              DateTime?
+  // { minCapacityKw?, maxCapacityKw?, storageKwhAbove?, minVoltageKv?, assetTypes?, segments? }
+  applicabilityThreshold Json?
+  // Rule-specific values, e.g. { minStoragePowerPercent: 20, minStorageDurationHours: 2 }.
+  parameters             Json?
+  sourceUrl              String
+  lastReviewedAt         DateTime
+  createdAt              DateTime               @default(now())
+  updatedAt              DateTime               @updatedAt
+
+  @@index([jurisdiction, status])
 }

@@ -14,6 +14,7 @@ function toSiteEntity(model: {
   latitude: number;
   longitude: number;
   timezone: string;
+  countryCode: string | null;
   createdAt: Date;
 }): SiteEntity {
   return {
@@ -24,6 +25,7 @@ function toSiteEntity(model: {
     latitude: model.latitude,
     longitude: model.longitude,
     timezone: model.timezone,
+    countryCode: model.countryCode,
     createdAt: model.createdAt.toISOString()
   };
 }
@@ -85,7 +87,9 @@ export class PrismaSitesRepository implements SitesRepository {
         ...(payload.address !== undefined ? { address: payload.address } : {}),
         ...(payload.latitude !== undefined ? { latitude: payload.latitude } : {}),
         ...(payload.longitude !== undefined ? { longitude: payload.longitude } : {}),
-        ...(payload.timezone !== undefined ? { timezone: payload.timezone } : {})
+        ...(payload.timezone !== undefined ? { timezone: payload.timezone } : {}),
+        // New coordinates may be in another country; re-resolved on next use.
+        ...(payload.latitude !== undefined || payload.longitude !== undefined ? { countryCode: null } : {})
       }
     });
     return toSiteEntity(site);
