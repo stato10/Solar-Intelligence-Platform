@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { MockOpenCageGeolocationProvider } from "./adapters/mock-opencage-geolocation.provider";
 import { MockPvgisSolarProvider } from "./adapters/mock-pvgis-solar.provider";
 import { OpenMeteoAirQualityProvider } from "./adapters/open-meteo-air-quality.provider";
+import { OpenMeteoPeriodWeatherProvider } from "./adapters/open-meteo-period-weather.provider";
 import { OpenMeteoWeatherProvider } from "./adapters/open-meteo-weather.provider";
 import { OpenCageGeolocationProvider } from "./adapters/opencage-geolocation.provider";
 import { OpenWeatherWeatherProvider } from "./adapters/openweather-weather.provider";
@@ -24,6 +25,7 @@ import { WeatherProviderOrchestratorService } from "./strategy/weather-provider-
     MockPvgisSolarProvider,
     PvgisSolarProvider,
     OpenMeteoWeatherProvider,
+    OpenMeteoPeriodWeatherProvider,
     OpenMeteoAirQualityProvider,
     OpenWeatherWeatherProvider,
     MockOpenCageGeolocationProvider,
@@ -57,7 +59,8 @@ import { WeatherProviderOrchestratorService } from "./strategy/weather-provider-
     ProviderSelectionService,
     SolarProviderOrchestratorService,
     WeatherProviderOrchestratorService,
-    GeolocationProviderOrchestratorService
+    GeolocationProviderOrchestratorService,
+    OpenMeteoPeriodWeatherProvider
   ]
 })
 export class ProvidersModule {}

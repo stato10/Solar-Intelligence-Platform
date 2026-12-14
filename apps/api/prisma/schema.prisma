@@ -301,6 +301,7 @@ enum InverterVendor {
   enphase
   fronius
   sma
+  pvoutput
   mock
 }
 

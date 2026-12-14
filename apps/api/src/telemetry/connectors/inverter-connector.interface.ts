@@ -7,13 +7,19 @@
  * ingestion or dashboard layers.
  */
 
-export type InverterVendorId = "solaredge" | "enphase" | "fronius" | "sma" | "mock";
+export type InverterVendorId = "solaredge" | "enphase" | "fronius" | "sma" | "pvoutput" | "mock";
 
 export interface ConnectorCredentials {
   /** Vendor API key / token (decrypted). */
   apiKey: string;
   /** Vendor-side plant/site identifier (e.g. SolarEdge site id). */
   externalSystemId?: string;
+}
+
+/** Site facts a connector may need; loaded by the server, never from the client. */
+export interface ConnectorContext {
+  /** IANA time zone of the site, for vendors that report local wall-clock times. */
+  siteTimeZone: string;
 }
 
 export interface ConnectorVerifyResult {
@@ -46,6 +52,7 @@ export interface InverterConnector {
   fetchReadings(
     credentials: ConnectorCredentials,
     since: Date,
-    until: Date
+    until: Date,
+    context?: ConnectorContext
   ): Promise<IntervalReading[]>;
 }

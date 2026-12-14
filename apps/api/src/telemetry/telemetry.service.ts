@@ -130,7 +130,8 @@ export class TelemetryService {
           externalSystemId: connection.externalSystemId ?? undefined
         },
         since,
-        until
+        until,
+        { siteTimeZone: await this.siteTimeZone(siteId) }
       );
 
       let inserted = 0;
@@ -233,6 +234,12 @@ export class TelemetryService {
       select: { siteId: true }
     });
     return rows.map((r) => r.siteId);
+  }
+
+  private async siteTimeZone(siteId: string): Promise<string> {
+    const site = await this.prisma.site.findUnique({ where: { id: siteId }, select: { timezone: true } });
+    if (!site) throw new NotFoundException(`Site ${siteId} not found`);
+    return site.timezone;
   }
 
   private toView(record: {
