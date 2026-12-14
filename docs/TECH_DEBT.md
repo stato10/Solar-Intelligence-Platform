@@ -78,7 +78,9 @@ in the PRs linked from those ADRs.
 | 6 | X13 | Security | `dataAccessLevel` stored but no public/restricted passport views | `batteries` | 2 | 2 | 2 | **16** | Field-level views per access level when a share route is added |
 | 7 | X9 | Data | No C&I/utility project model; grid connection cost/time ignored | `schema.prisma`, Battery ROI | 3 | 2 | 3 | **15** | `connectionVoltage`, `connectionDistance`, `overheadOrUnderground`, `environmentalSensitivity`, `estimatedGridCAPEX`, `connectionLeadTime`; feed `connectionCapex` + start delay into ROI |
 | 8 | X12 | Data | Battery SoH and cycle count are typed in, not measured; no history | `Battery` | 3 | 2 | 4 | **10** | Ingest BMS/inverter battery telemetry into a time-series table, provenance `bms_telemetry / measured` |
-| 9 | X10 | Engine | No correction model on top of the PVGIS/weather baseline | `apps/engine` | 3 | 2 | 4 | **10** | Train on `equipmentCorrectionKwh` (module temperature, actual power, clear-sky index, clipping, recent error); shadow mode first |
+| 9 | X14 | Engine | Loss-split baseline uses one plane per site | `loss-period.service.ts`, `dashboard-query.service.ts` | 2 | 2 | 2 | **12** | The dashboard uses the first solar system's size and orientation for both the expectation and the period baseline. Sites with several orientations need one plane-irradiance request per orientation, summed by capacity |
+| 10 | X15 | Product | One day's equipment part has about ±12 % noise from the weather data | loss split, X11 | 3 | 2 | 2 | **12** | Before X11 shows a single-day equipment loss as actionable, require it above ~15 % of the expectation or persistent over several days; calibrate on real telemetry |
+| 11 | X10 | Engine | No correction model on top of the PVGIS/weather baseline | `apps/engine` | 3 | 2 | 4 | **10** | Train on `equipmentCorrectionKwh` (module temperature, actual power, clear-sky index, clipping, recent error); shadow mode first |
 
 **Watch** (no work until something changes; re-check weekly):
 - Final Israeli decision on the urban premium and on low-voltage PV regulation → update the

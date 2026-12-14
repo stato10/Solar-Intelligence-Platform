@@ -8,6 +8,10 @@ export interface PeriodWeatherInput {
   date: string;
   /** IANA zone; hourly times come back in this zone. */
   timezone: string;
+  /** Panel tilt from horizontal, degrees. With azimuth, asks for plane-of-array irradiance. */
+  tilt?: number;
+  /** Panel azimuth from north, degrees (180 = south). */
+  azimuth?: number;
 }
 
 /** One hour of observed weather. A missing provider value stays null, never a default. */
@@ -17,6 +21,8 @@ export interface PeriodWeatherHour {
   temperatureC: number | null;
   /** Shortwave (global horizontal) radiation, W/m², mean over the hour. */
   ghi: number | null;
+  /** Irradiance on the panel plane (GTI), W/m², mean over the hour. Null when not asked for or missing. */
+  gti: number | null;
 }
 
 export interface PeriodWeatherProvider {

@@ -5,7 +5,7 @@ import { FreshnessPolicyService } from "../data-ingestion/freshness-policy.servi
 import { SnapshotWriterService } from "../data-ingestion/snapshot-writer.service";
 import { describeError } from "../common/describe-error";
 import type { LossPeriod } from "./loss-period";
-import { LossPeriodService } from "./loss-period.service";
+import { LossPeriodService, type LossPeriodSystem } from "./loss-period.service";
 import { WeatherIngestionService, weatherSourceOf } from "../data-ingestion/weather-ingestion.service";
 import { SolarIngestionService } from "../data-ingestion/solar-ingestion.service";
 import {
@@ -102,7 +102,14 @@ export class DashboardService {
           timezone: payload.timezone
         }),
         // Measured yesterday for the loss split: owner-verified sites only (ADR-0011).
-        siteBacked ? this.loadLossPeriod(payload.siteId) : Promise.resolve(null)
+        siteBacked
+          ? this.loadLossPeriod(payload.siteId, {
+              systemSizeKw: payload.systemSizeKw,
+              lossPercent,
+              tilt: payload.tilt,
+              azimuth: payload.azimuth
+            })
+          : Promise.resolve(null)
       ]);
 
       // If both ingestions failed, fall back to stale snapshot
@@ -367,9 +374,9 @@ export class DashboardService {
     );
   }
 
-  private async loadLossPeriod(siteId: string): Promise<LossPeriod | null> {
+  private async loadLossPeriod(siteId: string, system: LossPeriodSystem): Promise<LossPeriod | null> {
     try {
-      return await this.lossPeriods.forSite(siteId);
+      return await this.lossPeriods.forSite(siteId, system);
     } catch (error) {
       this.logger.warn(`Loss period unavailable for site ${siteId}: ${describeError(error)}`);
       return null;

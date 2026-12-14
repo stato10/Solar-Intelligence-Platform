@@ -8,7 +8,8 @@ const base: LossEvaluationInput = {
   tariff: { currency: "ILS", importRate: 0.6, exportRate: 0.2 },
   factors: { radiation: 1, cloud: 0.9, temperature: 0.95, dust: 0.98, soiling: 0.96 },
   hasHistoricalData: true,
-  weather: { source: "observed", basis: "period" }
+  weather: { source: "observed", basis: "period" },
+  weatherAdjustedExpectedKwh: 34.2
 };
 
 function split(input: LossEvaluationInput = base): LossAttribution {
@@ -19,7 +20,7 @@ function split(input: LossEvaluationInput = base): LossAttribution {
 
 describe("attributeLoss", () => {
   it("splits the gap into weather error and equipment correction that add up", () => {
-    // 40 x 0.9 x 0.95 = 34.2 expected after weather; 5.8 weather, 4.2 equipment.
+    // 34.2 expected under the measured weather; 5.8 weather, 4.2 equipment.
     expect(split()).toEqual({
       available: true,
       method: "weather-adjusted-baseline",
@@ -35,13 +36,27 @@ describe("attributeLoss", () => {
   });
 
   it("puts a cloudy day on the weather, not the panels", () => {
-    const a = split({ ...base, actualKwh: 20, factors: { ...base.factors, cloud: 0.5, temperature: 1 } });
+    const a = split({ ...base, actualKwh: 20, weatherAdjustedExpectedKwh: 20 });
     expect(a.weatherErrorKwh).toBe(20);
     expect(a.equipmentCorrectionKwh).toBe(0);
   });
 
-  it("ignores the instantaneous radiation factor (night-time GHI = 0 must not erase the baseline)", () => {
-    expect(split({ ...base, factors: { ...base.factors, radiation: 0 } })).toEqual(split());
+  it("does not use the cloud-cover factors for the split (backtest: they leaked weather into equipment)", () => {
+    const cloudy = { ...base.factors, radiation: 0, cloud: 0.02, temperature: 0.5 };
+    expect(split({ ...base, factors: cloudy })).toEqual(split());
+  });
+
+  it("reports a day sunnier than the typical day as a negative weather error", () => {
+    const a = split({ ...base, actualKwh: 44, weatherAdjustedExpectedKwh: 48 });
+    expect(a.weatherErrorKwh).toBe(-8);
+    expect(a.equipmentCorrectionKwh).toBe(4);
+  });
+
+  it("finds a planted fault on a cloudy day", () => {
+    // Weather explains 40 -> 25; a string down took another 5.
+    const a = split({ ...base, actualKwh: 20, weatherAdjustedExpectedKwh: 25 });
+    expect(a.weatherErrorKwh).toBe(15);
+    expect(a.equipmentCorrectionKwh).toBe(5);
   });
 
   it("reports outperformance as a negative equipment correction", () => {
@@ -56,15 +71,12 @@ describe("attributeLoss", () => {
     [{ weather: { source: "defaulted" as const, basis: "period" as const } }, "weather_defaulted"],
     [{ weather: undefined }, "weather_defaulted"],
     [{ weather: { source: "observed" as const, basis: "current_snapshot" as const } }, "weather_not_period_matched"],
-    [{ factors: { ...base.factors, cloud: Number.NaN } }, "weather_unknown"],
-    [{ factors: { ...base.factors, temperature: Number.POSITIVE_INFINITY } }, "weather_unknown"]
+    [{ weatherAdjustedExpectedKwh: undefined }, "weather_unknown"],
+    [{ weatherAdjustedExpectedKwh: Number.NaN }, "weather_unknown"],
+    [{ weatherAdjustedExpectedKwh: Number.POSITIVE_INFINITY }, "weather_unknown"],
+    [{ weatherAdjustedExpectedKwh: -1 }, "weather_unknown"]
   ])("is unavailable for %j (%s)", (override, reason) => {
     expect(attributeLoss({ ...base, ...override }, 0.5)).toEqual({ available: false, reason });
-  });
-
-  it("clamps out-of-range factors", () => {
-    expect(split({ ...base, factors: { ...base.factors, cloud: 1.4, temperature: 1 } }).weatherAdjustedExpectedKwh).toBe(40);
-    expect(split({ ...base, factors: { ...base.factors, cloud: -1 } }).weatherAdjustedExpectedKwh).toBe(0);
   });
 });
 
@@ -89,7 +101,7 @@ describe("LossEngine", () => {
   it("makes the kWh parts add up to the rounded gap exactly", () => {
     // Rounding each part on its own would give 26.665 + (-16.665) = 10.000;
     // the equipment part is the remainder of the rounded gap (10.001) instead.
-    const a = split({ ...base, expectedKwh: 40.0004, actualKwh: 29.9996, factors: { ...base.factors, cloud: 0.33337, temperature: 1 } });
+    const a = split({ ...base, expectedKwh: 40.0004, actualKwh: 29.9996, weatherAdjustedExpectedKwh: 40.0004 * 0.33337 });
     expect(a.gapKwh).toBe(10.001);
     expect(a.weatherErrorKwh + a.equipmentCorrectionKwh).toBeCloseTo(a.gapKwh, 9);
   });

@@ -46,6 +46,33 @@ What we have and what we lack:
    It checks the method, not the owner's system. It needs network access and the PVOutput key, so it
    is not part of CI.
 
+## Amendment (2026-12-14): weather baseline from plane irradiance, not cloud cover
+A backtest with real Open-Meteo weather for Petah Tikva (20.11 to 13.12.2026) and simulated 10 kW
+production with planted faults showed the cloud-cover factor `exp(-0.04 x cloud%)` is far too
+pessimistic: a 96 % cloud-cover day still produced 86 % of a clear day, while the factor gave 2 %.
+On fault-free days the equipment part averaged -18 kWh/day and correlated with cloud cover
+(r = -0.67), and faults showed only on clear days.
+
+Changed decision:
+- The provider also asks for hourly plane-of-array irradiance (`global_tilted_irradiance`, with
+  the panel tilt and azimuth). The daylight summary adds `effectiveIrradiationKwhM2`: the sum of
+  hourly plane irradiation, each hour scaled by the cell-temperature loss
+  (-0.4 %/°C from 25 °C, cell = ambient + 0.03 x W/m²).
+- `lossPeriod.weatherAdjustedKwh = systemSizeKw x effectiveIrradiation x (1 - lossPercent/100)`,
+  with the same system (size, losses, orientation) the typical-day expectation used. The split uses
+  it as the baseline; the cloud factor only shapes the old `causes` shares. Without plane irradiance
+  there is no measured day.
+- `weatherError` can now be negative: a day sunnier than the typical day.
+- Recent days try the forecast API first and fall back to the archive when the forecast host fails
+  or leaves a daylight value empty (ADR-0005). The archive (best match) had data through yesterday in
+  the test.
+
+Re-run of the same simulation (simulated production from ERA5, baseline from Open-Meteo best
+match, so the two weather sources differ): on fault-free days the equipment part averaged
++2.6 kWh/day with a spread of 3.8 kWh (about 12 % of the day) and r = -0.2 with cloud cover; a
+planted 17.2 kWh inverter trip came out as 17.6 kWh. A single day's equipment part is therefore only
+meaningful above roughly 15 % of the expectation; trends over several days are more reliable (X15).
+
 ## Options Considered
 | Option | Pros | Cons |
 | --- | --- | --- |
