@@ -1,0 +1,28 @@
+/*
+ * Solar anatomy figure. The kit (components/iso/iso.css) defaults to its dark
+ * tokens and switches with data-theme; this app follows the system scheme, so
+ * the light tokens are mirrored here under the media query. Keep in step with
+ * the kit's .iso[data-theme="light"] block when updating the kit.
+ */
+@media (prefers-color-scheme: light) {
+  .solar-anatomy.iso {
+  --anatomy-page:#f2f2ef;--anatomy-card:#fbfbfa;--anatomy-text:#57575a;--anatomy-strong:#18181a;--anatomy-muted:#8c8c90;
+  --anatomy-paper:#fbfbfa;--anatomy-face:#ffffff;--anatomy-top:#ffffff;
+  --anatomy-shade-0:#dcdcd9;--anatomy-shade-1:#e5e5e2;--anatomy-shade-2:#ededea;--anatomy-shade-3:#f4f4f1;
+  --anatomy-lit-top:#ffffff;--anatomy-lit-shade:#eeeeeb;
+  --anatomy-hi:#26262a;--anatomy-mid:#8a8a8f;--anatomy-lo:#b4b4b8;--anatomy-faint:#d4d4d6;--anatomy-lit:#000000;
+  --anatomy-halo:#8a8a80;--anatomy-halo-opacity:.32;--anatomy-dot:#3a3a3e;
+  --anatomy-red:#e5484d;--anatomy-green:#30a46c;--anatomy-blue:#3e63dd;
+  --anatomy-lift:inset 0 1px 0 0 #ffffff,0 0 0 1px #0000000f,0 1px 1px -.5px #0000000a,0 3px 3px -1.5px #0000000a,0 6px 6px -3px #0000000a,0 12px 12px -6px #0000000a;
+  }
+}
+
+.solar-anatomy .iso-figure { margin: 0; }
+.solar-anatomy .iso-plate { border-radius: 16px; }
+.solar-anatomy .iso-legend { padding: 0 4px; }
+
+.solar-anatomy .sa-stage { cursor: ew-resize; touch-action: pan-y; outline: none; border-radius: 12px; }
+.solar-anatomy .sa-stage:focus-visible { box-shadow: 0 0 0 2px var(--anatomy-mid); }
+
+.solar-anatomy .sa-needle { stroke-width: 1.1; stroke-linecap: round; }
+.solar-anatomy .sa-column { stroke-width: 1.8; stroke-linecap: round; }

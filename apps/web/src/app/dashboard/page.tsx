@@ -31,6 +31,8 @@ import { EnergyDecisionInsightCard } from "@/components/dashboard/EnergyDecision
 import { MaintenancePanel } from "@/components/dashboard/MaintenancePanel";
 import { SavingsPanel } from "@/components/dashboard/SavingsPanel";
 import { AiDeepDiveAccordion } from "@/components/dashboard/AiDeepDiveAccordion";
+import { SolarAnatomyFigure } from "@/components/dashboard/solar-anatomy/SolarAnatomyFigure";
+import { toSolarAnatomyInput } from "@/lib/view-models/solar-anatomy";
 
 // Right panel
 import { PerformanceStatsGrid } from "@/components/dashboard/PerformanceStatsGrid";
@@ -190,6 +192,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   const currentMonthlyIls = dashboard?.intelligence?.profit?.currentMonthlyIls ?? 0;
   const maintenanceLeakage = lossBreakdown?.totalMoneyLossIls ?? 0;
   const mode = lossBreakdown?.mode ?? "forecast";
+  const anatomyInput = toSolarAnatomyInput(dashboard);
 
   // --- Action lane routing (spec: docs/redesign/02-dashboard.md §8) ----------
   // Decisions are partitioned into Now / Recommended / Explore-later by
@@ -349,6 +352,15 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
               <SavingsPanel savings={dashboardVm.savings} />
             </EstimatedSurface>
           </section>
+
+          {/* 5b. How your system works — an interactive anatomy of the site:
+               sun → panel → inverter → meter, carrying the site's forecast and
+               its dust and heat losses. Estimated surface in zero-data. */}
+          {anatomyInput ? (
+            <EstimatedSurface active={isEstimated}>
+              <SolarAnatomyFigure input={anatomyInput} />
+            </EstimatedSurface>
+          ) : null}
 
           {/* 6. AI deep-dive — collapsed by default, demoted below the fold.
                Suppressed in zero-data: there is no real telemetry for the

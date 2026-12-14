@@ -49,6 +49,7 @@ Checks (what CI runs, plus the smoke scripts):
 npm run lint:web && npm run build:web
 npm --workspace @sip/api run prisma:generate && npm run lint:api && npm run build:api   # lint:api = tsc --noEmit
 python -m py_compile apps/engine/src/main.py && python apps/engine/tests/run_golden.py
+node --test apps/web/src/components/dashboard/solar-anatomy/model.test.mjs   # anatomy figure model
 # Need a running API + engine:
 python apps/api/tests/run_engine_contract_smoke.py
 python apps/api/tests/run_dashboard_contract_smoke.py
@@ -102,6 +103,7 @@ Test strategy and the target test stack: [`docs/testing-strategy.md`](docs/testi
 - Use design tokens and existing `components/ui` primitives; no hardcoded colors/spacing in feature components.
 - Never put tokens or secrets in `NEXT_PUBLIC_*` vars or in `localStorage` for new code (current storage is debt H1).
 - Keep files under ~300 lines; split large components into steps/hooks.
+- Isometric explainer figures use the `anatomy` skill (`.claude/skills/anatomy`). Its kit is copied into `src/components/iso` (with one lint fix in `react/live.tsx`); the dashboard's "How your system works" figure lives in `src/components/dashboard/solar-anatomy`, and every number it shows comes from the aggregate through `lib/view-models/solar-anatomy.ts`.
 
 ## Workflow
 
