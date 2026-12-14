@@ -123,6 +123,9 @@ jobs:
       - name: Hourly battery tests
         run: python apps/engine/tests/test_hourly_battery.py
 
+      - name: Battery ROI tests
+        run: python apps/engine/tests/test_battery_roi.py
+
       - name: Forecast accuracy tests
         run: python apps/engine/tests/test_forecast_evaluation.py
 

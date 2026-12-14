@@ -62,6 +62,31 @@ don't fix it), Effort 1–5 (5 = hardest). **Priority = (Impact + Risk) × (6 �
 | 30 | D8 | Data | `RecommendationLink` has no timestamps; no audit log for sensitive changes | `schema.prisma` | 1 | 2 | 3 | **9** | Uniform timestamps; audit for User and InverterConnection |
 | 31 | X2 | Deps/Sec | `npm audit --omit=dev` reports 3 high in the root lockfile: `effect` ≤3.22.0 ReDoS ([GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw)) via `prisma` → `@prisma/config`; dev-only moderates in `glob`/`minimatch` via jest and `@nestjs/cli` | `package-lock.json` | 1 | 2 | 2 | **12** | Upgrade `prisma` when a release pulls a fixed `effect`, or add a root `overrides`; bump jest/`@nestjs/cli`. Gate with X1 |
 
+## Product follow-ups (brief 1–7.12.2026)
+
+Planned work from the Solar Intelligence brief. Design in [ADR-0009](adr/0009-battery-assets-provenance-regulatory-rules.md)
+and [ADR-0010](adr/0010-forecast-router-and-loss-attribution.md). Scored like debt; the "Now" items are
+in the PRs linked from those ADRs.
+
+| # | ID | Category | Item | Where | I | R | E | **P** | Plan |
+| ---: | --- | --- | --- | --- | :-: | :-: | :-: | :-: | --- |
+| 1 | X2 | Web | No UI for batteries, passport fields, provenance or Battery ROI | `apps/web` | 4 | 2 | 3 | **18** | Battery list/form under the site settings, ROI page with binding vs scenario and the double-counting checks |
+| 2 | X3 | Data | Regulatory rule statuses go stale; changes need a data migration | `RegulatoryRule` | 2 | 4 | 3 | **18** | Admin-only write routes + review reminder when `lastReviewedAt` is > 30 days old |
+| 3 | X7 | Engine | One forecast path for every horizon | `apps/engine` | 4 | 3 | 3 | **21** | Forecast router: persistence/nowcast 0–1 h, weather model 1–12 h, ensemble day-ahead; pure selection function + golden fixtures |
+| 4 | X8 | Engine | Forecasts are a single number, no uncertainty | `apps/engine`, dashboard | 4 | 3 | 3 | **21** | P10/P50/P90 bands from per-site error history, fixed bands per route until 30 days of history |
+| 5 | X9 | Data | No C&I/utility project model; grid connection cost/time ignored | `schema.prisma`, Battery ROI | 3 | 2 | 3 | **15** | `connectionVoltage`, `connectionDistance`, `overheadOrUnderground`, `environmentalSensitivity`, `estimatedGridCAPEX`, `connectionLeadTime`; feed `connectionCapex` + start delay into ROI |
+| 6 | X11 | Code | Recommendations and the loss card still use the combined loss, not the equipment part | `recommendation.engine.ts`, `LossIntelligenceCard.tsx` | 3 | 2 | 2 | **20** | Switch to `attribution.equipmentCorrectionKwh`; show weather error as forecast quality |
+| 7 | X12 | Data | Battery SoH and cycle count are typed in, not measured; no history | `Battery` | 3 | 2 | 4 | **10** | Ingest BMS/inverter battery telemetry into a time-series table, provenance `bms_telemetry / measured` |
+| 8 | X10 | Engine | No correction model on top of the PVGIS/weather baseline | `apps/engine` | 3 | 2 | 4 | **10** | Train on `equipmentCorrectionKwh` (module temperature, actual power, clear-sky index, clipping, recent error); shadow mode first |
+| 9 | X13 | Security | `dataAccessLevel` stored but no public/restricted passport views | `batteries` | 2 | 2 | 2 | **16** | Field-level views per access level when a share route is added |
+
+**Watch** (no work until something changes; re-check weekly):
+- Final Israeli decision on the urban premium and on low-voltage PV regulation → update the
+  `IL-URBAN-PREMIUM-2026` rule status/parameters in a data migration.
+- Practical rollout of the 161 kV undergrounding policy and its effect on connection lead times → X9.
+- A published standard schema/API for the Battery Passport → map our columns to it (ADR-0009).
+- Validation of physics-informed forecasting on Israeli PV systems → X10.
+
 ## Remediation plan
 
 Small PRs that can run alongside feature work, in this order once #1–#3 merge:

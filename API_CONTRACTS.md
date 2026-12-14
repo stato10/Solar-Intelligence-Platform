@@ -74,6 +74,58 @@ return `404`.
 - `PATCH /api/v1/solar-systems/:id`
 - `lastCleaningDate` is optional: omit it on create when unknown, send `null` on PATCH to clear it. Responses return it as an ISO string or `null`. A date in the future is rejected with 400 (a day counts as the future only once it is later than today in every time zone, i.e. up to UTC+14).
 
+### Batteries **[JWT, ownership-scoped via site]** (ADR-0009)
+- `GET /api/v1/batteries?siteId=&page=&limit=` — the caller's batteries (404 for a site they do not own)
+- `POST /api/v1/batteries` — `siteId`, `nominalCapacityKwh` required; optional Battery Passport fields
+  (`serialNumber`, `chemistry`, `manufacturedAt`, `installedAt`, `usableCapacityKwh`, `nominalVoltageV`,
+  `maxChargeKw`, `maxDischargeKw`, `roundTripEfficiencyPercent`, `stateOfHealthPercent`,
+  `stateOfHealthMeasuredAt`, `cycleCount`, `firmwareVersion`, `carbonFootprintKgCo2ePerKwh`,
+  `recycledContentPercent`, `warrantyYears`, `warrantyThroughputMwh`, `passportUrl` (https only, never
+  fetched by the server), `dataAccessLevel` (`public` | `restricted` | `private`, default `private`))
+  and `provenance`
+- `GET /api/v1/batteries/:id`, `PATCH /api/v1/batteries/:id` (null clears a field), `DELETE /api/v1/batteries/:id`
+
+`provenance` is a map `{ <field>: { source, reliability, observedAt?, note? } }`. Clients may send
+`source` ∈ `user_input | installer_report | manufacturer_spec | battery_passport` and `reliability` ∈
+`verified | reported | estimated`; `inverter_telemetry`, `bms_telemetry`, `engine_estimate`,
+`system_default` and `measured` are server-only. A field set without provenance is recorded as
+`user_input / reported` at the time of the write; clearing a field removes its provenance.
+
+### Battery ROI **[JWT, ownership-scoped via the battery's site, 30/min]** (ADR-0009)
+- `POST /api/v1/batteries/:id/roi` → engine `POST /battery/roi/v1`
+
+Request: `revenueStreams[]` (1–12: `id`, `kind`, `basis` = `energy` (`annualEnergyKwh`, `valuePerKwh`) |
+`power` (`committedPowerKw`, `valuePerKwYear`, `window`) | `fixed` (`annualFixed`),
+`serviceAvailability {expectedPercent, requiredPercent?}`, `regulatoryRuleCode?`), `mutualExclusivity`
+(groups of stream ids), `networkCharges {perKwhCharged, perKwhDischarged, fixedAnnual,
+gridChargingSharePercent, chargingEnergyExempt}`, `upfrontCost?`, `connectionCapex?`, `horizonYears?`,
+`discountRatePercent?`, `annualDegradationPercent?`, `maxCyclesPerYear?`.
+
+The server loads capacity, power, efficiency, SoH, cycle count and warranty throughput from the stored
+battery (defaults are marked `system_default / assumed` in `inputs`), and decides each stream's
+`binding` from its rule (a client-sent `binding` is rejected). `premium` and `feed_in_tariff` streams
+must cite a rule of their own category; market streams may cite only `revenue_stacking` rules,
+`export_avoidance` only `export_limit`, and `self_consumption`/`backup_value` none. A rule binds only
+in the site's country (`Site.countryCode`, reverse-geocoded on the server; unknown → not binding).
+Power streams may give `expectedDispatchHoursPerYear` so their energy counts in the energy check,
+throughput and charges; otherwise they are listed in `energyNotCountedStreamIds`. The response also
+has `asset` (`country`, `assetType`, `pvCapacityKw` = DC sum of active systems). Response: `inputs` (value + provenance per
+battery limit), `rules` (code, status, binding, reason, source), `result` = engine output with
+`streams[]` (per-case inclusion and exclusion reason), `binding` and `scenario` cases, each with a
+`doubleCountingCheck` and `financials` (null when the check fails).
+
+### Regulatory rules **[JWT, read-only reference data]** (ADR-0009)
+- `GET /api/v1/regulatory-rules?jurisdiction=IL&category=&status=&page=&limit=`
+- `GET /api/v1/regulatory-rules/:code`
+
+Each rule has `jurisdiction` (ISO 3166-1, `EU` allowed, optional subdivision), `category`, `status`
+(`draft | consultation | pending_decision | enacted | superseded | withdrawn`), `publishedAt`,
+`effectiveDate`, `expiresAt`, `applicabilityThreshold` (`minCapacityKw`, `maxCapacityKw`,
+`storageKwhAbove`, `minVoltageKv`, `assetTypes`, `segments`), `parameters`, `sourceUrl`,
+`lastReviewedAt`, and computed `inForce` / `inForceReason`. A rule binds a calculation only when it is
+`enacted`, has an `effectiveDate` not in the future, has not expired, and its threshold is known to
+match the asset (`applicability_unknown` never binds). `IL-URBAN-PREMIUM-2026` is `pending_decision`.
+
 ### Marketplace & Leads
 - `POST /api/v1/marketplace/opportunities/derive` — derives marketplace opportunities from a dashboard aggregate (+ optional AI insights)
 - `GET /api/v1/providers` — marketplace provider catalog

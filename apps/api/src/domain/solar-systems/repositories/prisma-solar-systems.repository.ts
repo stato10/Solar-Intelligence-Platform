@@ -75,6 +75,14 @@ export class PrismaSolarSystemsRepository implements SolarSystemsRepository {
     return system ? toSolarSystemEntity(system) : null;
   }
 
+  async sumActiveCapacityKw(siteId: string): Promise<number | null> {
+    const result = await this.prisma.solarSystem.aggregate({
+      where: { siteId, isActive: true },
+      _sum: { systemSizeKw: true }
+    });
+    return result._sum.systemSizeKw;
+  }
+
   async create(payload: CreateSolarSystemDto): Promise<SolarSystemEntity> {
     const { lastCleaningDate, installationDate, ...rest } = payload;
     const system = await this.prisma.solarSystem.create({

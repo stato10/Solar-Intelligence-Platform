@@ -163,6 +163,7 @@ function toSiteEntity(model: {
   latitude: number;
   longitude: number;
   timezone: string;
+  countryCode: string | null;
   createdAt: Date;
 }): SiteEntity {
   return {
@@ -173,6 +174,7 @@ function toSiteEntity(model: {
     latitude: model.latitude,
     longitude: model.longitude,
     timezone: model.timezone,
+    countryCode: model.countryCode,
     createdAt: model.createdAt.toISOString()
   };
 }
