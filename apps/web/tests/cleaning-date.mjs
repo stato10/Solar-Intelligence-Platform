@@ -22,6 +22,8 @@ assert.equal(validateLastCleaningDate('2026-03-01', today), null);
 assert.equal(validateLastCleaningDate(today, today), null, 'today is allowed');
 assert.match(validateLastCleaningDate('2026-12-14', today), /future/);
 assert.match(validateLastCleaningDate('not-a-date', today), /valid date/);
+assert.match(validateLastCleaningDate('3/1/2026', today), /valid date/, 'non-ISO text is rejected, not compared as a string');
+assert.match(validateLastCleaningDate('2026-13-45', today), /valid date/);
 
 assert.deepEqual({...lastCleaningDatePayload('')}, {}, 'unknown date is not sent');
 assert.deepEqual({...lastCleaningDatePayload('2026-03-01')}, {lastCleaningDate: '2026-03-01T00:00:00.000Z'});

@@ -20,7 +20,9 @@ export const noServerDate = (): undefined => undefined;
 export function validateLastCleaningDate(value: string, todayDateValue: string): string | null {
   const trimmed = value.trim();
   if (!trimmed) return null;
-  if (Number.isNaN(new Date(trimmed).getTime())) {
+  // <input type="date"> yields YYYY-MM-DD; a browser that falls back to a
+  // text field may not, and the string comparison below needs that format.
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed) || Number.isNaN(new Date(trimmed).getTime())) {
     return "Last cleaning date must be a valid date.";
   }
   // Both are YYYY-MM-DD from <input type="date">, so string order is date order.
