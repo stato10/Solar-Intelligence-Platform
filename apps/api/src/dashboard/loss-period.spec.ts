@@ -20,18 +20,21 @@ describe("lastCompleteLocalDay", () => {
 
 describe("measuredDayKwh", () => {
   const day = lastCompleteLocalDay(new Date("2026-12-14T08:00:00Z"), "Asia/Jerusalem");
+  const synced = new Date("2026-12-14T07:45:00Z");
 
-  it("sums the day in kWh when the last sync is after the day ended", () => {
-    expect(measuredDayKwh({ day, lastSyncAt: new Date("2026-12-14T07:45:00Z"), readingCount: 96, totalWh: 18_432.4 })).toBe(18.432);
+  it("sums the day in kWh when it is synced and covers the daylight hours", () => {
+    expect(measuredDayKwh({ day, lastSyncAt: synced, totalWh: 18_432.4, coveredMinutes: 600, daylightHours: 10 })).toBe(18.432);
   });
 
-  it("is null when the day may be incomplete or has no readings", () => {
-    expect(measuredDayKwh({ day, lastSyncAt: new Date("2026-12-13T15:00:00Z"), readingCount: 50, totalWh: 9000 })).toBeNull();
-    expect(measuredDayKwh({ day, lastSyncAt: null, readingCount: 50, totalWh: 9000 })).toBeNull();
-    expect(measuredDayKwh({ day, lastSyncAt: new Date("2026-12-14T07:45:00Z"), readingCount: 0, totalWh: null })).toBeNull();
+  it("is null when the day may be incomplete", () => {
+    expect(measuredDayKwh({ day, lastSyncAt: new Date("2026-12-13T15:00:00Z"), totalWh: 9000, coveredMinutes: 600, daylightHours: 10 })).toBeNull();
+    expect(measuredDayKwh({ day, lastSyncAt: null, totalWh: 9000, coveredMinutes: 600, daylightHours: 10 })).toBeNull();
+    expect(measuredDayKwh({ day, lastSyncAt: synced, totalWh: null, coveredMinutes: null, daylightHours: 10 })).toBeNull();
+    // A logger that uploaded only the morning: 4 of 10 daylight hours.
+    expect(measuredDayKwh({ day, lastSyncAt: synced, totalWh: 6000, coveredMinutes: 240, daylightHours: 10 })).toBeNull();
   });
 
-  it("keeps a measured zero day", () => {
-    expect(measuredDayKwh({ day, lastSyncAt: new Date("2026-12-14T07:45:00Z"), readingCount: 96, totalWh: 0 })).toBe(0);
+  it("keeps a covered zero day", () => {
+    expect(measuredDayKwh({ day, lastSyncAt: synced, totalWh: 0, coveredMinutes: 1440, daylightHours: 10 })).toBe(0);
   });
 });

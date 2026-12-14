@@ -64,12 +64,22 @@ describe("IntelligenceEvaluatorService with a measured day (ADR-0011)", () => {
     expect(result.attribution.weatherErrorKwh + result.attribution.equipmentCorrectionKwh).toBeCloseTo(result.attribution.gapKwh, 9);
   });
 
-  it("a measured day without observed weather is real mode but reports weather_defaulted", () => {
+  it("blames yesterday's weather, not today's, for yesterday's gap", () => {
+    const expected = base.benchmark.expectedProductionKwh;
     const result = loss({
       ...base,
-      engineContext: { lossPeriod: { date: "2026-12-13", actualKwh: 1, weather: null } }
+      // Today is overcast; yesterday was clear.
+      engineContext: {
+        cloudCover: 90,
+        temperature: 25,
+        lossPeriod: {
+          date: "2026-12-13",
+          actualKwh: expected * 0.8,
+          weather: { cloudCoverPercent: 0, maxTemperatureC: 20, daylightHours: 10 }
+        }
+      }
     });
-    expect(result.mode).toBe("real");
-    expect(result.attribution).toEqual({ available: false, reason: "weather_defaulted" });
+    expect(result.causes.clouds).toBe(0);
+    expect(result.attribution).toMatchObject({ available: true, weatherErrorKwh: 0 });
   });
 });
