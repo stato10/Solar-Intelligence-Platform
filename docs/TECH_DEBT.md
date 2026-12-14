@@ -60,6 +60,7 @@ don't fix it), Effort 1–5 (5 = hardest). **Priority = (Impact + Risk) × (6 �
 | 28 | L2 | Infra | Redis configured but unused | `docker-compose.yml` | 1 | 1 | 1 | **10** | Use it (rate limit store, queue, cache) or remove it |
 | 29 | L6 | Deps | `jsonwebtoken` in the root `package.json` | `package.json` | 1 | 1 | 1 | **10** | Remove from root |
 | 30 | D8 | Data | `RecommendationLink` has no timestamps; no audit log for sensitive changes | `schema.prisma` | 1 | 2 | 3 | **9** | Uniform timestamps; audit for User and InverterConnection |
+| 31 | X2 | Deps/Sec | `npm audit --omit=dev` reports 3 high in the root lockfile: `effect` ≤3.22.0 ReDoS ([GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw)) via `prisma` → `@prisma/config`; dev-only moderates in `glob`/`minimatch` via jest and `@nestjs/cli` | `package-lock.json` | 1 | 2 | 2 | **12** | Upgrade `prisma` when a release pulls a fixed `effect`, or add a root `overrides`; bump jest/`@nestjs/cli`. Gate with X1 |
 
 ## Remediation plan
 
@@ -80,4 +81,4 @@ Small PRs that can run alongside feature work, in this order once #1–#3 merge:
 
 | ID | Item | PR |
 | --- | --- | --- |
-| — | — | — |
+| — | Stale `apps/api` and `apps/web` lockfiles (cross-spawn 7.0.6, CVE-2026-137197/-137198/-137199, plus ~80 other Dependabot alerts) removed; root lockfile already on cross-spawn 7.1.2 | (this PR) |
