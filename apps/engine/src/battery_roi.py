@@ -25,7 +25,7 @@ router = APIRouter()
 
 StreamKind = Literal[
     "self_consumption", "energy_arbitrage", "export_avoidance", "ancillary_service",
-    "capacity_payment", "utility_contract", "backup_value", "premium",
+    "capacity_payment", "utility_contract", "backup_value", "premium", "feed_in_tariff",
 ]
 Basis = Literal["energy", "power", "fixed"]
 Window = Literal["all_day", "morning_peak", "midday", "evening_peak", "night"]
@@ -59,6 +59,9 @@ class RevenueStream(_Strict):
     valuePerKwYear: float | None = Field(default=None, ge=0, le=1_000_000)
     annualFixed: float | None = Field(default=None, ge=0, le=1_000_000_000)
     window: Window = "all_day"
+    # Power streams: expected hours of full-power dispatch per year. When set,
+    # that energy counts toward the energy check, throughput and charges.
+    expectedDispatchHoursPerYear: float | None = Field(default=None, ge=0, le=8760)
     serviceAvailability: ServiceAvailability | None = None
     # Decided by the caller from the stream's regulatory rule; True when none.
     binding: bool = True
@@ -76,6 +79,8 @@ class RevenueStream(_Strict):
                     raise ValueError(f"Stream {self.id}: {name} does not apply to basis {self.basis}")
         if self.basis != "power" and self.window != "all_day":
             raise ValueError(f"Stream {self.id}: window only applies to power streams")
+        if self.basis != "power" and self.expectedDispatchHoursPerYear is not None:
+            raise ValueError(f"Stream {self.id}: expectedDispatchHoursPerYear only applies to power streams")
         return self
 
 
@@ -147,6 +152,9 @@ class DoubleCountingCheck(BaseModel):
     committedPowerKwByWindow: dict[str, float]
     maxPowerKw: float
     issues: list[str]
+    # Power streams with no expected dispatch: their energy is not in the
+    # energy check, throughput or network charges (an underestimate).
+    energyNotCountedStreamIds: list[str]
 
 
 class YearResult(BaseModel):
@@ -227,9 +235,20 @@ def _resolve(streams: list[RevenueStream], groups: list[list[str]], values: dict
     return reasons
 
 
+def _dispatch_kwh(stream: RevenueStream) -> float:
+    """Estimated energy a power stream discharges per year."""
+    if stream.basis != "power" or stream.expectedDispatchHoursPerYear is None:
+        return 0.0
+    return stream.committedPowerKw * stream.expectedDispatchHoursPerYear * _availability_factor(stream)
+
+
+def _committed_energy(included: list[RevenueStream]) -> float:
+    return sum(s.annualEnergyKwh for s in included if s.basis == "energy") + sum(_dispatch_kwh(s) for s in included)
+
+
 def _check(p: BatteryRoiInput, included: list[RevenueStream]) -> DoubleCountingCheck:
     battery = p.battery
-    committed = sum(s.annualEnergyKwh for s in included if s.basis == "energy")
+    committed = _committed_energy(included)
     deliverable = battery.usableCapacityKwh * battery.stateOfHealthPercent / 100 * battery.maxCyclesPerYear
     issues = []
     if committed > deliverable + EPSILON:
@@ -248,13 +267,14 @@ def _check(p: BatteryRoiInput, included: list[RevenueStream]) -> DoubleCountingC
         passed=not issues, committedEnergyKwh=round(committed, 3),
         deliverableEnergyKwh=round(deliverable, 3), committedPowerKwByWindow=by_window,
         maxPowerKw=battery.maxPowerKw, issues=issues,
+        energyNotCountedStreamIds=[s.id for s in included if s.basis == "power" and s.expectedDispatchHoursPerYear is None],
     )
 
 
 def _financials(p: BatteryRoiInput, included: list[RevenueStream], values: dict[str, float]) -> Financials:
     battery, charges = p.battery, p.networkCharges
     efficiency = battery.roundTripEfficiencyPercent / 100
-    committed = sum(s.annualEnergyKwh for s in included if s.basis == "energy")
+    committed = _committed_energy(included)
     energy_value = sum(values[s.id] for s in included if s.basis == "energy")
     other_value = sum(values[s.id] for s in included if s.basis != "energy")
     grid_share = 0.0 if charges.chargingEnergyExempt else charges.gridChargingSharePercent / 100

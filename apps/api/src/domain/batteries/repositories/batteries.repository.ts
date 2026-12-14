@@ -22,6 +22,8 @@ export interface BatteriesRepository {
   findPage(filter: BatteriesListFilter, window: PageWindow): Promise<PageOf<BatteryEntity>>;
   findById(id: string): Promise<BatteryEntity | null>;
   create(siteId: string, values: BatteryWrite): Promise<BatteryEntity>;
-  update(id: string, values: BatteryWrite): Promise<BatteryEntity>;
-  delete(id: string): Promise<void>;
+  /** Null when the row no longer exists. */
+  update(id: string, values: BatteryWrite): Promise<BatteryEntity | null>;
+  /** False when the row no longer exists. */
+  delete(id: string): Promise<boolean>;
 }

@@ -23,6 +23,8 @@ export interface ApplicabilityThreshold {
 
 /** What we know about the asset a rule is checked against. Missing = unknown. */
 export interface AssetProfile {
+  /** ISO 3166-1 alpha-2 of the site. Missing = unknown, which never binds. */
+  country?: string;
   assetType: AssetType;
   segment?: Segment;
   capacityKw?: number;
@@ -31,6 +33,7 @@ export interface AssetProfile {
 }
 
 export interface RuleForBinding {
+  jurisdiction: string;
   status: RuleStatus;
   effectiveDate: Date | null;
   expiresAt: Date | null;
@@ -46,7 +49,9 @@ export type BindingReason =
   | "not_yet_effective"
   | "expired"
   | "not_applicable"
-  | "applicability_unknown";
+  | "applicability_unknown"
+  | "other_jurisdiction"
+  | "jurisdiction_unknown";
 
 export interface BindingResult {
   binding: boolean;
@@ -105,8 +110,28 @@ export function checkApplicability(threshold: ApplicabilityThreshold | null, ass
   return unknown ? "unknown" : "applies";
 }
 
+/** EU member states (ISO 3166-1 alpha-2), for rules with jurisdiction "EU". */
+export const EU_MEMBER_STATES: readonly string[] = [
+  "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE",
+  "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE"
+];
+
+/**
+ * Whether a rule's jurisdiction covers the asset's country. A subdivision
+ * rule (e.g. US-CA) is "unknown" for a matching country, because we do not
+ * store subdivisions yet.
+ */
+export function checkJurisdiction(jurisdiction: string, country: string | undefined): Applicability {
+  if (country === undefined) return "unknown";
+  const [ruleCountry, subdivision] = jurisdiction.toUpperCase().split("-");
+  const upper = country.toUpperCase();
+  const matches = ruleCountry === "EU" ? EU_MEMBER_STATES.includes(upper) : ruleCountry === upper;
+  if (!matches) return "not_applicable";
+  return subdivision ? "unknown" : "applies";
+}
+
 /** Whether the rule is in force at `asOf`, ignoring the asset. */
-export function inForce(rule: Omit<RuleForBinding, "applicabilityThreshold">, asOf: Date): BindingResult {
+export function inForce(rule: Omit<RuleForBinding, "applicabilityThreshold" | "jurisdiction">, asOf: Date): BindingResult {
   if (rule.status !== "enacted") return { binding: false, reason: "not_enacted" };
   if (!rule.effectiveDate) return { binding: false, reason: "no_effective_date" };
   if (rule.effectiveDate.getTime() > asOf.getTime()) return { binding: false, reason: "not_yet_effective" };
@@ -114,10 +139,13 @@ export function inForce(rule: Omit<RuleForBinding, "applicabilityThreshold">, as
   return { binding: true, reason: "in_force" };
 }
 
-/** Binding = in force at `asOf` and known to apply to the asset. */
+/** Binding = in force at `asOf`, in the asset's jurisdiction, and known to apply to the asset. */
 export function bindingFor(rule: RuleForBinding, asset: AssetProfile, asOf: Date): BindingResult {
   const force = inForce(rule, asOf);
   if (!force.binding) return force;
+  const jurisdiction = checkJurisdiction(rule.jurisdiction, asset.country);
+  if (jurisdiction === "not_applicable") return { binding: false, reason: "other_jurisdiction" };
+  if (jurisdiction === "unknown") return { binding: false, reason: "jurisdiction_unknown" };
   const applicability = checkApplicability(rule.applicabilityThreshold, asset);
   if (applicability === "not_applicable") return { binding: false, reason: "not_applicable" };
   if (applicability === "unknown") return { binding: false, reason: "applicability_unknown" };

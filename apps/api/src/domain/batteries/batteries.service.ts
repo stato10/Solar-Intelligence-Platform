@@ -47,12 +47,15 @@ export class BatteriesService {
 
   async update(id: string, payload: UpdateBatteryDto, requesterId: string, now = new Date()) {
     const existing = await this.findOne(id, requesterId);
-    return this.repository.update(id, this.apply(existing, payload, now));
+    const updated = await this.repository.update(id, this.apply(existing, payload, now));
+    // Deleted by a concurrent request between the read and the write.
+    if (!updated) throw new NotFoundException(`Battery ${id} not found`);
+    return updated;
   }
 
   async remove(id: string, requesterId: string) {
     await this.findOne(id, requesterId);
-    await this.repository.delete(id);
+    if (!(await this.repository.delete(id))) throw new NotFoundException(`Battery ${id} not found`);
   }
 
   private apply(existing: BatteryEntity | null, patch: BatteryPatch, now: Date) {

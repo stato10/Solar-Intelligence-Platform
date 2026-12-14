@@ -7,6 +7,11 @@ import type { BatteriesListFilter, BatteriesRepository, BatteryWrite } from "./b
 
 type BatteryRow = Prisma.BatteryGetPayload<object>;
 
+/** Prisma "record to update/delete not found" (e.g. deleted by a concurrent request). */
+function isNotFound(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === "P2025";
+}
+
 const iso = (value: Date | null) => value?.toISOString() ?? null;
 
 export function toBatteryEntity(row: BatteryRow): BatteryEntity {
@@ -81,12 +86,23 @@ export class PrismaBatteriesRepository implements BatteriesRepository {
     return toBatteryEntity(row);
   }
 
-  async update(id: string, values: BatteryWrite): Promise<BatteryEntity> {
-    const row = await this.prisma.battery.update({ where: { id }, data: toData(values) });
-    return toBatteryEntity(row);
+  async update(id: string, values: BatteryWrite): Promise<BatteryEntity | null> {
+    try {
+      const row = await this.prisma.battery.update({ where: { id }, data: toData(values) });
+      return toBatteryEntity(row);
+    } catch (error) {
+      if (isNotFound(error)) return null;
+      throw error;
+    }
   }
 
-  async delete(id: string): Promise<void> {
-    await this.prisma.battery.delete({ where: { id } });
+  async delete(id: string): Promise<boolean> {
+    try {
+      await this.prisma.battery.delete({ where: { id } });
+      return true;
+    } catch (error) {
+      if (isNotFound(error)) return false;
+      throw error;
+    }
   }
 }

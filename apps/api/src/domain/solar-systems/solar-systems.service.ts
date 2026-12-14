@@ -30,6 +30,12 @@ export class SolarSystemsService {
     return toPaginatedResult(page, window);
   }
 
+  /** Installed DC capacity of the site's active systems (kW), or null if none. */
+  async totalActiveCapacityKw(siteId: string, requesterId: string): Promise<number | null> {
+    await this.sitesService.findOne(siteId, requesterId);
+    return this.systemsRepository.sumActiveCapacityKw(siteId);
+  }
+
   async create(payload: CreateSolarSystemDto, requesterId?: string) {
     await this.sitesService.findOne(payload.siteId, requesterId);
     const existing = await this.systemsRepository.findBySiteId(payload.siteId);

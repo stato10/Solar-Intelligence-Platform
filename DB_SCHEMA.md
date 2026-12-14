@@ -33,7 +33,7 @@ canonical definitions live in `apps/api/prisma/schema.prisma`.
 - `id`, `email` (unique), `passwordHash` (bcrypt), `fullName`, `role` (`owner` | `admin`), `createdAt`, `updatedAt`
 
 ### `Site`
-- `id`, `userId` (FK → User, cascade), `siteName`, `address`, `latitude`, `longitude`, `timezone`, `createdAt`, `updatedAt`
+- `id`, `userId` (FK → User, cascade), `siteName`, `address`, `latitude`, `longitude`, `timezone`, `countryCode?` (ISO alpha-2, CHECK `^[A-Z]{2}$`; reverse-geocoded on the server, cleared when coordinates change), `createdAt`, `updatedAt`
 
 ### `SolarSystem`
 - `id`, `siteId` (FK → Site, cascade), `systemSizeKw`, `tilt`, `azimuth`, `panelWattage`, `panelEfficiency` (percent 0–100), `panelCount?`, `panelType?`, `inverterType?`, `installationDate?`, `lastCleaningDate`, `isActive`, `createdAt`, `updatedAt`

@@ -82,6 +82,23 @@ class BatteryRoiTests(unittest.TestCase):
         bad = run([power("a", 3, 10, "all_day"), power("b", 2.5, 10, "evening_peak")])
         self.assertEqual(bad.binding.doubleCountingCheck.issues, ["power_overcommitted:evening_peak"])
 
+    def test_power_dispatch_energy_counts_toward_checks_and_charges(self):
+        # 2 kW x 500 h x 90% availability = 900 kWh discharged for the reserve.
+        stream = power("ffr", 2, 100, expectedDispatchHoursPerYear=500, serviceAvailability=dict(expectedPercent=90))
+        r = run([stream], networkCharges=dict(perKwhDischarged=0.1))
+        self.assertEqual(r.binding.doubleCountingCheck.committedEnergyKwh, 900)
+        self.assertEqual(r.binding.doubleCountingCheck.energyNotCountedStreamIds, [])
+        self.assertEqual(r.binding.financials.annualNetworkChargesYear1, 90)
+        self.assertEqual(r.binding.financials.yearly[0].dischargedKwh, 900)
+        # Together with a self-use stream it can now overcommit the battery's energy.
+        bad = run([stream, energy("self", 3000, 0.5)])
+        self.assertEqual(bad.binding.doubleCountingCheck.issues, ["energy_overcommitted"])
+
+    def test_power_streams_without_dispatch_are_flagged(self):
+        r = run([power("ffr", 2, 100)])
+        self.assertEqual(r.binding.doubleCountingCheck.energyNotCountedStreamIds, ["ffr"])
+        self.assertEqual(r.binding.doubleCountingCheck.committedEnergyKwh, 0)
+
     def test_availability_scales_and_gates_revenue(self):
         r = run([power("ffr", 2, 100, serviceAvailability=dict(expectedPercent=90)),
                  power("strict", 1, 100, serviceAvailability=dict(expectedPercent=80, requiredPercent=95))])
@@ -125,6 +142,7 @@ class BatteryRoiTests(unittest.TestCase):
             ([dict(energy("a", 1, 1), committedPowerKw=1)], {}),
             ([dict(id="a", kind="premium", basis="energy", annualEnergyKwh=1)], {}),
             ([dict(energy("a", 1, 1), window="midday")], {}),
+            ([dict(energy("a", 1, 1), expectedDispatchHoursPerYear=10)], {}),
             ([energy("a", 1, 1)], dict(mutualExclusivity=[["a", "ghost"]])),
             ([energy("A b", 1, 1)], {}),
             ([dict(energy("a", 1, 1), surprise=1)], {}),

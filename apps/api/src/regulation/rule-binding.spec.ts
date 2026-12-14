@@ -1,13 +1,14 @@
-import { bindingFor, checkApplicability, inForce, readThreshold, type RuleForBinding } from "./rule-binding";
+import { bindingFor, checkApplicability, checkJurisdiction, inForce, readThreshold, type RuleForBinding } from "./rule-binding";
 
 const asOf = new Date("2026-12-13T00:00:00Z");
 const enacted: RuleForBinding = {
+  jurisdiction: "IL",
   status: "enacted",
   effectiveDate: new Date("2026-12-01T00:00:00Z"),
   expiresAt: null,
   applicabilityThreshold: null
 };
-const home = { assetType: "pv_plus_storage" as const, segment: "residential" as const, capacityKw: 10, storageKwh: 10 };
+const home = { country: "IL", assetType: "pv_plus_storage" as const, segment: "residential" as const, capacityKw: 10, storageKwh: 10 };
 
 describe("inForce", () => {
   it.each([
@@ -63,6 +64,29 @@ describe("bindingFor", () => {
   it("does not bind when applicability is unknown or negative", () => {
     expect(bindingFor({ ...enacted, applicabilityThreshold: { minVoltageKv: 161 } }, home, asOf).reason).toBe("applicability_unknown");
     expect(bindingFor({ ...enacted, applicabilityThreshold: { minCapacityKw: 10000 } }, home, asOf).reason).toBe("not_applicable");
+  });
+});
+
+describe("checkJurisdiction", () => {
+  it.each([
+    ["IL", "IL", "applies"],
+    ["IL", "il", "applies"],
+    ["PH", "IL", "not_applicable"],
+    ["EU", "DE", "applies"],
+    ["EU", "IL", "not_applicable"],
+    ["US-CA", "US", "unknown"],
+    ["US-CA", "IL", "not_applicable"],
+    ["IL", undefined, "unknown"]
+  ] as const)("%s for %s -> %s", (jurisdiction, country, expected) => {
+    expect(checkJurisdiction(jurisdiction, country)).toBe(expected);
+  });
+});
+
+describe("bindingFor jurisdiction", () => {
+  it("does not bind a rule of another country or an unknown country", () => {
+    expect(bindingFor({ ...enacted, jurisdiction: "PH" }, home, asOf).reason).toBe("other_jurisdiction");
+    expect(bindingFor(enacted, { ...home, country: undefined }, asOf).reason).toBe("jurisdiction_unknown");
+    expect(bindingFor({ ...enacted, jurisdiction: "EU" }, { ...home, country: "FR" }, asOf).binding).toBe(true);
   });
 });
 

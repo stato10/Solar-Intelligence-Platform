@@ -23,6 +23,8 @@ describe("Battery ROI (e2e)", () => {
   let owner: string;
   let other: string;
   let batteryId: string;
+  let siteId: string;
+  const ruleCodes = [`E2E-IL-STACK-${run}`.toUpperCase(), `E2E-PH-STACK-${run}`.toUpperCase()];
 
   async function register(name: string): Promise<string> {
     const res = await http
@@ -66,10 +68,22 @@ describe("Battery ROI (e2e)", () => {
       })
       .expect(201);
     batteryId = battery.body.data.id;
+    siteId = site.body.data.id;
+    const prisma = app.get(PrismaService);
+    // Two in-force revenue-stacking rules, one per country, to test jurisdiction.
+    for (const [code, jurisdiction] of [[ruleCodes[0], "IL"], [ruleCodes[1], "PH"]]) {
+      await prisma.regulatoryRule.create({
+        data: {
+          code, jurisdiction, category: "revenue_stacking", title: "e2e", status: "enacted",
+          effectiveDate: new Date("2026-01-01"), sourceUrl: "https://example.com", lastReviewedAt: new Date()
+        }
+      });
+    }
   });
 
   afterAll(async () => {
     if (app) {
+      await app.get(PrismaService).regulatoryRule.deleteMany({ where: { code: { in: ruleCodes } } });
       await app.get(PrismaService).user.deleteMany({ where: { email: { endsWith: `.${run}@e2e.test` } } });
       await app.close();
     }
@@ -114,6 +128,44 @@ describe("Battery ROI (e2e)", () => {
     await roi().send({ revenueStreams: [streams[0], streams[0]] }).expect(400);
     await roi().send({ revenueStreams: streams, battery: { usableCapacityKwh: 1000 } }).expect(400);
     expect(sent).toHaveLength(0);
+  });
+
+  it("requires premiums to cite a premium rule, so a pending premium cannot be made binding", async () => {
+    const roi = () => http.post(`/api/v1/batteries/${batteryId}/roi`).set("authorization", `Bearer ${owner}`);
+    const premium = { id: "premium", kind: "premium", basis: "fixed", annualFixed: 150 };
+    const noCode = await roi().send({ revenueStreams: [premium] }).expect(400);
+    expect(noCode.body.message).toMatch(/must cite its regulatoryRuleCode/);
+    await roi().send({ revenueStreams: [{ ...premium, regulatoryRuleCode: "IL-161KV-UNDERGROUNDING-2026" }] }).expect(400);
+    expect(sent).toHaveLength(0);
+  });
+
+  it("binds only the rule of the site's country (resolved on the server)", async () => {
+    const stream = (id: string, code: string) => ({
+      id, kind: "ancillary_service", basis: "power", committedPowerKw: 1, valuePerKwYear: 50, regulatoryRuleCode: code
+    });
+    const res = await http
+      .post(`/api/v1/batteries/${batteryId}/roi`)
+      .set("authorization", `Bearer ${owner}`)
+      .send({ revenueStreams: [stream("il", ruleCodes[0]), stream("ph", ruleCodes[1])] })
+      .expect(200);
+    expect(res.body.data.asset.country).toBe("IL");
+    const flags = (sent[0].revenueStreams as { id: string; binding: boolean }[]).map((s) => [s.id, s.binding]);
+    expect(flags).toEqual([["il", true], ["ph", false]]);
+    expect(res.body.data.rules.find((r: { code: string }) => r.code === ruleCodes[1]).reason).toBe("other_jurisdiction");
+  });
+
+  it("sums the site's active PV systems for the asset profile", async () => {
+    const prisma = app.get(PrismaService);
+    const base = { siteId, tilt: 25, azimuth: 180, panelWattage: 400, panelEfficiency: 21, lastCleaningDate: new Date() };
+    await prisma.solarSystem.createMany({
+      data: [{ ...base, systemSizeKw: 6 }, { ...base, systemSizeKw: 4 }, { ...base, systemSizeKw: 50, isActive: false }]
+    });
+    const res = await http
+      .post(`/api/v1/batteries/${batteryId}/roi`)
+      .set("authorization", `Bearer ${owner}`)
+      .send({ revenueStreams: [streams[0]] })
+      .expect(200);
+    expect(res.body.data.asset).toEqual({ country: "IL", assetType: "pv_plus_storage", pvCapacityKw: 10 });
   });
 
   it("maps engine validation errors to 400 and engine failures to 503", async () => {

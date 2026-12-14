@@ -102,7 +102,13 @@ gridChargingSharePercent, chargingEnergyExempt}`, `upfrontCost?`, `connectionCap
 
 The server loads capacity, power, efficiency, SoH, cycle count and warranty throughput from the stored
 battery (defaults are marked `system_default / assumed` in `inputs`), and decides each stream's
-`binding` from its rule (a client-sent `binding` is rejected). Response: `inputs` (value + provenance per
+`binding` from its rule (a client-sent `binding` is rejected). `premium` and `feed_in_tariff` streams
+must cite a rule of their own category; market streams may cite only `revenue_stacking` rules,
+`export_avoidance` only `export_limit`, and `self_consumption`/`backup_value` none. A rule binds only
+in the site's country (`Site.countryCode`, reverse-geocoded on the server; unknown → not binding).
+Power streams may give `expectedDispatchHoursPerYear` so their energy counts in the energy check,
+throughput and charges; otherwise they are listed in `energyNotCountedStreamIds`. The response also
+has `asset` (`country`, `assetType`, `pvCapacityKw` = DC sum of active systems). Response: `inputs` (value + provenance per
 battery limit), `rules` (code, status, binding, reason, source), `result` = engine output with
 `streams[]` (per-case inclusion and exclusion reason), `binding` and `scenario` cases, each with a
 `doubleCountingCheck` and `financials` (null when the check fails).

@@ -1,6 +1,7 @@
 import { ASSUMED_DEFAULT, provenanceOf, type FieldProvenance } from "../common/provenance";
 import type { BatteryEntity } from "../domain/batteries/entities/battery.entity";
-import type { BatteryRoiRequestDto } from "./battery-roi.dto";
+import type { RuleCategory } from "../regulation/dto/regulatory-rules-query.dto";
+import type { BatteryRoiRequestDto, StreamKind } from "./battery-roi.dto";
 
 export const DEFAULT_EFFICIENCY_PERCENT = 90;
 export const DEFAULT_C_RATE = 0.5;
@@ -108,4 +109,42 @@ export function readExclusivityGroups(raw: unknown[] | undefined, streamIds: rea
     groups.push(ids);
   }
   return groups;
+}
+
+/**
+ * Which rule categories a stream of each kind may cite. Premiums and feed-in
+ * tariffs exist only by regulation, so they must cite a rule of their own
+ * category: otherwise a pending premium could be made binding by leaving the
+ * code out or citing an unrelated enacted rule.
+ */
+export const RULE_REQUIRED_KINDS: readonly StreamKind[] = ["premium", "feed_in_tariff"];
+export const ALLOWED_RULE_CATEGORIES: Record<StreamKind, readonly RuleCategory[]> = {
+  premium: ["premium"],
+  feed_in_tariff: ["feed_in_tariff"],
+  export_avoidance: ["export_limit"],
+  energy_arbitrage: ["revenue_stacking"],
+  ancillary_service: ["revenue_stacking"],
+  capacity_payment: ["revenue_stacking"],
+  utility_contract: ["revenue_stacking"],
+  self_consumption: [],
+  backup_value: []
+};
+
+/** Error message for a stream whose rule citation does not fit its kind, or null. */
+export function streamRuleError(
+  stream: { id: string; kind: StreamKind; regulatoryRuleCode?: string },
+  ruleCategory: RuleCategory | undefined
+): string | null {
+  if (!stream.regulatoryRuleCode) {
+    return RULE_REQUIRED_KINDS.includes(stream.kind)
+      ? `Stream ${stream.id}: a ${stream.kind} stream must cite its regulatoryRuleCode`
+      : null;
+  }
+  const allowed = ALLOWED_RULE_CATEGORIES[stream.kind];
+  if (ruleCategory === undefined || !allowed.includes(ruleCategory)) {
+    return allowed.length === 0
+      ? `Stream ${stream.id}: a ${stream.kind} stream cannot cite a regulatory rule`
+      : `Stream ${stream.id}: a ${stream.kind} stream must cite a rule of category ${allowed.join(" or ")}`;
+  }
+  return null;
 }

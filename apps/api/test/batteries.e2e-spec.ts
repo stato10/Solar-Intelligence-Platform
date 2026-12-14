@@ -119,6 +119,15 @@ describe("Batteries (e2e)", () => {
     await http.get(`/api/v1/batteries/${id}`).set("authorization", `Bearer ${owner}`).expect(404);
   });
 
+  it("clears the stored country when the site moves", async () => {
+    const prisma = app.get(PrismaService);
+    await prisma.site.update({ where: { id: siteId }, data: { countryCode: "IL" } });
+    await http.patch(`/api/v1/sites/${siteId}`).set("authorization", `Bearer ${owner}`).send({ siteName: "Renamed" }).expect(200);
+    expect((await prisma.site.findUnique({ where: { id: siteId } }))?.countryCode).toBe("IL");
+    await http.patch(`/api/v1/sites/${siteId}`).set("authorization", `Bearer ${owner}`).send({ latitude: 14.6, longitude: 121 }).expect(200);
+    expect((await prisma.site.findUnique({ where: { id: siteId } }))?.countryCode).toBeNull();
+  });
+
   it("requires a token", async () => {
     await http.get("/api/v1/batteries").expect(401);
   });

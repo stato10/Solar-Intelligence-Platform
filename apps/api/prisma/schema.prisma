@@ -43,16 +43,20 @@ model User {
 // 2. Core Domain: Sites & Topologies
 // -------------------------------------------------------------
 model Site {
-  id        String   @id @default(uuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  siteName  String
-  address   String
-  latitude  Float
-  longitude Float
-  timezone  String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  siteName    String
+  address     String
+  latitude    Float
+  longitude   Float
+  timezone    String
+  // ISO 3166-1 alpha-2, resolved on the server by reverse geocoding the
+  // coordinates (never taken from the client). Null = not resolved yet;
+  // cleared when the coordinates change. Used to match regulatory rules.
+  countryCode String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   solarSystems       SolarSystem[]
   deviceProfile      SiteDeviceProfile?

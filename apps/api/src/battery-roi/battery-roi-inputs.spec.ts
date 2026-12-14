@@ -1,5 +1,5 @@
 import type { BatteryEntity } from "../domain/batteries/entities/battery.entity";
-import { buildBatteryLimits, readExclusivityGroups } from "./battery-roi-inputs";
+import { buildBatteryLimits, readExclusivityGroups, streamRuleError } from "./battery-roi-inputs";
 import { engineValidationMessage } from "./battery-roi.service";
 
 function battery(overrides: Partial<BatteryEntity> = {}): BatteryEntity {
@@ -64,5 +64,22 @@ describe("readExclusivityGroups", () => {
   });
   it.each([[["a"]], [["a", 1]], ["ab"], [["a", "z"]], [["a", "a"]]])("rejects %j", (group) => {
     expect(typeof readExclusivityGroups([group], ids)).toBe("string");
+  });
+});
+
+describe("streamRuleError", () => {
+  it("requires premiums and feed-in tariffs to cite a rule of their own category", () => {
+    expect(streamRuleError({ id: "p", kind: "premium" }, undefined)).toMatch(/must cite its regulatoryRuleCode/);
+    expect(streamRuleError({ id: "f", kind: "feed_in_tariff" }, undefined)).toMatch(/must cite/);
+    // Citing an unrelated enacted rule must not make a premium binding.
+    expect(streamRuleError({ id: "p", kind: "premium", regulatoryRuleCode: "IL-161KV" }, "grid_connection")).toMatch(/category premium/);
+    expect(streamRuleError({ id: "p", kind: "premium", regulatoryRuleCode: "IL-URBAN" }, "premium")).toBeNull();
+  });
+
+  it("limits what market streams may cite and lets them omit a rule", () => {
+    expect(streamRuleError({ id: "a", kind: "ancillary_service" }, undefined)).toBeNull();
+    expect(streamRuleError({ id: "a", kind: "ancillary_service", regulatoryRuleCode: "PH" }, "revenue_stacking")).toBeNull();
+    expect(streamRuleError({ id: "a", kind: "ancillary_service", regulatoryRuleCode: "X" }, "premium")).toMatch(/revenue_stacking/);
+    expect(streamRuleError({ id: "s", kind: "self_consumption", regulatoryRuleCode: "X" }, "premium")).toMatch(/cannot cite/);
   });
 });

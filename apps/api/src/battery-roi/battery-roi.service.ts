@@ -3,8 +3,9 @@ import { ConfigService } from "@nestjs/config";
 import { BatteriesService } from "../domain/batteries/batteries.service";
 import { SolarSystemsService } from "../domain/solar-systems/solar-systems.service";
 import { RegulatoryRulesService } from "../regulation/regulatory-rules.service";
+import { SiteCountryService } from "../regulation/site-country.service";
 import type { AssetProfile } from "../regulation/rule-binding";
-import { buildBatteryLimits, readExclusivityGroups } from "./battery-roi-inputs";
+import { buildBatteryLimits, readExclusivityGroups, streamRuleError } from "./battery-roi-inputs";
 import type { BatteryRoiRequestDto } from "./battery-roi.dto";
 
 const ENGINE_TIMEOUT_MS = 8000;
@@ -37,6 +38,7 @@ export class BatteryRoiService {
     private readonly batteries: BatteriesService,
     private readonly solarSystems: SolarSystemsService,
     private readonly rules: RegulatoryRulesService,
+    private readonly siteCountry: SiteCountryService,
     private readonly config: ConfigService
   ) {}
 
@@ -50,17 +52,23 @@ export class BatteryRoiService {
     const groups = readExclusivityGroups(request.mutualExclusivity, streamIds);
     if (typeof groups === "string") throw new BadRequestException(groups);
 
-    const solar = await this.solarSystems.findAll({ siteId: battery.siteId, limit: 1 }, requesterId);
-    const pv = solar.items[0];
-    // Segment and connection voltage are unknown for now, so rules that depend
-    // on them resolve to "applicability_unknown" and never bind.
+    const pvKw = await this.solarSystems.totalActiveCapacityKw(battery.siteId, requesterId);
+    // Segment and connection voltage are not stored yet, so rules that depend
+    // on them resolve to "applicability_unknown" and never bind. Capacity is
+    // the DC sum of active systems; AC connection capacity is not stored (X9).
     const asset: AssetProfile = {
-      assetType: pv ? "pv_plus_storage" : "storage",
-      capacityKw: pv?.systemSizeKw,
+      country: await this.siteCountry.resolve(battery.siteId),
+      assetType: pvKw ? "pv_plus_storage" : "storage",
+      capacityKw: pvKw ?? undefined,
       storageKwh: battery.nominalCapacityKwh
     };
     const codes = request.revenueStreams.flatMap((s) => (s.regulatoryRuleCode ? [s.regulatoryRuleCode.toUpperCase()] : []));
     const resolved = await this.rules.resolveForAsset(codes, asset, asOf);
+    for (const stream of request.revenueStreams) {
+      const code = stream.regulatoryRuleCode?.toUpperCase();
+      const error = streamRuleError(stream, code ? resolved.get(code)?.rule.category : undefined);
+      if (error) throw new BadRequestException(error);
+    }
 
     const { limits, inputs } = buildBatteryLimits(battery, request);
     const enginePayload = {
@@ -82,6 +90,7 @@ export class BatteryRoiService {
       batteryId: battery.id,
       asOf: asOf.toISOString(),
       inputs,
+      asset: { country: asset.country ?? null, assetType: asset.assetType, pvCapacityKw: asset.capacityKw ?? null },
       rules: [...resolved.values()].map(({ rule, binding }) => ({
         code: rule.code,
         jurisdiction: rule.jurisdiction,

@@ -23,8 +23,10 @@ export const STREAM_KINDS = [
   "capacity_payment",
   "utility_contract",
   "backup_value",
-  "premium"
+  "premium",
+  "feed_in_tariff"
 ] as const;
+export type StreamKind = (typeof STREAM_KINDS)[number];
 export const STREAM_BASES = ["energy", "power", "fixed"] as const;
 export const STREAM_WINDOWS = ["all_day", "morning_peak", "midday", "evening_peak", "night"] as const;
 
@@ -39,7 +41,7 @@ export class ServiceAvailabilityDto {
  */
 export class RevenueStreamDto {
   @IsString() @Matches(/^[a-z0-9][a-z0-9_-]{0,39}$/) id!: string;
-  @IsIn(STREAM_KINDS) kind!: (typeof STREAM_KINDS)[number];
+  @IsIn(STREAM_KINDS) kind!: StreamKind;
   @IsIn(STREAM_BASES) basis!: (typeof STREAM_BASES)[number];
   @IsOptional() @IsNumber() @Min(0) @Max(100_000_000) annualEnergyKwh?: number;
   @IsOptional() @IsNumber() @Min(0) @Max(1000) valuePerKwh?: number;
@@ -47,6 +49,8 @@ export class RevenueStreamDto {
   @IsOptional() @IsNumber() @Min(0) @Max(1_000_000) valuePerKwYear?: number;
   @IsOptional() @IsNumber() @Min(0) @Max(1_000_000_000) annualFixed?: number;
   @IsOptional() @IsIn(STREAM_WINDOWS) window?: (typeof STREAM_WINDOWS)[number];
+  /** Power streams only: expected hours of full-power dispatch per year, so their energy counts. */
+  @IsOptional() @IsNumber() @Min(0) @Max(8760) expectedDispatchHoursPerYear?: number;
   @IsOptional() @ValidateNested() @Type(() => ServiceAvailabilityDto) serviceAvailability?: ServiceAvailabilityDto;
   @IsOptional() @IsString() @Matches(/^[A-Za-z0-9][A-Za-z0-9-]{2,63}$/) regulatoryRuleCode?: string;
 }

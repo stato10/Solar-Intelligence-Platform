@@ -38,7 +38,8 @@
       "serviceAvailability": {
         "expectedPercent": 95,
         "requiredPercent": 90
-      }
+      },
+      "expectedDispatchHoursPerYear": 40
     },
     {
       "id": "utility-contract",
