@@ -109,9 +109,18 @@ describe("LossEngine", () => {
   it("keeps cause shares non-negative and finite for out-of-range or missing factors", () => {
     const causes = new LossEngine().calculateLoss({
       ...base,
+      mode: "estimated",
       factors: { radiation: 1, cloud: 1.3, temperature: Number.NaN, dust: 0.9, soiling: 0.9 }
     })?.causes;
     expect(causes).toEqual({ clouds: 0, temperature: 0, dust: 10 });
+  });
+
+  it("keeps causes consistent with the split when one is available", () => {
+    // Gap 10: weather 5.8, equipment 4.2. The cloud factors would have blamed clouds for most of it.
+    expect(new LossEngine().calculateLoss(base)?.causes).toEqual({ clouds: 5.8, temperature: 0, dust: expect.closeTo(4.2, 9) });
+    // A sunnier-than-typical day: nothing of the loss is weather.
+    const sunny = new LossEngine().calculateLoss({ ...base, actualKwh: 38, weatherAdjustedExpectedKwh: 45 });
+    expect(sunny?.causes).toEqual({ clouds: 0, temperature: 0, dust: 2 });
   });
 
   it("does not report an equipment part without telemetry", () => {

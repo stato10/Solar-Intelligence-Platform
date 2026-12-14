@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { describeError } from "../common/describe-error";
 import { DaylightWeatherSummary, summarizeDaylightWeather, weatherAdjustedDayKwh } from "../data-ingestion/period-weather";
+import { isValidPlane } from "../integrations/providers/common/panel-orientation";
 import { PERIOD_WEATHER_PROVIDER_TOKEN } from "../integrations/providers/common/provider.tokens";
 import type { PeriodWeatherProvider } from "../integrations/providers/contracts/period-weather-provider.interface";
 import { PrismaService } from "../prisma/prisma.service";
@@ -42,8 +43,8 @@ export class LossPeriodService {
   ) {}
 
   async forSite(siteId: string, system: LossPeriodSystem, now: Date = new Date()): Promise<LossPeriod | null> {
-    // Plane irradiance needs the panel orientation.
-    if (typeof system.tilt !== "number" || typeof system.azimuth !== "number") return null;
+    // Plane irradiance needs a valid panel orientation.
+    if (!isValidPlane(system.tilt, system.azimuth)) return null;
 
     const site = await this.prisma.site.findUnique({
       where: { id: siteId },
@@ -61,7 +62,7 @@ export class LossPeriodService {
     const day = lastCompleteLocalDay(now, site.timezone);
     if (!connection.lastSyncAt || connection.lastSyncAt < day.end) return null;
 
-    const plane = { tilt: system.tilt, azimuth: system.azimuth };
+    const plane = { tilt: system.tilt as number, azimuth: system.azimuth as number };
     const weather = await this.dayWeather(siteId, site, plane, day.date);
     if (!weather) return null;
     const weatherAdjustedKwh = weatherAdjustedDayKwh({

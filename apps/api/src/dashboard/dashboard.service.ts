@@ -200,7 +200,9 @@ export class DashboardService {
           daysWithoutRain: weatherSnapshot?.daysWithoutRain ?? 5,
           // A single current reading, never period weather (X7).
           weather: { source: weatherSourceOf(weatherSnapshot), basis: "current_snapshot" },
-          ...(lossPeriod ? { lossPeriod } : {})
+          // The split compares the measured day with the PVGIS typical day; a
+          // fallback or mock expectation would make the weather share arbitrary.
+          ...(lossPeriod && hasModelledExpectation(solarBaseline) ? { lossPeriod } : {})
         },
         engineTariff: {
           importRate: payload.tariff?.importRate ?? 0.6,
@@ -382,4 +384,9 @@ export class DashboardService {
       return null;
     }
   }
+}
+
+/** A PVGIS expectation (not the size x 4 fallback, not the mock provider). */
+export function hasModelledExpectation(baseline: { source?: string } | null | undefined): boolean {
+  return !!baseline && typeof baseline.source === "string" && /^PVGIS_V/i.test(baseline.source);
 }

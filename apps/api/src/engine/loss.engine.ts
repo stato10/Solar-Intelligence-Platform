@@ -204,8 +204,17 @@ export class LossEngine {
 
     const totalDegradation = degCloud + degTemp + degDust + degSoil;
     
+    const attribution = attributeLoss(input, ratio);
     const causes: LossBreakdown["causes"] = {};
-    if (totalDegradation > 0 && lossKwh > 0) {
+    if (attribution.available && lossKwh > 0) {
+      // With a measured period the split is the better evidence; keep causes
+      // consistent with it. Weather (clouds, heat) is the weather error, the
+      // rest is on the system (dust/soiling bucket).
+      const weather = Math.min(Math.max(attribution.weatherErrorKwh, 0), lossKwh);
+      causes.clouds = weather;
+      causes.temperature = 0;
+      causes.dust = lossKwh - weather;
+    } else if (totalDegradation > 0 && lossKwh > 0) {
       causes.clouds = (degCloud / totalDegradation) * lossKwh;
       causes.temperature = (degTemp / totalDegradation) * lossKwh;
       causes.dust = ((degDust + degSoil) / totalDegradation) * lossKwh;
@@ -220,7 +229,7 @@ export class LossEngine {
       confidence,
       confidenceScore: score,
       causes,
-      attribution: attributeLoss(input, ratio),
+      attribution,
     };
   }
 }

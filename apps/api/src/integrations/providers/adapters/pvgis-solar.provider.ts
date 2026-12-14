@@ -1,6 +1,7 @@
 import { Injectable, ServiceUnavailableException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { HttpProviderBase } from "../common/http-provider.base";
+import { toSouthBasedAzimuth } from "../common/panel-orientation";
 import { AdapterErrorPayload, ProviderHealthStatus, ProviderRequestMeta } from "../common/provider.types";
 import {
   SolarForecastInput,
@@ -84,8 +85,7 @@ export class PvgisSolarProvider extends HttpProviderBase implements SolarProvide
       searchParams.set("angle", String(input.tilt));
     }
     if (typeof input.azimuth === "number" && Number.isFinite(input.azimuth)) {
-      const aspect = ((input.azimuth - 180 + 540) % 360) - 180;
-      searchParams.set("aspect", String(aspect));
+      searchParams.set("aspect", String(toSouthBasedAzimuth(input.azimuth)));
     }
 
     const primaryPath = this.buildProviderUrl(this.baseUrl, this.config.path);

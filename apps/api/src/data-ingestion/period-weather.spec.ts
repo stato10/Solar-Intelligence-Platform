@@ -2,9 +2,9 @@ import { effectiveHourKwhM2, summarizeDaylightWeather, weatherAdjustedDayKwh } f
 import {
   needsArchive,
   OpenMeteoPeriodWeatherProvider,
-  toOpenMeteoAzimuth,
   toPeriodWeatherHours
 } from "../integrations/providers/adapters/open-meteo-period-weather.provider";
+import { toSouthBasedAzimuth } from "../integrations/providers/common/panel-orientation";
 import type { ConfigService } from "@nestjs/config";
 import type { PeriodWeatherHour } from "../integrations/providers/contracts/period-weather-provider.interface";
 
@@ -101,8 +101,8 @@ describe("effectiveHourKwhM2", () => {
 });
 
 describe("weatherAdjustedDayKwh", () => {
-  it("is capacity x irradiation x (1 - losses)", () => {
-    expect(weatherAdjustedDayKwh({ systemSizeKw: 10, lossPercent: 14, effectiveIrradiationKwhM2: 4 })).toBeCloseTo(34.4, 12);
+  it("is capacity x irradiation x (1 - reflection) x (1 - losses)", () => {
+    expect(weatherAdjustedDayKwh({ systemSizeKw: 10, lossPercent: 14, effectiveIrradiationKwhM2: 4 })).toBeCloseTo(34.4 * 0.97, 12);
   });
 
   it.each([
@@ -116,12 +116,12 @@ describe("weatherAdjustedDayKwh", () => {
   });
 });
 
-describe("toOpenMeteoAzimuth", () => {
+describe("toSouthBasedAzimuth", () => {
   it("maps azimuth from north to Open-Meteo's south-based convention", () => {
-    expect(toOpenMeteoAzimuth(180)).toBe(0);
-    expect(toOpenMeteoAzimuth(90)).toBe(-90);
-    expect(toOpenMeteoAzimuth(270)).toBe(90);
-    expect(toOpenMeteoAzimuth(0)).toBe(-180);
+    expect(toSouthBasedAzimuth(180)).toBe(0);
+    expect(toSouthBasedAzimuth(90)).toBe(-90);
+    expect(toSouthBasedAzimuth(270)).toBe(90);
+    expect(toSouthBasedAzimuth(0)).toBe(-180);
   });
 });
 
@@ -164,6 +164,31 @@ describe("OpenMeteoPeriodWeatherProvider", () => {
     }) as typeof fetch;
     expect((await provider().getDay(input))[0].gti).toBe(600);
     expect(urls).toHaveLength(2);
+  });
+
+  it("keeps an incomplete forecast when the archive also fails", async () => {
+    global.fetch = (async (url: string | URL | Request) =>
+      String(url).includes("/v1/forecast")
+        ? new Response(body(null), { status: 200 })
+        : new Response("rate limited", { status: 429 })) as typeof fetch;
+    expect((await provider().getDay(input))[0]).toMatchObject({ ghi: 500, gti: null });
+  });
+
+  it("gives the archive only what is left of the time budget", async () => {
+    const timeouts: number[] = [];
+    const slow = new OpenMeteoPeriodWeatherProvider({ get: () => undefined } as unknown as ConfigService);
+    global.fetch = (async (url: string | URL | Request) => {
+      if (String(url).includes("/v1/forecast")) {
+        await new Promise((resolve) => setTimeout(resolve, 60));
+        return new Response("forbidden", { status: 403 });
+      }
+      return new Response(body(600), { status: 200 });
+    }) as typeof fetch;
+    const spy = jest.spyOn(slow as unknown as { getJson: (...a: unknown[]) => Promise<unknown> }, "getJson");
+    await slow.getDay(input, { timeoutMs: 1000 });
+    for (const call of spy.mock.calls) timeouts.push((call[2] as { timeoutMs: number }).timeoutMs);
+    expect(timeouts[0]).toBe(1000);
+    expect(timeouts[1]).toBeLessThanOrEqual(940);
   });
 
   it("uses only the forecast when it is complete", async () => {

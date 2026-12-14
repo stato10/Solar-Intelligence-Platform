@@ -76,7 +76,11 @@ async function main(): Promise<void> {
   const tz = arg("tz") ?? "Asia/Jerusalem";
 
   // getsystem.jsp: size (W) 1, orientation 9, tilt 10, latitude 13, longitude 14.
-  const fields = (await pvoutput("getsystem.jsp", sid === process.env.PVOUTPUT_SYSTEM_ID ? {} : { sid1: sid })).split(",");
+  // Only asked for when an argument is missing (reading another system needs a donation account).
+  const needed = ["lat", "lon", "kw", "tilt", "azimuth"];
+  const fields = needed.every((name) => arg(name) !== undefined)
+    ? []
+    : (await pvoutput("getsystem.jsp", sid === process.env.PVOUTPUT_SYSTEM_ID ? {} : { sid1: sid })).split(",");
   const pick = (name: string, fallback: number) => (arg(name) !== undefined ? Number(arg(name)) : fallback);
   const lat = pick("lat", Number(fields[13]));
   const lon = pick("lon", Number(fields[14]));
@@ -86,6 +90,7 @@ async function main(): Promise<void> {
   const azimuth = pick("azimuth", COMPASS[fields[9]?.split("/")[0] ?? ""] ?? Number.NaN);
   const lossPercent = pick("loss", 14);
   if (![kw, tilt, azimuth].every(Number.isFinite)) throw new Error("No system size/orientation; pass --kw, --tilt and --azimuth.");
+  if (!Number.isFinite(lossPercent) || lossPercent < 0 || lossPercent >= 100) throw new Error("--loss must be 0-99.");
 
   const weatherProvider = new OpenMeteoPeriodWeatherProvider({ get: () => undefined } as unknown as ConfigService);
   const rows: Array<{ date: string; actualKwh: number; baselineKwh: number; cloud: number }> = [];

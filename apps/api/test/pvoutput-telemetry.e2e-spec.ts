@@ -133,15 +133,18 @@ describe("PVOutput telemetry (e2e)", () => {
       date: day.date,
       actualKwh: 12,
       weather: { cloudCoverPercent: 20, maxTemperatureC: 22, daylightHours: 10, effectiveIrradiationKwhM2: expect.closeTo(4.76, 9) },
-      weatherAdjustedKwh: expect.closeTo(5 * 4.76 * 0.86, 9)
+      weatherAdjustedKwh: expect.closeTo(5 * 4.76 * 0.97 * 0.86, 9)
     });
     // South in our convention is 0 in Open-Meteo's.
     expect(new URL(weatherUrl).searchParams.get("azimuth")).toBe("0");
     expect(new URL(weatherUrl).searchParams.get("hourly")).toContain("global_tilted_irradiance");
   });
 
-  it("has no measured day without the panel orientation", async () => {
-    expect(await app.get(LossPeriodService).forSite(siteId, { systemSizeKw: 5, lossPercent: 14 })).toBeNull();
+  it("has no measured day without a valid panel orientation", async () => {
+    const service = app.get(LossPeriodService);
+    expect(await service.forSite(siteId, { systemSizeKw: 5, lossPercent: 14 })).toBeNull();
+    expect(await service.forSite(siteId, { ...system, tilt: 95 })).toBeNull();
+    expect(await service.forSite(siteId, { ...system, azimuth: Number.NaN })).toBeNull();
   });
 
   it("does not treat a mock connection as measured", async () => {

@@ -65,10 +65,20 @@ export function summarizeDaylightWeather(hours: PeriodWeatherHour[]): DaylightWe
 }
 
 /**
+ * Angle-of-incidence reflection loss. PVGIS applies it to the typical-day
+ * expectation (about 2.5-3.5 % for fixed tilted crystalline Si) on top of the
+ * user's system losses, so the baseline must too or every healthy day would
+ * show a phantom equipment loss of that size. Spectral and low-light effects
+ * are left out (about ±1 %); see TECH_DEBT X15 for calibration.
+ */
+export const REFLECTION_LOSS = 0.03;
+
+/**
  * What the system should have produced under the day's actual weather
  * (ADR-0011 amendment): DC capacity x temperature-corrected plane
- * irradiation x (1 - system losses). The same model PVGIS uses for the
- * typical-day expectation, so expected - baseline is the weather's share.
+ * irradiation x (1 - reflection) x (1 - system losses). An approximation of
+ * the PVGIS model behind the typical-day expectation, so expected - baseline
+ * is the weather's share.
  */
 export function weatherAdjustedDayKwh(input: {
   systemSizeKw: number;
@@ -79,5 +89,5 @@ export function weatherAdjustedDayKwh(input: {
   if (h === null || !Number.isFinite(h) || h < 0) return null;
   if (!Number.isFinite(systemSizeKw) || systemSizeKw <= 0) return null;
   if (!Number.isFinite(lossPercent) || lossPercent < 0 || lossPercent >= 100) return null;
-  return systemSizeKw * h * (1 - lossPercent / 100);
+  return systemSizeKw * h * (1 - REFLECTION_LOSS) * (1 - lossPercent / 100);
 }
