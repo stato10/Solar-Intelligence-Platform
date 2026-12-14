@@ -73,11 +73,40 @@ describe("detectRecurringFaults", () => {
   it("drops unusable days and does not depend on input order", () => {
     const days = series(60, (i) => wobble(i) * (i >= 50 ? 0.85 : 1));
     const noisy = [
-      ...days.reverse(),
+      ...[...days].reverse(),
+      { ...days[10] }, // re-sent day
       { date: "bad", actualKwh: 1, baselineKwh: 1, cloudCoverPercent: 0 },
+      { date: "2026-13-01", actualKwh: 1, baselineKwh: 1, cloudCoverPercent: 0 },
+      { date: "2026-02-30", actualKwh: 1, baselineKwh: 1, cloudCoverPercent: 0 },
       { date: "2026-06-03", actualKwh: Number.NaN, baselineKwh: 40, cloudCoverPercent: 0 },
       { date: "2026-06-04", actualKwh: 10, baselineKwh: 0, cloudCoverPercent: 0 }
     ];
     expect(detectRecurringFaults(noisy)).toEqual(detectRecurringFaults(days));
+  });
+
+  it("counts a re-sent outage day once", () => {
+    const days = series(60, (i) => (i === 55 ? 0.1 : wobble(i)));
+    expect(kinds([...days, { ...days[55] }])).toEqual([]);
+  });
+
+  it("reports a site that produced nothing as outages, not as healthy", () => {
+    const report = evaluated(detectRecurringFaults(series(60, () => 0)));
+    expect(report.calibration).toBe(1);
+    expect(report.findings.map((f) => f.kind)).toContain("repeated_outages");
+  });
+
+  it("calls a sudden drop persistent underperformance, not a gradual decline", () => {
+    // 15 % step in the middle of the last 30 days.
+    const days = series(90, (i) => wobble(i) * (i >= 75 ? 0.85 : 1));
+    expect(kinds(days)).toEqual(["persistent_underperformance"]);
+  });
+
+  it("keeps reporting a long fault when the caller passes the earlier reference", () => {
+    // Drop on day 40; by day 140 the trailing window is all faulty.
+    const days = series(140, (i) => wobble(i) * (i >= 40 ? 0.85 : 1));
+    expect(kinds(days)).toEqual([]);
+    const withReference = evaluated(detectRecurringFaults(days, { reference: 1.08 }));
+    expect(withReference.findings.map((f) => f.kind)).toEqual(["persistent_underperformance"]);
+    expect(withReference.calibrationDays).toBe(0);
   });
 });

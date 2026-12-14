@@ -33,12 +33,22 @@ A pure, deterministic detector (`apps/api/src/engine/recurring-fault.engine.ts`)
      outages excluded) below 90 % (a string down, a failed optimizer, new shading);
    - `gradual_decline`: Theil-Sen slope over the last 30 days' clear days (at least 8) losing at
      least 5 % over the window, while the current level is also below 97.5 % of normal (soiling,
-     degradation). Without that last condition, seasonal drift of the model raised alarms.
+     degradation), and the days are not better described by one jump between two levels (a step
+     is a failed string, not soiling). Without the level condition, seasonal drift of the model
+     raised alarms.
 4. Each finding carries `since`, `lossShare` (against the site's normal level) and `evidenceDays`.
+5. Input hygiene: one record per date (the last wins), invalid dates dropped. A site that produced
+   nothing on most calibration days is judged against the model (calibration 1), so it shows as
+   outages rather than healthy.
+6. **Reference level:** a fault longer than about half the calibration window would become the new
+   normal. The caller keeps the calibration of the last evaluation without findings and passes it
+   back as `reference` while a finding is open, so the finding stays until the fault is fixed
+   (stored in phase B).
 
 Validation (`apps/api/tests/backtest/pvdaq-fault-backtest.ts`, real 2024 data, faults planted every
-30 days into copies of it): 15 % step drops found 22/22 (median 3-5 days), 12 % ramps over 30 days
-found 21/22 (median 10-13 days), three clear-day outages found 22/22 (median 4-6 days). On the
+30 calendar days into copies of it, counted only when the matching finding appears): 15 % step
+drops found 22/22 (median 7-8 days), 12 % ramps over 30 days found 20/22 (median 10-15 days), three
+clear-day outages found 22/22 (median 5 days); no planted case produced only a wrong finding. On the
 unplanted data the detector alarmed on 6-14 % of days, all `gradual_decline`, clustered in Fresno
 July-September (the soiling-like pattern above), Tucson October-December and Oakhurst May. We have no
 ground truth for those, so they are either real or the model's seasonal error; the persistent and
