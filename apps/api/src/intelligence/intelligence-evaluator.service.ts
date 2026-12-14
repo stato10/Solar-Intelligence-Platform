@@ -4,14 +4,15 @@ import {
   DashboardIntelligence,
   IntelligenceAlert,
   IntelligenceInput,
-  IntelligenceSeverity
+  IntelligenceSeverity,
+  LossBreakdownFailure
 } from "./intelligence.types";
 import { MaintenanceIntelligenceService } from "./maintenance-intelligence.service";
 import { OpportunityEngineService } from "./opportunity-engine.service";
 import { ProfitLossService } from "./profit-loss.service";
 import { WeatherRiskService } from "./weather-risk.service";
 import { EstimatedProductionEngine } from "../engine/estimated-production.engine";
-import { LossEngine } from "../engine/loss.engine";
+import { LossEngine, type LossBreakdown } from "../engine/loss.engine";
 import { FinancialEngine } from "../engine/financial.engine";
 import { RecommendationEngine } from "../engine/recommendation.engine";
 import { CalculationMode } from "../engine/calculation-mode";
@@ -79,7 +80,7 @@ export class IntelligenceEvaluatorService {
 
     const tariffs = data.engineTariff ?? { importRate: 0.6, exportRate: 0.2 };
 
-    let lossBreakdown = null;
+    let lossBreakdown: LossBreakdown | LossBreakdownFailure | null = null;
     try {
       lossBreakdown = this.lossEngine.calculateLoss({
         expectedKwh: expected,
@@ -88,7 +89,9 @@ export class IntelligenceEvaluatorService {
         selfConsumptionRatio: 0.7, // Hardcoded fallback for now, avoiding circular financial dependency
         tariff: { currency: "ILS", ...tariffs },
         factors: estimation.factors,
-        hasHistoricalData: true
+        hasHistoricalData: true,
+        // The safe default context above is not an observation.
+        weather: data.engineContext?.weather ?? { source: "defaulted", basis: "current_snapshot" }
       });
     } catch (e) {
       this.logger.error("Calculation failed for explicit loss breakdown", e instanceof Error ? e.stack : e);
@@ -96,20 +99,21 @@ export class IntelligenceEvaluatorService {
         error: true,
         message: "Failed to resolve calculation engine. Standard fallback active.",
         mode: "forecast"
-      } as any;
+      };
     }
+    const lossForEngines = lossBreakdown && !("error" in lossBreakdown) ? lossBreakdown : null;
 
     // Multi-scenario engine providing local context for the Simulator
     const simulations = this.financialEngine.simulate(
       profit.currentMonthlyIls,
-      lossBreakdown?.totalMoneyLossIls ?? 0, // Strict engine coupling (Removed old logic)
+      lossForEngines?.totalMoneyLossIls ?? 0, // Strict engine coupling (Removed old logic)
       profit.headroomMonthlyIls * 12,
       { cleaning: true, battery: true, automation: false }
     );
 
     // Single unified call mapping directly to structural actions
     const engineRecommendations = this.recommendationEngine.generateRecommendations(
-      lossBreakdown,
+      lossForEngines,
       simulations,
       data.selfConsumption.selfConsumptionScore
     );

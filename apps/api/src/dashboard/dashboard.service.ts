@@ -3,7 +3,7 @@ import { EngineClientService } from "../integrations/engine/engine-client.servic
 import { AirQualityIngestionService } from "../data-ingestion/air-quality-ingestion.service";
 import { FreshnessPolicyService } from "../data-ingestion/freshness-policy.service";
 import { SnapshotWriterService } from "../data-ingestion/snapshot-writer.service";
-import { WeatherIngestionService } from "../data-ingestion/weather-ingestion.service";
+import { WeatherIngestionService, weatherSourceOf } from "../data-ingestion/weather-ingestion.service";
 import { SolarIngestionService } from "../data-ingestion/solar-ingestion.service";
 import {
   IntelligenceEvaluatorService,
@@ -184,7 +184,9 @@ export class DashboardService {
           // Live Open-Meteo Air Quality pm10; conservative fallback when unavailable
           pm10: airQualitySnapshot?.pm10 ?? 45,
           // Real trailing dry-spell length from weather history; fallback when unavailable
-          daysWithoutRain: weatherSnapshot?.daysWithoutRain ?? 5
+          daysWithoutRain: weatherSnapshot?.daysWithoutRain ?? 5,
+          // A single current reading, never period weather (X7).
+          weather: { source: weatherSourceOf(weatherSnapshot), basis: "current_snapshot" }
         },
         engineTariff: {
           importRate: payload.tariff?.importRate ?? 0.6,

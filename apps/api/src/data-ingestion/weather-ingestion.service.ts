@@ -46,7 +46,19 @@ export interface CanonicalWeatherSnapshot {
   /** Consecutive dry days ending today, derived from real past-days data. */
   daysWithoutRain: number;
   source: string;
+  /**
+   * True only when the provider returned both temperature and cloud cover.
+   * Otherwise `current` holds fallbacks (25 °C, 0 % cloud) for those fields.
+   */
+  currentObserved: boolean;
 }
+
+/** "observed" only for a snapshot whose temperature and cloud cover came from the provider. */
+export function weatherSourceOf(snapshot: Pick<CanonicalWeatherSnapshot, "currentObserved"> | null | undefined): "observed" | "defaulted" {
+  return snapshot?.currentObserved === true ? "observed" : "defaulted";
+}
+
+const isFiniteNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 
 @Injectable()
 export class WeatherIngestionService {
@@ -93,7 +105,8 @@ export class WeatherIngestionService {
         alerts: this.normalizer.normalizeArray(rawSnapshot.alerts),
         solarAlerts: [],
         daysWithoutRain: 0,
-        source: rawSnapshot.source || "unknown"
+        source: rawSnapshot.source || "unknown",
+        currentObserved: isFiniteNumber(rawSnapshot.temperature) && isFiniteNumber(rawSnapshot.cloudCover)
       };
 
       // Trailing dry-spell length from real history (past days included in forecast payload)

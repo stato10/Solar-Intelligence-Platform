@@ -70,15 +70,15 @@ in the PRs linked from those ADRs.
 
 | # | ID | Category | Item | Where | I | R | E | **P** | Plan |
 | ---: | --- | --- | --- | --- | :-: | :-: | :-: | :-: | --- |
-| 1 | X2 | Web | No UI for batteries, passport fields, provenance or Battery ROI | `apps/web` | 4 | 2 | 3 | **18** | Battery list/form under the site settings, ROI page with binding vs scenario and the double-counting checks |
-| 2 | X3 | Data | Regulatory rule statuses go stale; changes need a data migration | `RegulatoryRule` | 2 | 4 | 3 | **18** | Admin-only write routes + review reminder when `lastReviewedAt` is > 30 days old |
-| 3 | X7 | Engine | One forecast path for every horizon | `apps/engine` | 4 | 3 | 3 | **21** | Forecast router: persistence/nowcast 0–1 h, weather model 1–12 h, ensemble day-ahead; pure selection function + golden fixtures |
-| 4 | X8 | Engine | Forecasts are a single number, no uncertainty | `apps/engine`, dashboard | 4 | 3 | 3 | **21** | P10/P50/P90 bands from per-site error history, fixed bands per route until 30 days of history |
-| 5 | X9 | Data | No C&I/utility project model; grid connection cost/time ignored | `schema.prisma`, Battery ROI | 3 | 2 | 3 | **15** | `connectionVoltage`, `connectionDistance`, `overheadOrUnderground`, `environmentalSensitivity`, `estimatedGridCAPEX`, `connectionLeadTime`; feed `connectionCapex` + start delay into ROI |
-| 6 | X11 | Code | Recommendations and the loss card still use the combined loss, not the equipment part | `recommendation.engine.ts`, `LossIntelligenceCard.tsx` | 3 | 2 | 2 | **20** | Switch to `attribution.equipmentCorrectionKwh`; show weather error as forecast quality |
-| 7 | X12 | Data | Battery SoH and cycle count are typed in, not measured; no history | `Battery` | 3 | 2 | 4 | **10** | Ingest BMS/inverter battery telemetry into a time-series table, provenance `bms_telemetry / measured` |
-| 8 | X10 | Engine | No correction model on top of the PVGIS/weather baseline | `apps/engine` | 3 | 2 | 4 | **10** | Train on `equipmentCorrectionKwh` (module temperature, actual power, clear-sky index, clipping, recent error); shadow mode first |
-| 9 | X13 | Security | `dataAccessLevel` stored but no public/restricted passport views | `batteries` | 2 | 2 | 2 | **16** | Field-level views per access level when a share route is added |
+| 1 | X7 | Engine | One forecast path for every horizon | `apps/engine` | 4 | 3 | 3 | **21** | Forecast router: persistence/nowcast 0–1 h, weather model 1–12 h, ensemble day-ahead; pure selection function + golden fixtures |
+| 2 | X8 | Engine | Forecasts are a single number, no uncertainty | `apps/engine`, dashboard | 4 | 3 | 3 | **21** | P10/P50/P90 bands from per-site error history, fixed bands per route until 30 days of history |
+| 3 | X11 | Code | Recommendations, the loss card and the AI explanation still use the combined loss, not the equipment part | `recommendation.engine.ts`, `LossIntelligenceCard.tsx` | 3 | 2 | 2 | **20** | Wire measured production (telemetry) into the loss input so `mode = real`, then switch to `attribution.equipmentCorrectionKwh` when `available` (needs X7 period weather too; until then the split is always unavailable); show weather error as forecast quality; feed both parts to the AI explanation input (ADR-0003: it explains, never computes) |
+| 4 | X2 | Web | No UI for batteries, passport fields, provenance or Battery ROI | `apps/web` | 4 | 2 | 3 | **18** | Battery list/form under the site settings, ROI page with binding vs scenario and the double-counting checks |
+| 5 | X3 | Data | Regulatory rule statuses go stale; changes need a data migration | `RegulatoryRule` | 2 | 4 | 3 | **18** | Admin-only write routes + review reminder when `lastReviewedAt` is > 30 days old |
+| 6 | X13 | Security | `dataAccessLevel` stored but no public/restricted passport views | `batteries` | 2 | 2 | 2 | **16** | Field-level views per access level when a share route is added |
+| 7 | X9 | Data | No C&I/utility project model; grid connection cost/time ignored | `schema.prisma`, Battery ROI | 3 | 2 | 3 | **15** | `connectionVoltage`, `connectionDistance`, `overheadOrUnderground`, `environmentalSensitivity`, `estimatedGridCAPEX`, `connectionLeadTime`; feed `connectionCapex` + start delay into ROI |
+| 8 | X12 | Data | Battery SoH and cycle count are typed in, not measured; no history | `Battery` | 3 | 2 | 4 | **10** | Ingest BMS/inverter battery telemetry into a time-series table, provenance `bms_telemetry / measured` |
+| 9 | X10 | Engine | No correction model on top of the PVGIS/weather baseline | `apps/engine` | 3 | 2 | 4 | **10** | Train on `equipmentCorrectionKwh` (module temperature, actual power, clear-sky index, clipping, recent error); shadow mode first |
 
 **Watch** (no work until something changes; re-check weekly):
 - Final Israeli decision on the urban premium and on low-voltage PV regulation → update the

@@ -14,7 +14,11 @@
     "daysWithoutRain": "number",
     "ghi": "number",
     "pm10": "number",
-    "temperature": "number"
+    "temperature": "number",
+    "weather": {
+      "basis": "string",
+      "source": "string"
+    }
   },
   "engineTariff": {
     "exportRate": "number",
@@ -83,6 +87,10 @@
     },
     "generatedAt": "string",
     "lossBreakdown": {
+      "attribution": {
+        "available": "boolean",
+        "reason": "string"
+      },
       "causes": {
         "clouds": "number",
         "dust": "number",

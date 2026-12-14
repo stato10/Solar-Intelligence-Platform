@@ -15,6 +15,19 @@ export interface LossEvaluationInput {
     soiling: number;
   };
   hasHistoricalData: boolean;
+  /** Where the weather factors came from. Missing = defaulted, current snapshot. */
+  weather?: WeatherBasis;
+}
+
+/**
+ * source: "defaulted" = a fallback clear/average day (no provider value),
+ * which must not be read as an observation.
+ * basis: "period" = the factors describe the same period as expected/actual;
+ * "current_snapshot" = one reading at fetch time (what the dashboard has today).
+ */
+export interface WeatherBasis {
+  source: "observed" | "defaulted";
+  basis: "period" | "current_snapshot";
 }
 
 export interface LossBreakdown {
@@ -30,6 +43,105 @@ export interface LossBreakdown {
     temperature?: number;
     clouds?: number;
   };
+  attribution: LossAttribution | LossAttributionUnavailable;
+}
+
+/** Returned instead of a split when it would not be meaningful. */
+export interface LossAttributionUnavailable {
+  available: false;
+  /**
+   * no_telemetry: actual production is itself a model, so the "equipment"
+   * part would only be the model's own dust/soiling/night assumptions.
+   * weather_defaulted: no weather was observed. weather_not_period_matched:
+   * the weather is a single current reading while expected/actual cover a
+   * period, so it cannot explain that period's gap (needs X7).
+   * weather_unknown: a weather factor is not a number.
+   */
+  reason: "no_telemetry" | "weather_defaulted" | "weather_not_period_matched" | "weather_unknown";
+}
+
+/**
+ * The expected-vs-actual gap split in two (ADR-0010). Only for measured
+ * production with observed weather for the same period.
+ * - weatherError = expected - weatherAdjustedExpected: what the weather that
+ *   happened explains. Not actionable; a measure of forecast quality.
+ * - equipmentCorrection = weatherAdjustedExpected - actual: what is left
+ *   (soiling, dust, degradation, clipping, faults). The actionable part.
+ *
+ * The baseline applies the cloud-cover and temperature factors only. The
+ * radiation factor is left out: it is the *current* GHI over a fixed
+ * clear-sky value, instantaneous (0 at night) and already containing the
+ * cloud attenuation, so it would double-count clouds.
+ *
+ * Weather basis: only period weather is accepted. The dashboard has a single
+ * current snapshot today, so the split stays unavailable there until period
+ * weather (X7) and measured production are wired (ADR-0010).
+ *
+ * Signs: gapKwh/gapIls are expected - actual (negative when the system beat
+ * expectations). The factors are at most 1, so weatherError is never negative;
+ * equipmentCorrection is negative when the system beat the weather-adjusted
+ * baseline. weatherError + equipmentCorrection = gap exactly, in kWh and ILS.
+ */
+export interface LossAttribution {
+  available: true;
+  method: "weather-adjusted-baseline";
+  weatherBasis: "period";
+  weatherAdjustedExpectedKwh: number;
+  gapKwh: number;
+  gapIls: number;
+  weatherErrorKwh: number;
+  equipmentCorrectionKwh: number;
+  weatherErrorIls: number;
+  equipmentCorrectionIls: number;
+}
+
+const round2 = (value: number) => Math.round(value * 100) / 100;
+const round3 = (value: number) => Math.round(value * 1000) / 1000;
+const clampUnit = (value: number) => Math.min(Math.max(value, 0), 1);
+
+/** Self-consumption share used for every money value of one breakdown. */
+export function clampRatio(ratio: number): number {
+  return Number.isFinite(ratio) ? clampUnit(ratio) : 0;
+}
+
+/** Signed money value of a kWh gap, with the same tariff blend as the totals. */
+function gapMoney(kwh: number, ratio: number, tariff: SystemTariff): number {
+  return kwh * ratio * tariff.importRate + kwh * (1 - ratio) * tariff.exportRate;
+}
+
+/**
+ * Pure split of expected-vs-actual into weather error and equipment
+ * correction. `ratio` must already be clamped (see clampRatio).
+ */
+export function attributeLoss(
+  input: Pick<LossEvaluationInput, "mode" | "expectedKwh" | "actualKwh" | "tariff" | "factors" | "weather">,
+  ratio: number
+): LossAttribution | LossAttributionUnavailable {
+  if (input.mode !== "real") return { available: false, reason: "no_telemetry" };
+  if (input.weather?.source !== "observed") return { available: false, reason: "weather_defaulted" };
+  if (input.weather.basis !== "period") return { available: false, reason: "weather_not_period_matched" };
+  const { cloud, temperature } = input.factors;
+  if (!Number.isFinite(cloud) || !Number.isFinite(temperature)) return { available: false, reason: "weather_unknown" };
+
+  const weatherAdjusted = input.expectedKwh * clampUnit(cloud) * clampUnit(temperature);
+  const gap = input.expectedKwh - input.actualKwh;
+  const gapKwh = round3(gap);
+  const weatherErrorKwh = round3(input.expectedKwh - weatherAdjusted);
+  const gapIls = round2(gapMoney(gap, ratio, input.tariff));
+  const weatherErrorIls = round2(gapMoney(input.expectedKwh - weatherAdjusted, ratio, input.tariff));
+  return {
+    available: true,
+    method: "weather-adjusted-baseline",
+    weatherBasis: "period",
+    weatherAdjustedExpectedKwh: round3(weatherAdjusted),
+    gapKwh,
+    gapIls,
+    weatherErrorKwh,
+    // The remainders, so the two parts add up to the rounded gap exactly.
+    equipmentCorrectionKwh: round3(gapKwh - weatherErrorKwh),
+    weatherErrorIls,
+    equipmentCorrectionIls: round2(gapIls - weatherErrorIls)
+  };
 }
 
 @Injectable()
@@ -37,15 +149,20 @@ export class LossEngine {
   calculateLoss(input: LossEvaluationInput): LossBreakdown | null {
     // Forecast mode has no actual production (not even estimated), so loss is 0 conceptually.
     // Potential risks are handled by Recommendation engine instead.
-    if (!Number.isFinite(input.actualKwh) || input.actualKwh < 0 || input.mode === "forecast") {
+    if (
+      !Number.isFinite(input.actualKwh) || input.actualKwh < 0 ||
+      !Number.isFinite(input.expectedKwh) || input.expectedKwh < 0 ||
+      input.mode === "forecast"
+    ) {
       return null;
     }
 
     const lossKwh = Math.max(0, input.expectedKwh - input.actualKwh);
 
-    // Dual-Tariff Financial Splitting
-    const selfUseLossKwh = lossKwh * input.selfConsumptionRatio;
-    const exportLossKwh = lossKwh * (1 - input.selfConsumptionRatio);
+    // Dual-Tariff Financial Splitting (one clamped ratio for totals and attribution)
+    const ratio = clampRatio(input.selfConsumptionRatio);
+    const selfUseLossKwh = lossKwh * ratio;
+    const exportLossKwh = lossKwh * (1 - ratio);
 
     const selfConsumptionLossIls = selfUseLossKwh * input.tariff.importRate;
     const exportLossIls = exportLossKwh * input.tariff.exportRate;
@@ -69,10 +186,12 @@ export class LossEngine {
 
     // Root Cause Analysis (attributing KWH loss proportionally to the degradation factors)
     // The sum of degradations (1 - factor) gives us relative weights.
-    const degCloud = 1 - input.factors.cloud;
-    const degTemp = 1 - input.factors.temperature;
-    const degDust = 1 - input.factors.dust;
-    const degSoil = 1 - input.factors.soiling;
+    // Factors outside 0..1 or not numbers would give negative or NaN shares.
+    const degradation = (factor: number) => (Number.isFinite(factor) ? 1 - clampUnit(factor) : 0);
+    const degCloud = degradation(input.factors.cloud);
+    const degTemp = degradation(input.factors.temperature);
+    const degDust = degradation(input.factors.dust);
+    const degSoil = degradation(input.factors.soiling);
 
     const totalDegradation = degCloud + degTemp + degDust + degSoil;
     
@@ -85,13 +204,14 @@ export class LossEngine {
 
     return {
       mode: input.mode,
-      totalLossKwh: lossKwh,
+      totalLossKwh: round3(lossKwh),
       totalMoneyLossIls: Math.round(totalMoneyLossIls * 100) / 100,
       selfConsumptionLossIls: Math.round(selfConsumptionLossIls * 100) / 100,
       exportLossIls: Math.round(exportLossIls * 100) / 100,
       confidence,
       confidenceScore: score,
       causes,
+      attribution: attributeLoss(input, ratio),
     };
   }
 }
