@@ -21,6 +21,11 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
+      - name: Only the root lockfile
+        run: |
+          stray=$(git ls-files -- '**/package-lock.json' | grep -v '^package-lock.json$' || true)
+          if [ -n "$stray" ]; then echo "Nested lockfiles are ignored by npm workspaces; remove them: $stray"; exit 1; fi
+
       - name: Install dependencies
         run: npm ci
 
