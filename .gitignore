@@ -1,6 +1,9 @@
 # Dependencies
 node_modules/
 apps/*/node_modules/
+# npm workspaces: the root package-lock.json is the only lockfile
+apps/*/package-lock.json
+packages/*/package-lock.json
 
 # Build outputs
 dist/
