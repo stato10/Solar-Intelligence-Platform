@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import type { AuthUser } from "@/lib/contracts";
@@ -12,6 +12,7 @@ import {
   resolveDomainUserId
 } from "@/lib/api/onboarding";
 import { geocodeAddress } from "@/lib/api/geocoding";
+import { lastCleaningDatePayload, localDateValue, noopSubscribe, noServerDate, validateLastCleaningDate } from "@/lib/utils/cleaning-date";
 
 const AUTH_USER_KEY = "sip.authUser";
 const STEP1_SNAPSHOT_KEY = "sip.onboarding.step1";
@@ -63,7 +64,8 @@ export function OnboardingStep1Form() {
   const [resolvedAddress, setResolvedAddress] = useState<string | null>(null);
   const [countryCode, setCountryCode] = useState<string | null>(null);
 
-  const todayDateValue = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  // Browser clock only; SSR omits `max` (see noServerDate).
+  const todayDateValue = useSyncExternalStore(noopSubscribe, localDateValue, noServerDate);
 
   function clearMessages() {
     if (errorMessage) {
@@ -112,14 +114,7 @@ export function OnboardingStep1Form() {
     if (!Number.isFinite(panelEfficiencyValue) || panelEfficiencyValue < 0 || panelEfficiencyValue > 100) {
       return "Panel efficiency must be between 0 and 100.";
     }
-    if (!lastCleaningDate.trim()) {
-      return "Last cleaning date is required.";
-    }
-    const parsedDate = new Date(lastCleaningDate);
-    if (Number.isNaN(parsedDate.getTime())) {
-      return "Last cleaning date must be a valid date.";
-    }
-    return null;
+    return validateLastCleaningDate(lastCleaningDate, localDateValue());
   }
 
   async function handleResolveAddress() {
@@ -204,7 +199,7 @@ export function OnboardingStep1Form() {
           azimuth: toNumber(azimuth),
           panelWattage: toNumber(panelWattage),
           panelEfficiency: toNumber(panelEfficiency),
-          lastCleaningDate: new Date(lastCleaningDate).toISOString(),
+          ...lastCleaningDatePayload(lastCleaningDate),
           ...(inverterType.trim() ? { inverterType: inverterType.trim() } : {})
         }
       );
@@ -474,7 +469,7 @@ export function OnboardingStep1Form() {
             </label>
 
             <label className="space-y-2 text-sm">
-              <span className="font-medium">Last cleaning date</span>
+              <span className="font-medium">Last cleaning date (optional)</span>
               <input
                 type="date"
                 className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm"

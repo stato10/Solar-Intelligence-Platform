@@ -87,7 +87,9 @@ model SolarSystem {
   // Date the system was physically installed. Optional because legacy rows
   // pre-date this column and not every onboarding flow collects it.
   installationDate DateTime?
-  lastCleaningDate DateTime
+  // Optional: many owners don't know when the panels were last cleaned.
+  // Soiling is estimated from weather either way; this is informational.
+  lastCleaningDate DateTime?
   isActive         Boolean   @default(true)
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt

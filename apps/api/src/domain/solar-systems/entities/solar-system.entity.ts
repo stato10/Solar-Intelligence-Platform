@@ -10,7 +10,8 @@ export interface SolarSystemEntity {
   panelType?: string;
   inverterType?: string;
   installationDate?: string;
-  lastCleaningDate: string;
+  /** Null when the owner doesn't know. */
+  lastCleaningDate: string | null;
   createdAt: string;
   updatedAt: string;
 }

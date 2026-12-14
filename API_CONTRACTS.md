@@ -72,6 +72,7 @@ return `404`.
 - `POST /api/v1/solar-systems`
 - `GET /api/v1/solar-systems/:id`
 - `PATCH /api/v1/solar-systems/:id`
+- `lastCleaningDate` is optional: omit it on create when unknown, send `null` on PATCH to clear it. Responses return it as an ISO string or `null`. A date in the future is rejected with 400 (a day counts as the future only once it is later than today in every time zone, i.e. up to UTC+14).
 
 ### Marketplace & Leads
 - `POST /api/v1/marketplace/opportunities/derive` — derives marketplace opportunities from a dashboard aggregate (+ optional AI insights)

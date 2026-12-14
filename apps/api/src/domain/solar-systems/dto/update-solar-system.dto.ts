@@ -7,6 +7,7 @@ import {
   Max,
   Min
 } from "class-validator";
+import { IsNotFutureDate } from "../../../common/validation/is-not-future-date";
 
 export class UpdateSolarSystemDto {
   @IsOptional()
@@ -59,7 +60,9 @@ export class UpdateSolarSystemDto {
   @IsDateString()
   installationDate?: string;
 
+  /** Send null to clear a date that turned out to be wrong (IsOptional lets null through). */
   @IsOptional()
   @IsDateString()
-  lastCleaningDate?: string;
+  @IsNotFutureDate()
+  lastCleaningDate?: string | null;
 }
