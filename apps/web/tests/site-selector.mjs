@@ -15,7 +15,7 @@ const load = (file) => {
   vm.runInNewContext(code, {exports});
   return exports;
 };
-const {resolveActiveSiteId, needsSiteReload, settingsFormKey} = load('src/lib/sites/active-site.ts');
+const {resolveActiveSiteId, needsSiteReload, sessionKey, settingsFormKey} = load('src/lib/sites/active-site.ts');
 
 // Active site from the cookie, repaired when missing or not the user's.
 assert.deepEqual({...resolveActiveSiteId(['a', 'b'], 'b')}, {siteId: 'b', repaired: false});
@@ -23,14 +23,25 @@ assert.deepEqual({...resolveActiveSiteId(['a', 'b'], null)}, {siteId: 'a', repai
 assert.deepEqual({...resolveActiveSiteId(['a', 'b'], 'foreign')}, {siteId: 'a', repaired: true});
 assert.deepEqual({...resolveActiveSiteId([], null)}, {siteId: null, repaired: false});
 
-// The shell stays mounted from the sign-in page into the app: a list loaded
-// without a session must be loaded again once there is one, and dropped on
-// sign-out. Same session → no reload on every navigation.
-assert.equal(needsSiteReload(null, false), true, 'first load');
-assert.equal(needsSiteReload(false, true), true, 'signed in after the shell mounted');
-assert.equal(needsSiteReload(true, false), true, 'signed out');
-assert.equal(needsSiteReload(true, true), false, 'same session');
-assert.equal(needsSiteReload(false, false), false, 'still signed out');
+// Session identity: signed out, or the signed-in user from the stored profile.
+assert.equal(sessionKey(false, '{"id":"u1"}'), 'signed-out');
+assert.equal(sessionKey(true, '{"id":"u1","email":"a@b.c"}'), 'user:u1');
+assert.equal(sessionKey(true, null), 'signed-in');
+assert.equal(sessionKey(true, 'not json'), 'signed-in');
+assert.equal(sessionKey(true, '{"id":42}'), 'signed-in');
+
+// The shell stays mounted from the sign-in page through onboarding into the
+// app, so the list is re-checked on every navigation.
+const list = (loadedFor, siteIds = []) => ({loadedFor, siteIds});
+assert.equal(needsSiteReload(list(null), 'signed-out', null), true, 'first load');
+assert.equal(needsSiteReload(list('signed-out'), 'user:u1', null), true, 'signed in after the shell mounted');
+assert.equal(needsSiteReload(list('user:u1', ['a']), 'signed-out', 'a'), true, 'signed out');
+assert.equal(needsSiteReload(list('user:u1', ['a']), 'user:u2', null), true, 'another account signed in');
+assert.equal(needsSiteReload(list('user:u1', []), 'user:u1', null), true, 'no sites yet (onboarding)');
+assert.equal(needsSiteReload(list('user:u1', ['a']), 'user:u1', 'b'), true, 'cookie names a site added since');
+assert.equal(needsSiteReload(list('user:u1', ['a', 'b']), 'user:u1', 'b'), false, 'same user, list current');
+assert.equal(needsSiteReload(list('user:u1', ['a']), 'user:u1', null), false, 'no cookie yet');
+assert.equal(needsSiteReload(list('signed-out'), 'signed-out', 'a'), false, 'still signed out');
 
 // Settings forms remount per site.
 assert.notEqual(settingsFormKey('site-a'), settingsFormKey('site-b'));

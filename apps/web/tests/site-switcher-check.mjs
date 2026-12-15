@@ -46,16 +46,24 @@ for (const [siteName, systemSizeKw] of [['Alpha check site', 4.2], ['Beta check 
   sites.push({...site, systemSizeKw});
 }
 
+// A second account that signs in with no site yet (as after registering).
+const second = {email: `switcher-${randomUUID()}@example.test`, password: `Sw-${randomUUID()}`};
+const secondToken = (await call('/auth/register', {...second, fullName: 'Switcher Second'})).accessToken;
+
+async function signIn(page, account) {
+  await page.goto(`${base}/auth`, {waitUntil: 'networkidle'});
+  await page.fill('#email', account.email);
+  await page.fill('#password', account.password);
+  await page.click('button[type="submit"]');
+  await page.waitForURL(/\/(dashboard|onboarding)/, {timeout: 60_000, waitUntil: 'commit'});
+}
+
 const browser = await chromium.launch();
 const failures = [];
 const check = (ok, message) => { if (!ok) failures.push(message); };
 try {
   const page = await browser.newPage({viewport: {width: 1280, height: 900}});
-  await page.goto(`${base}/auth`, {waitUntil: 'networkidle'});
-  await page.fill('#email', email);
-  await page.fill('#password', password);
-  await page.click('button[type="submit"]');
-  await page.waitForURL(/\/(dashboard|onboarding)/, {timeout: 60_000, waitUntil: 'commit'});
+  await signIn(page, {email, password});
 
   // 1. Selector visible after sign-in without a reload.
   const trigger = page.locator('button[aria-label^="Active site:"]');
@@ -81,7 +89,7 @@ try {
   if (!closedByEscape) await page.reload({waitUntil: 'networkidle'});
   await trigger.click();
   await list.waitFor();
-  await page.mouse.click(900, 600);
+  await page.locator('h1').first().click(); // page title: not interactive
   const closedByOutsideClick = await list.isHidden();
   check(closedByOutsideClick, 'list stays open after a click outside');
   if (!closedByOutsideClick) await page.reload({waitUntil: 'networkidle'});
@@ -97,6 +105,20 @@ try {
   check(Number(after) === other.systemSizeKw,
     `settings still shows ${after} after switching (expected ${other.systemSizeKw})`);
   check((await trigger.getAttribute('aria-label')).includes(other.siteName), 'selector label did not change');
+
+  // 4. Another account signs in without signing out: none of the first
+  // account's sites may stay in the selector.
+  await signIn(page, second);
+  await page.waitForLoadState('networkidle');
+  check(await trigger.count() === 0, "the first account's sites still show after another account signed in");
+
+  // 5. A site added while signed in shows up on the next navigation.
+  const added = await call('/sites', {siteName: 'Gamma check site', address: 'Gamma street',
+    latitude: 32.08, longitude: 34.89, timezone: 'Asia/Jerusalem'}, secondToken);
+  await page.getByRole('link', {name: 'Savings'}).first().click();
+  const shown = await page.locator(`button[aria-label^="Active site: ${added.siteName}"]`)
+    .waitFor({timeout: 15_000}).then(() => true, () => false);
+  check(shown, 'a site added while signed in does not appear without a reload');
 } finally {
   await browser.close();
 }

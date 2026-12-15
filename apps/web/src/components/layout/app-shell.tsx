@@ -21,7 +21,7 @@
  * click with `{ destination, hasUrgencyBadge }`.
  */
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import {
   SunMedium,
   LayoutDashboard,
@@ -131,6 +131,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   // True while a site switch re-renders the page with the new site's data.
   const [isSwitchingSite, setIsSwitchingSite] = useState(false);
+  const handleSwitchingChange = useCallback((switching: boolean) => {
+    setIsSwitchingSite(switching);
+    // On phones the drawer would cover the loading state; close it.
+    if (switching) setIsMobileMenuOpen(false);
+  }, []);
   const badges = useSidebarBadges();
 
   // Close the mobile drawer whenever the route changes — "adjust state
@@ -205,7 +210,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* 2. + 3. Site selector + ambient status */}
         <div className="space-y-2 px-3 py-4">
-          <SiteSelector onSwitchingChange={setIsSwitchingSite} />
+          <SiteSelector onSwitchingChange={handleSwitchingChange} />
           <SidebarSystemStatus />
         </div>
 

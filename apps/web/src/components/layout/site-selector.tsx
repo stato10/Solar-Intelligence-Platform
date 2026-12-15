@@ -10,7 +10,23 @@ import type { Site } from "@/lib/contracts/onboarding";
 import { setActiveSite } from "@/app/actions";
 import { cn } from "@/lib/utils";
 import { hasClientSession } from "@/lib/auth/client-session";
-import { needsSiteReload, resolveActiveSiteId } from "@/lib/sites/active-site";
+import {
+  needsSiteReload,
+  resolveActiveSiteId,
+  sessionKey,
+  type SiteListState,
+} from "@/lib/sites/active-site";
+
+const AUTH_USER_KEY = "sip.authUser";
+
+/** The signed-in user's public profile, stored by the sign-in form (no token). */
+function readStoredAuthUser(): string | null {
+  try {
+    return window.localStorage.getItem(AUTH_USER_KEY);
+  } catch {
+    return null;
+  }
+}
 
 function getCookieValue(name: string) {
   if (typeof document === "undefined") return null;
@@ -44,10 +60,10 @@ export function SiteSelector({ onSwitchingChange }: SiteSelectorProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSwitching, startSwitch] = useTransition();
-  // Session state the current list was loaded for (null = not loaded yet).
-  // The app shell stays mounted through sign-in and sign-out, so the list is
-  // reloaded on navigation whenever the session changed.
-  const loadedForSession = useRef<boolean | null>(null);
+  // Which session the current list was loaded for. The app shell stays
+  // mounted through sign-in, onboarding and sign-out, so every navigation
+  // re-checks whether the list must be loaded again (see needsSiteReload).
+  const listState = useRef<SiteListState>({ loadedFor: null, siteIds: [] });
 
   useEffect(() => {
     onSwitchingChange?.(isSwitching);
@@ -55,12 +71,19 @@ export function SiteSelector({ onSwitchingChange }: SiteSelectorProps) {
 
   useEffect(() => {
     const hasSession = hasClientSession();
-    if (!needsSiteReload(loadedForSession.current, hasSession)) return;
-    loadedForSession.current = hasSession;
+    const currentKey = sessionKey(hasSession, readStoredAuthUser());
+    if (!needsSiteReload(listState.current, currentKey, getCookieValue("sip.activeSiteId"))) return;
+    const otherSession = listState.current.loadedFor !== currentKey;
+    listState.current = { loadedFor: currentKey, siteIds: [] };
     let cancelled = false;
     let finished = false;
 
     async function loadSites() {
+      if (otherSession) {
+        // Never show one account's sites to another while the list loads.
+        setSites([]);
+        setActiveSiteId(null);
+      }
       if (!hasSession) {
         setSites([]);
         setActiveSiteId(null);
@@ -72,6 +95,7 @@ export function SiteSelector({ onSwitchingChange }: SiteSelectorProps) {
       try {
         const userSites = await fetchUserSites();
         if (cancelled) return;
+        listState.current = { loadedFor: currentKey, siteIds: userSites.map((s) => s.id) };
         setSites(userSites);
 
         const choice = resolveActiveSiteId(
@@ -85,14 +109,15 @@ export function SiteSelector({ onSwitchingChange }: SiteSelectorProps) {
           // pages aggregate the real site instead of the demo fallback.
           try {
             await setActiveSite(choice.siteId);
-            router.refresh();
+            if (!cancelled) router.refresh();
           } catch {
             // Non-fatal: the next navigation will retry.
           }
         }
       } catch (error) {
+        if (cancelled) return;
         // Allow a retry on the next navigation.
-        loadedForSession.current = null;
+        listState.current = { loadedFor: null, siteIds: [] };
         // A 401 means the session expired; the backend proxy has already
         // cleared the session cookies, so there is nothing to clean up here.
         if (!(error instanceof ApiHttpError && error.status === 401)) {
@@ -107,7 +132,9 @@ export function SiteSelector({ onSwitchingChange }: SiteSelectorProps) {
     return () => {
       cancelled = true;
       // A load cut off by navigation must run again on the next pass.
-      if (!finished && loadedForSession.current === hasSession) loadedForSession.current = null;
+      if (!finished && listState.current.loadedFor === currentKey) {
+        listState.current = { loadedFor: null, siteIds: [] };
+      }
     };
     // Re-checked on every navigation; `router` is a stable instance.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -127,12 +154,13 @@ export function SiteSelector({ onSwitchingChange }: SiteSelectorProps) {
 
     const previousSiteId = activeSiteId;
     setActiveSiteId(siteId);
-    // The transition stays pending until the refreshed server components
-    // (the new site's data) have rendered, which drives the loading state.
+    // `isSwitching` drives the loading state. Work after an `await` is not
+    // part of the outer transition, so the refresh gets its own: it stays
+    // pending until the new site's server components have rendered.
     startSwitch(async () => {
       try {
         await setActiveSite(siteId);
-        router.refresh();
+        startSwitch(() => router.refresh());
       } catch (error) {
         setActiveSiteId(previousSiteId);
         console.warn("Could not switch site:", error);
