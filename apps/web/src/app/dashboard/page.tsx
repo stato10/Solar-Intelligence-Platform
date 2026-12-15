@@ -2,6 +2,7 @@ import type { AiInsightContractOutputV3, DashboardAggregateData } from "@/lib/co
 import { fetchAiInsightsV3, type AiInsightsV3Context } from "@/lib/api/ai-insights";
 import { ApiHttpError } from "@/lib/api/client";
 import { SiteWithoutSystemError } from "@/lib/api/dashboard";
+import { SiteWithoutSystemState } from "@/components/layout/SiteWithoutSystemState";
 import { getSessionCookies, getSessionDashboard, getSessionTariff } from "@/lib/api/session-data";
 import { fetchDeviceProfileBySite } from "@/lib/api/settings-persist";
 import { fetchMarketplaceOpportunities } from "@/lib/api/marketplace";
@@ -166,16 +167,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     else errorMessage = error instanceof Error ? error.message : "Unknown dashboard error";
   }
 
-  if (siteWithoutSystem) {
-    return (
-      <section className="space-y-6">
-        <DashboardEmptyState
-          message={new SiteWithoutSystemError().message}
-          action={{ href: "/settings", label: "Add your system" }}
-        />
-      </section>
-    );
-  }
+  if (siteWithoutSystem) return <SiteWithoutSystemState />;
 
   const hasError = Boolean(errorMessage);
   const isDashboardEmpty = !hasError && !dashboardVm;

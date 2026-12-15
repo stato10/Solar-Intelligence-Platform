@@ -24,13 +24,12 @@ import { track } from "@/lib/analytics/client";
 import { hasClientSession } from "@/lib/auth/client-session";
 import {
   SettingsApiError,
-  createSolarSystemForSite,
   patchDeviceProfile,
   patchSite,
   patchSolarSystem,
   patchTariff,
 } from "@/lib/api/settings-persist";
-import { newSolarSystemPayload } from "@/lib/settings/new-solar-system";
+import { useCreateMissingSystem } from "./use-create-missing-system";
 import { SystemConfigSection, type SystemConfigFormValues } from "./system-config-section";
 import { EnergyBehaviorSection, type EnergyBehaviorFormValues } from "./energy-behavior-section";
 import { TariffsSection, type TariffsFormValues } from "./tariffs-section";
@@ -148,6 +147,8 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
   // ── System configuration — PATCH /sites + PATCH /solar-systems ─────
   const { siteId, solarSystemId, tariffId, deviceProfileId } = initial.ids;
 
+  const { createdSystemId, createSystemOnce } = useCreateMissingSystem();
+
   const saveSystem = useCallback(
     async (values: SystemConfigFormValues) => {
       logControlChange("system-configuration", "bulk-save");
@@ -170,7 +171,9 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
         }
 
         // 2) Panels / Orientation / Inverter / Installation → SolarSystem
-        if (solarSystemId) {
+        // A site without a system gets one created (once; later saves patch it).
+        const systemId = solarSystemId ?? createdSystemId ?? (await createSystemOnce(siteId, values));
+        if (systemId) {
           const systemPatch = {
             systemSizeKw: valueOrUndefined(values.systemSizeKw),
             tilt: valueOrUndefined(values.tiltDegrees),
@@ -181,13 +184,8 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
             installationDate: toIsoDateOrUndefined(values.installationDate),
           };
           if (Object.values(systemPatch).some((v) => v !== undefined)) {
-            await patchSolarSystem(solarSystemId, systemPatch);
+            await patchSolarSystem(systemId, systemPatch);
           }
-        } else {
-          // The site has no system yet: create it, never drop the values.
-          const created = newSolarSystemPayload(siteId, values);
-          if ("error" in created) throw new Error(created.error);
-          await createSolarSystemForSite(created.payload);
         }
         // Pull the aggregate again so the dashboard sees the new values
         // on next navigation.
@@ -196,7 +194,7 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
         formatPatchError(err, "Could not save system configuration.");
       }
     },
-    [logControlChange, router, siteId, solarSystemId],
+    [createSystemOnce, createdSystemId, logControlChange, router, siteId, solarSystemId],
   );
 
   // ── Energy behavior — PATCH /devices ───────────────────────────────

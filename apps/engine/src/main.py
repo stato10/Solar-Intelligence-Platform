@@ -98,8 +98,13 @@ def compute_soiling_module(
         _date_from_iso(generated_at) if cleaning_recommended else None
     )
 
-    if days_since_cleaning is not None and estimated_loss >= 4.5:
-        explanation = f"{max(days_since_cleaning, 0)} days since the last cleaning; dust has likely built up"
+    if days_since_cleaning is not None:
+        days = max(days_since_cleaning, 0)
+        explanation = (
+            f"{days} days since the last cleaning; dust has likely built up"
+            if estimated_loss >= 4.5
+            else f"{days} days since the last cleaning; little dust expected"
+        )
     elif estimated_loss >= 8:
         explanation = "High soiling risk driven by sustained cloud cover and low rain cleaning effect"
     elif estimated_loss >= 4.5:
@@ -579,8 +584,13 @@ def calculate_v1(payload: EngineCalculateV1Input) -> EngineCalculateV1Output:
         precipitation=precipitation,
         wind_speed=wind_speed,
     )
-    import_rate = payload.tariff.importRate if payload.tariff and payload.tariff.importRate else 0.18
-    export_rate = payload.tariff.exportRate if payload.tariff and payload.tariff.exportRate else 0.0
+    # An explicit 0 is a real tariff (e.g. free import), not a missing one.
+    import_rate = (
+        payload.tariff.importRate if payload.tariff and payload.tariff.importRate is not None else 0.18
+    )
+    export_rate = (
+        payload.tariff.exportRate if payload.tariff and payload.tariff.exportRate is not None else 0.0
+    )
     opportunity = compute_opportunity_module(
         site_id=payload.siteId,
         generated_at=payload.generatedAt,

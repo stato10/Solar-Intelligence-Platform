@@ -31,7 +31,7 @@ assert.equal(detailed.payload.panelType, 'Mono');
 assert.equal(detailed.payload.inverterType, 'SE10K');
 assert.equal(detailed.payload.installationDate, '2024-05-01');
 
-for (const missing of [{systemSizeKw: ''}, {tiltDegrees: ''}, {azimuthDegrees: ''}, {tiltDegrees: 95}, {systemSizeKw: 0}]) {
+for (const missing of [{panelCount: 1200}, {systemSizeKw: ''}, {tiltDegrees: ''}, {azimuthDegrees: ''}, {tiltDegrees: 95}, {systemSizeKw: 0}]) {
   const result = newSolarSystemPayload('site-1', {...base, ...missing});
   assert.ok('error' in result, `rejects ${JSON.stringify(missing)}`);
 }

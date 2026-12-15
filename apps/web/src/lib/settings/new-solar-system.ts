@@ -9,6 +9,9 @@ export const DEFAULT_PANEL_WATTAGE = 400;
 /** Typical module efficiency, percent; the form does not ask for it. */
 export const DEFAULT_PANEL_EFFICIENCY = 20;
 
+/** The API's limit (CreateSolarSystemDto.panelCount). */
+export const MAX_PANEL_COUNT = 1000;
+
 export interface NewSolarSystemValues {
   systemSizeKw: number | "";
   tiltDegrees: number | "";
@@ -42,6 +45,9 @@ export function newSolarSystemPayload(
   const { systemSizeKw: size, tiltDegrees: tilt, azimuthDegrees: azimuth, panelCount } = values;
   if (!isNumber(size) || size < 0.1 || !isNumber(tilt) || tilt < 0 || tilt > 90 || !isNumber(azimuth) || azimuth < 0 || azimuth > 360) {
     return { error: "To add your system, enter its size (kW), tilt (0-90°) and azimuth (0-360°)." };
+  }
+  if (isNumber(panelCount) && panelCount > MAX_PANEL_COUNT) {
+    return { error: `Panel count can be at most ${MAX_PANEL_COUNT}; leave it empty for larger systems.` };
   }
   const count = isNumber(panelCount) && panelCount >= 1 ? Math.round(panelCount) : undefined;
   const payload: NewSolarSystemPayload = {

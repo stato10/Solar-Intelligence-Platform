@@ -12,7 +12,7 @@
     "estimatedLossPercent": 0.35,
     "cleaningRecommended": false,
     "recommendedCleaningDate": null,
-    "explanation": "Soiling risk is within acceptable range"
+    "explanation": "7 days since the last cleaning; little dust expected"
   },
   "heat": {
     "score": 86.98,

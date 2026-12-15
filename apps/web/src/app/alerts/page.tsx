@@ -1,3 +1,5 @@
+import { SiteWithoutSystemError } from "@/lib/api/dashboard";
+import { SiteWithoutSystemState } from "@/components/layout/SiteWithoutSystemState";
 import { getSessionDashboard } from "@/lib/api/session-data";
 import { toAlertsPageViewModel } from "@/lib/view-models/alerts";
 import { deriveNavBadgeCounts } from "@/lib/view-models/nav-badges";
@@ -18,6 +20,7 @@ export default async function AlertsPage() {
     vm = toAlertsPageViewModel(aggregate);
     navBadges = deriveNavBadgeCounts(aggregate);
   } catch (error) {
+    if (error instanceof SiteWithoutSystemError) return <SiteWithoutSystemState />;
     errorMessage = error instanceof Error ? error.message : "Unknown error";
   }
 
