@@ -73,7 +73,7 @@ export function LossIntelligenceCard({ lossBreakdown, className = "" }: LossInte
               {confidence} CONFIDENCE
             </Badge>
           </div>
-          <p className="text-sm opacity-80 pl-7">
+          <p className="text-sm text-muted-foreground pl-7">
             {mode === "forecast" && "Based heavily on historical PVGIS expectations."}
             {mode === "estimated" && "Extrapolated from real-time regional weather physics."}
             {mode === "real" && "Driven by live telemetry from your smart inverter."}
