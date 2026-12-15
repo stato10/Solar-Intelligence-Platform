@@ -96,6 +96,10 @@ assert.equal(request.upfrontCost, 25000);
 assert.deepEqual([...request.revenueStreams.map((s) => s.id)], ['self-consumption-1', 'urban-premium-2', 'grid-service-3']);
 assert.equal(request.revenueStreams[1].regulatoryRuleCode, 'IL-URBAN-PREMIUM-2026');
 assert.equal(request.revenueStreams[1].kind, 'premium');
+// Local check: the premium is paid on production, so it must not use battery capacity.
+assert.equal(request.revenueStreams[1].basis, 'fixed');
+assert.equal(request.revenueStreams[1].annualFixed, 180, '3000 kWh x 0.06');
+assert.equal(request.revenueStreams[1].annualEnergyKwh, undefined);
 assert.equal(request.revenueStreams[0].regulatoryRuleCode, undefined, 'self consumption cites no rule');
 assert.equal(request.revenueStreams[2].basis, 'power');
 assert.equal(request.revenueStreams[2].committedPowerKw, 3);
@@ -135,6 +139,8 @@ const failed = roi.roiResultView({...response, result: {...response.result,
   scenario: {...response.result.scenario, doubleCountingCheck: {passed: false, committedEnergyKwh: 9, deliverableEnergyKwh: 2, maxPowerKw: 5, issues: ['Energy committed twice']}}}});
 assert.equal(failed.scenario.available, false, 'no numbers when the double-counting check fails');
 assert.deepEqual([...failed.scenario.issues], ['Energy committed twice']);
+assert.match(roi.issueText('energy_overcommitted'), /more energy/);
+assert.match(roi.issueText('power_overcommitted:evening_peak'), /the evening peak/);
 assert.equal(roi.exclusionText('mutually_exclusive_with:grid-service-3'), "Can't be combined with grid-service-3");
 
 // --- Display helpers -----------------------------------------------------

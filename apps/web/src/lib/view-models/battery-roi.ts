@@ -39,6 +39,12 @@ export interface StreamTemplate {
   amountLabel: string;
   rateLabel: string;
   ruleCode?: string;
+  /**
+   * Paid on solar production, not on energy the battery discharges: sent as a
+   * fixed yearly amount so the double-counting check does not charge it to
+   * the battery's capacity.
+   */
+  paidOnProduction?: true;
 }
 
 export const STREAM_TEMPLATES: Record<StreamTemplateId, StreamTemplate> = {
@@ -66,9 +72,10 @@ export const STREAM_TEMPLATES: Record<StreamTemplateId, StreamTemplate> = {
     description: "Extra payment per kWh for urban solar with storage. Still a proposal: it only counts in the scenario until it is enacted.",
     kind: "premium",
     basis: "energy",
-    amountLabel: "kWh per year that earn the premium",
+    amountLabel: "kWh your panels produce per year that earn the premium",
     rateLabel: "Premium per kWh",
     ruleCode: "IL-URBAN-PREMIUM-2026",
+    paidOnProduction: true,
   },
   grid_service: {
     id: "grid_service",
@@ -131,6 +138,9 @@ export function parseRoiDraft(draft: RoiDraft): ParsedRoiDraft {
     if (template.basis === "power") {
       return { ...base, committedPowerKw: amount ?? 0.001, valuePerKwYear: rate ?? 0, window: "evening_peak", expectedDispatchHoursPerYear: 100 };
     }
+    if (template.paidOnProduction) {
+      return { ...base, basis: "fixed", annualFixed: Math.round((amount ?? 0) * (rate ?? 0) * 100) / 100 };
+    }
     return { ...base, annualEnergyKwh: amount ?? 0, valuePerKwh: rate ?? 0 };
   });
   const horizon = Number(draft.horizonYears);
@@ -187,11 +197,31 @@ export interface RoiCaseView {
   warrantyExceededInYear: number | null;
 }
 
+const WINDOW_LABELS: Record<string, string> = {
+  all_day: "all day",
+  morning_peak: "the morning peak",
+  midday: "midday",
+  evening_peak: "the evening peak",
+  night: "night",
+};
+
+/** Owner wording for a double-counting issue code from the engine. */
+export function issueText(code: string): string {
+  if (code === "energy_overcommitted") {
+    return "Together the lines need more energy from the battery in a year than it can deliver. Lower the kWh of a line.";
+  }
+  if (code.startsWith("power_overcommitted:")) {
+    const window = code.slice("power_overcommitted:".length);
+    return `More power is promised at ${WINDOW_LABELS[window] ?? window.replace(/_/g, " ")} than the battery can give.`;
+  }
+  return code.replace(/_/g, " ");
+}
+
 function caseView(c: RoiCase): RoiCaseView {
   const f = c.financials;
   return {
     available: c.doubleCountingCheck.passed && f !== null,
-    issues: c.doubleCountingCheck.issues,
+    issues: c.doubleCountingCheck.issues.map(issueText),
     annualNet: f?.annualNetYear1 ?? null,
     paybackYears: f?.paybackYears ?? null,
     netPresentValue: f?.netPresentValue ?? null,
