@@ -12,6 +12,7 @@ import {
   fetchSolarSystemBySite,
 } from "@/lib/api/settings-persist";
 import { fetchInverterConnection, type InverterConnection } from "@/lib/api/telemetry";
+import { settingsFormKey } from "@/lib/sites/active-site";
 import { SettingsShell, type SettingsShellInitialValues } from "./_components/settings-shell";
 import { deriveNavBadgeCounts } from "@/lib/view-models/nav-badges";
 import { NavBadgesBridge } from "@/components/layout/NavBadgesBridge";
@@ -144,7 +145,10 @@ export default async function SettingsPage() {
         </div>
       ) : null}
 
-      <SettingsShell initial={initial} />
+      {/* Keyed by site: the forms hold client state seeded from `initial`,
+          so a site switch must remount them (otherwise the previous site's
+          values stay on screen and get saved onto the new site). */}
+      <SettingsShell key={settingsFormKey(initial.ids.siteId)} initial={initial} />
 
       {providers ? (
         <footer className="mt-4 flex flex-col gap-1 border-t border-border/50 pt-4 text-xs text-muted-foreground">

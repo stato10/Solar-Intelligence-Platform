@@ -36,6 +36,7 @@ import {
   X,
   HelpCircle,
   Info,
+  Loader2,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -128,6 +129,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  // True while a site switch re-renders the page with the new site's data.
+  const [isSwitchingSite, setIsSwitchingSite] = useState(false);
   const badges = useSidebarBadges();
 
   // Close the mobile drawer whenever the route changes — "adjust state
@@ -202,7 +205,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* 2. + 3. Site selector + ambient status */}
         <div className="space-y-2 px-3 py-4">
-          <SiteSelector />
+          <SiteSelector onSwitchingChange={setIsSwitchingSite} />
           <SidebarSystemStatus />
         </div>
 
@@ -329,7 +332,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <div className="mx-auto w-full min-w-0 max-w-[1600px] flex-1 px-4 py-8 sm:px-6 lg:px-8 2xl:max-w-[1800px]">
+        {isSwitchingSite ? (
+          <div
+            role="status"
+            data-testid="site-switching"
+            className="sticky top-16 z-20 flex items-center gap-2 border-b border-border/60 bg-muted/80 px-4 py-2 text-xs font-medium text-muted-foreground backdrop-blur lg:top-0"
+          >
+            <Loader2 className="size-3.5 animate-spin" aria-hidden />
+            Loading the selected site…
+          </div>
+        ) : null}
+
+        <div
+          aria-busy={isSwitchingSite}
+          className={cn(
+            "mx-auto w-full min-w-0 max-w-[1600px] flex-1 px-4 py-8 transition-opacity sm:px-6 lg:px-8 2xl:max-w-[1800px]",
+            isSwitchingSite && "pointer-events-none opacity-50",
+          )}
+        >
           {children}
         </div>
       </main>

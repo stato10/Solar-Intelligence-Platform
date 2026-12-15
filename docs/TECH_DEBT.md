@@ -114,6 +114,10 @@ Small PRs that can run alongside feature work, in this order once #1–#3 merge:
 
 | ID | Item | PR |
 | --- | --- | --- |
+| X24 | Site selector stayed empty after signing in until a page reload (site list loaded once, while signed out) | (this PR) |
+| X25 | Site list did not close on Escape or on a click outside (overlay trapped inside the transformed sidebar); now a Radix popover | (this PR) |
+| X26 | Switching site kept the previous site's numbers on screen for up to ~10 s with no loading state | (this PR) |
+| X27 | Settings kept the previous site's form values after a site switch, so saving could write them onto the new site; forms now remount per site | (this PR) |
 | X20 | A site without a solar system showed the anonymous demo dashboard as live data; now 409 → "Add your system" empty state, and Settings creates the missing system | (this PR) |
 | X21 | The mock geocoder's fixed country was stored on sites; mock answers are now ignored and stored countries are re-resolved (data migration) | (this PR) |
 | X18 | Cleaning/heat "₪ / month" values were loss % × 12; now lost monthly kWh × import tariff | (this PR) |
