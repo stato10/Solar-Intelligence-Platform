@@ -28,5 +28,8 @@
   },
   "dependencies": {
     "jsonwebtoken": "^9.0.3"
+  },
+  "overrides": {
+    "effect": "3.22.6"
   }
 }
