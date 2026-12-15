@@ -15,6 +15,7 @@
  *     mutators there would creep its surface. Keep settings writes here.
  */
 
+import type { NewSolarSystemPayload } from "@/lib/settings/new-solar-system";
 import type {
   DeviceProfile,
   Site,
@@ -74,7 +75,7 @@ function extractErrorMessage(payload: unknown, fallback: string): string {
 }
 
 async function request<T>(
-  method: "GET" | "PATCH",
+  method: "GET" | "PATCH" | "POST",
   path: string,
   body?: unknown,
   accessToken?: string,
@@ -240,6 +241,14 @@ export async function patchSolarSystem(
     stripUndefined(payload),
     accessToken,
   );
+}
+
+/** Create the site's first solar system from Settings (see lib/settings/new-solar-system.ts). */
+export async function createSolarSystemForSite(
+  payload: NewSolarSystemPayload,
+  accessToken?: string,
+): Promise<SolarSystem> {
+  return request<SolarSystem>("POST", API_ENDPOINTS.onboarding.solarSystems, payload, accessToken);
 }
 
 export async function patchTariff(

@@ -6,6 +6,7 @@ import request from "supertest";
 import { AppModule } from "../src/app.module";
 import { configureApp } from "../src/app.setup";
 import { PrismaService } from "../src/prisma/prisma.service";
+import { GeolocationProviderOrchestratorService } from "../src/integrations/providers/strategy/geolocation-provider-orchestrator.service";
 
 /**
  * Battery ROI wiring (ADR-0009). A stub engine records what the API sends,
@@ -47,7 +48,11 @@ describe("Battery ROI (e2e)", () => {
     await new Promise<void>((resolve) => engine.listen(0, "127.0.0.1", resolve));
     process.env.ENGINE_BASE_URL = `http://127.0.0.1:${(engine.address() as AddressInfo).port}`;
 
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    // A real provider's answer: the mock geocoder's fixed country is never stored (X21).
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(GeolocationProviderOrchestratorService)
+      .useValue({ reverse: async () => ({ countryCode: "il", source: "OPENCAGE" }) })
+      .compile();
     app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
     configureApp(app);
     await app.init();

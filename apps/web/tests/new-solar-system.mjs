@@ -1,0 +1,43 @@
+/* Settings creates a missing solar system instead of dropping the form (TECH_DEBT X20). */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import {fileURLToPath} from 'node:url';
+import ts from 'typescript';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const load = (file) => {
+  const source = fs.readFileSync(path.join(root, file), 'utf8');
+  const code = ts.transpileModule(source, {compilerOptions: {module: ts.ModuleKind.CommonJS}}).outputText;
+  const exports = {};
+  vm.runInNewContext(code, {exports});
+  return exports;
+};
+const {newSolarSystemPayload, DEFAULT_PANEL_WATTAGE, DEFAULT_PANEL_EFFICIENCY} = load('src/lib/settings/new-solar-system.ts');
+
+const base = {systemSizeKw: 10, tiltDegrees: 20, azimuthDegrees: 180, panelCount: '', panelType: '', inverterModel: '', installationDate: ''};
+
+const plain = newSolarSystemPayload('site-1', base);
+assert.deepEqual({...plain.payload}, {
+  siteId: 'site-1', systemSizeKw: 10, tilt: 20, azimuth: 180,
+  panelWattage: DEFAULT_PANEL_WATTAGE, panelEfficiency: DEFAULT_PANEL_EFFICIENCY,
+});
+
+const detailed = newSolarSystemPayload('site-1', {...base, panelCount: 25, panelType: ' Mono ', inverterModel: 'SE10K', installationDate: '2024-05-01'});
+assert.equal(detailed.payload.panelWattage, 400, 'wattage from size / panel count');
+assert.equal(detailed.payload.panelCount, 25);
+assert.equal(detailed.payload.panelType, 'Mono');
+assert.equal(detailed.payload.inverterType, 'SE10K');
+assert.equal(detailed.payload.installationDate, '2024-05-01');
+
+for (const missing of [{systemSizeKw: ''}, {tiltDegrees: ''}, {azimuthDegrees: ''}, {tiltDegrees: 95}, {systemSizeKw: 0}]) {
+  const result = newSolarSystemPayload('site-1', {...base, ...missing});
+  assert.ok('error' in result, `rejects ${JSON.stringify(missing)}`);
+}
+
+// The dashboard maps the API's 409 to the empty state, not to demo data.
+const dashboard = fs.readFileSync(path.join(root, 'src/lib/api/dashboard.ts'), 'utf8');
+assert.match(dashboard, /status === 409\) throw new SiteWithoutSystemError\(\)/);
+
+console.log('new-solar-system: ok');

@@ -41,13 +41,13 @@
         "message": "Panel thermal conditions indicate notable efficiency impact.",
         "severity": "moderate",
         "priority": 3,
-        "estimated_value": 58.56,
+        "estimated_value": 33.38,
         "valid_from": "2026-03-20T00:00:00Z",
         "valid_until": "2026-03-20T00:00:00Z",
         "source_module": "heat"
       }
     ],
-    "estimatedValue": 68.4
+    "estimatedValue": 38.99
   },
   "financial": {
     "dailyEstimatedSavings": 22.46,

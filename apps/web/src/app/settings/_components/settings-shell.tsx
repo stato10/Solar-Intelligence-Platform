@@ -24,11 +24,13 @@ import { track } from "@/lib/analytics/client";
 import { hasClientSession } from "@/lib/auth/client-session";
 import {
   SettingsApiError,
+  createSolarSystemForSite,
   patchDeviceProfile,
   patchSite,
   patchSolarSystem,
   patchTariff,
 } from "@/lib/api/settings-persist";
+import { newSolarSystemPayload } from "@/lib/settings/new-solar-system";
 import { SystemConfigSection, type SystemConfigFormValues } from "./system-config-section";
 import { EnergyBehaviorSection, type EnergyBehaviorFormValues } from "./energy-behavior-section";
 import { TariffsSection, type TariffsFormValues } from "./tariffs-section";
@@ -181,6 +183,11 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
           if (Object.values(systemPatch).some((v) => v !== undefined)) {
             await patchSolarSystem(solarSystemId, systemPatch);
           }
+        } else {
+          // The site has no system yet: create it, never drop the values.
+          const created = newSolarSystemPayload(siteId, values);
+          if ("error" in created) throw new Error(created.error);
+          await createSolarSystemForSite(created.payload);
         }
         // Pull the aggregate again so the dashboard sees the new values
         // on next navigation.

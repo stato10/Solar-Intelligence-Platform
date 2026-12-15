@@ -3,9 +3,11 @@ import {
   IsBoolean,
   IsArray,
   IsDateString,
+  IsInt,
   IsNumber,
   IsOptional,
   IsString,
+  Max,
   Min,
   ValidateNested
 } from "class-validator";
@@ -59,6 +61,15 @@ export class EngineTariffInputDto {
   @IsNumber()
   @Min(0)
   exportRate?: number;
+}
+
+/** Server-computed maintenance facts (TECH_DEBT X22); the engine has no clock. */
+export class EngineMaintenanceInputDto {
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(36500)
+  daysSinceCleaning?: number;
 }
 
 export class EngineBenchmarkInputDto {
@@ -181,6 +192,11 @@ export class EngineCalculateV1RequestDto {
   @ValidateNested()
   @Type(() => EngineTariffInputDto)
   tariff?: EngineTariffInputDto;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => EngineMaintenanceInputDto)
+  maintenance?: EngineMaintenanceInputDto;
 
   @IsOptional()
   @ValidateNested()

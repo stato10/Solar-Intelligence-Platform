@@ -44,6 +44,9 @@ jobs:
       - name: Inverter vendor form tests
         run: node apps/web/tests/inverter-vendors.mjs
 
+      - name: Settings creates a missing solar system
+        run: node apps/web/tests/new-solar-system.mjs
+
       - name: Build web
         run: npm run build:web
 
@@ -134,6 +137,9 @@ jobs:
 
       - name: Battery ROI tests
         run: python apps/engine/tests/test_battery_roi.py
+
+      - name: Soiling and loss value tests
+        run: python apps/engine/tests/test_soiling_and_value.py
 
       - name: Forecast accuracy tests
         run: python apps/engine/tests/test_forecast_evaluation.py

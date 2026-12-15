@@ -3,6 +3,8 @@ import { GeolocationProviderOrchestratorService } from "../integrations/provider
 import { PrismaService } from "../prisma/prisma.service";
 
 const ISO_ALPHA2 = /^[A-Za-z]{2}$/;
+/** A mock geocoder answers a fixed country for any coordinates (TECH_DEBT X21). */
+const isMockSource = (source: unknown): boolean => typeof source !== "string" || /mock/i.test(source);
 
 /**
  * The country of a site, for matching regulatory rules (ADR-0009). Resolved
@@ -29,7 +31,8 @@ export class SiteCountryService {
     let code: string | undefined;
     try {
       const result = await this.geolocation.reverse({ latitude: site.latitude, longitude: site.longitude });
-      code = result.countryCode;
+      // Only a real provider's answer is a country; the mock fallback is not.
+      code = isMockSource(result.source) ? undefined : result.countryCode;
     } catch (error) {
       this.logger.warn(`Reverse geocoding failed for a site: ${error instanceof Error ? error.message : String(error)}`);
       return undefined;

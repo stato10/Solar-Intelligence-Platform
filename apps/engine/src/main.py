@@ -68,21 +68,39 @@ def _date_from_iso(value: str) -> str:
         return "1970-01-01"
 
 
-def compute_soiling_module(cloud_cover: float, precipitation: float, generated_at: str) -> dict:
+# Dust build-up per dry day on a tilted module, percent of output. Field studies
+# in the Eastern Mediterranean report about 0.05-0.3 %/day in the dry season;
+# 0.08 is a conservative coastal-plain value (TECH_DEBT X22).
+SOILING_RATE_PERCENT_PER_DAY = 0.08
+
+
+def compute_soiling_module(
+    cloud_cover: float,
+    precipitation: float,
+    generated_at: str,
+    days_since_cleaning: int | None = None,
+) -> dict:
     # Deterministic heuristic:
-    # - cloud cover and dry periods increase dirt accumulation risk
+    # - with the last cleaning date: dust accumulates per day since cleaning
+    # - without it: cloud cover and dry periods stand in for accumulation risk
     # - rain partially mitigates accumulated dust
-    cloud_component = cloud_cover * 0.05
-    dry_component = 2.5 if precipitation < 0.2 else 0.0
     rain_mitigation = precipitation * 0.7
-    estimated_loss = _round2(_clamp(cloud_component + dry_component - rain_mitigation, 0.0, 14.0))
+    if days_since_cleaning is not None:
+        accumulated = max(days_since_cleaning, 0) * SOILING_RATE_PERCENT_PER_DAY
+        estimated_loss = _round2(_clamp(accumulated - rain_mitigation, 0.0, 14.0))
+    else:
+        cloud_component = cloud_cover * 0.05
+        dry_component = 2.5 if precipitation < 0.2 else 0.0
+        estimated_loss = _round2(_clamp(cloud_component + dry_component - rain_mitigation, 0.0, 14.0))
     score = _round2(_clamp(100.0 - estimated_loss * 6.5, 0.0, 100.0))
     cleaning_recommended = estimated_loss >= 4.5
     recommended_cleaning_date = (
         _date_from_iso(generated_at) if cleaning_recommended else None
     )
 
-    if estimated_loss >= 8:
+    if days_since_cleaning is not None and estimated_loss >= 4.5:
+        explanation = f"{max(days_since_cleaning, 0)} days since the last cleaning; dust has likely built up"
+    elif estimated_loss >= 8:
         explanation = "High soiling risk driven by sustained cloud cover and low rain cleaning effect"
     elif estimated_loss >= 4.5:
         explanation = "Moderate soiling risk; preventive cleaning is recommended"
@@ -177,6 +195,11 @@ def compute_risk_alerts(
     return alerts
 
 
+def _monthly_loss_value(expected_monthly_kwh: float, loss_percent: float, import_rate: float) -> float:
+    """Money a loss costs per month: lost kWh x the tariff (TECH_DEBT X18)."""
+    return _round2(max(expected_monthly_kwh, 0.0) * max(loss_percent, 0.0) / 100.0 * max(import_rate, 0.0))
+
+
 def compute_opportunity_module(
     *,
     site_id: str,
@@ -184,6 +207,8 @@ def compute_opportunity_module(
     soiling_loss: float,
     heat_loss: float,
     alerts: list["RiskAlert"],
+    expected_monthly_kwh: float,
+    import_rate: float,
 ) -> dict:
     mitigation_potential = (soiling_loss * 0.55) + (heat_loss * 0.45)
     risk_pressure = len(alerts) * 8.5
@@ -199,7 +224,7 @@ def compute_opportunity_module(
                 message="Moderate to high soiling impact is expected.",
                 severity=_severity_from_loss(soiling_loss),
                 priority=2 if soiling_loss >= 6 else 3,
-                estimated_value=_round2(soiling_loss * 12.0),
+                estimated_value=_monthly_loss_value(expected_monthly_kwh, soiling_loss, import_rate),
                 valid_from=generated_at,
                 valid_until=generated_at,
                 source_module="soiling",
@@ -214,7 +239,7 @@ def compute_opportunity_module(
                 message="Panel thermal conditions indicate notable efficiency impact.",
                 severity=_severity_from_loss(heat_loss),
                 priority=2 if heat_loss >= 7 else 3,
-                estimated_value=_round2(heat_loss * 12.0),
+                estimated_value=_monthly_loss_value(expected_monthly_kwh, heat_loss, import_rate),
                 valid_from=generated_at,
                 valid_until=generated_at,
                 source_module="heat",
@@ -253,7 +278,7 @@ def compute_opportunity_module(
             )
         )
 
-    estimated_value = _round2((soiling_loss + heat_loss) * 12.0)
+    estimated_value = _monthly_loss_value(expected_monthly_kwh, soiling_loss + heat_loss, import_rate)
 
     return {
         "opportunityScore": opportunity_score,
@@ -423,6 +448,14 @@ class TariffInput(BaseModel):
     exportRate: float | None = Field(default=None, ge=0)
 
 
+class MaintenanceInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # Whole days from the last panel cleaning to generatedAt; computed by the
+    # API from the stored lastCleaningDate (the engine has no clock).
+    daysSinceCleaning: int | None = Field(default=None, ge=0, le=36500)
+
+
 class BenchmarkInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -456,6 +489,7 @@ class EngineCalculateV1Input(BaseModel):
     weather: WeatherInput
     solar: SolarInput
     tariff: TariffInput | None = None
+    maintenance: MaintenanceInput | None = None
     benchmark: BenchmarkInput | None = None
     self_consumption: SelfConsumptionInput | None = None
 
@@ -533,6 +567,7 @@ def calculate_v1(payload: EngineCalculateV1Input) -> EngineCalculateV1Output:
         cloud_cover=cloud_cover,
         precipitation=precipitation,
         generated_at=payload.generatedAt,
+        days_since_cleaning=payload.maintenance.daysSinceCleaning if payload.maintenance else None,
     )
     heat = compute_heat_module(temperature=temperature, wind_speed=wind_speed)
     soiling_loss = soiling["estimatedLossPercent"]
@@ -544,16 +579,17 @@ def calculate_v1(payload: EngineCalculateV1Input) -> EngineCalculateV1Output:
         precipitation=precipitation,
         wind_speed=wind_speed,
     )
+    import_rate = payload.tariff.importRate if payload.tariff and payload.tariff.importRate else 0.18
+    export_rate = payload.tariff.exportRate if payload.tariff and payload.tariff.exportRate else 0.0
     opportunity = compute_opportunity_module(
         site_id=payload.siteId,
         generated_at=payload.generatedAt,
         soiling_loss=soiling_loss,
         heat_loss=heat_loss,
         alerts=alerts,
+        expected_monthly_kwh=monthly,
+        import_rate=import_rate,
     )
-
-    import_rate = payload.tariff.importRate if payload.tariff and payload.tariff.importRate else 0.18
-    export_rate = payload.tariff.exportRate if payload.tariff and payload.tariff.exportRate else 0.0
     financial = compute_financial_module(
         expected_daily_kwh=daily,
         soiling_loss=soiling_loss,
