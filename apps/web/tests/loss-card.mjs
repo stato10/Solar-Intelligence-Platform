@@ -78,3 +78,14 @@ assert.doesNotMatch(page, /maintenanceLeakage = lossBreakdown\?\.totalMoneyLossI
   'the monthly what-if must not use the one-day loss total');
 
 console.log('loss-card: ok');
+
+// X28: the loss card and its split use theme tokens, so they read in light
+// and dark mode (white text on a light card hid the amount).
+for (const file of ['src/components/dashboard/LossIntelligenceCard.tsx', 'src/components/dashboard/LossSplitBreakdown.tsx']) {
+  const source = fs.readFileSync(path.join(root, file), 'utf8');
+  assert.doesNotMatch(source, /\b(?:text|bg|border)-slate-\d/, `${file} hardcodes a slate colour`);
+  const whiteText = source.match(/text-white/g) ?? [];
+  assert.ok(whiteText.length <= (file.endsWith('LossIntelligenceCard.tsx') ? 1 : 0),
+    `${file} uses text-white outside the filled connect button`);
+}
+console.log('loss-card tokens: ok');

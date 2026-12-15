@@ -36,23 +36,23 @@ function PartRow({
   return (
     <div data-testid={`loss-split-${tone}`}>
       <div className="flex items-center justify-between gap-3 text-sm">
-        <span className="flex min-w-0 items-center gap-2 text-slate-300">
-          <Icon className={tone === "weather" ? "size-4 text-sky-400" : "size-4 text-amber-400"} aria-hidden />
+        <span className="flex min-w-0 items-center gap-2 text-foreground">
+          <Icon className={tone === "weather" ? "size-4 text-sky-600 dark:text-sky-400" : "size-4 text-amber-600 dark:text-amber-400"} aria-hidden />
           <span className="truncate">{title}</span>
         </span>
-        <span className="shrink-0 font-mono text-slate-200">
+        <span className="shrink-0 whitespace-nowrap font-mono text-foreground">
           {sign(part.kwh)}{Math.abs(part.kwh)} kWh · {sign(shownMoney)}{money(Math.abs(shownMoney))}
         </span>
       </div>
       {part.sharePercent !== null ? (
-        <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-900">
+        <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-muted">
           <div
             className={tone === "weather" ? "h-full rounded-full bg-sky-500/80" : "h-full rounded-full bg-amber-500/80"}
             style={{ width: `${Math.max(3, part.sharePercent)}%` }}
           />
         </div>
       ) : null}
-      <p className="mt-1 text-xs text-slate-500">{hint}</p>
+      <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
     </div>
   );
 }
@@ -60,10 +60,10 @@ function PartRow({
 /** Weather vs equipment split of a measured day's gap (ADR-0010, TECH_DEBT X11). */
 export function LossSplitBreakdown({ split, money }: LossSplitBreakdownProps) {
   return (
-    <section aria-label="Weather and equipment split" className="space-y-4 border-t border-slate-800 pt-5">
+    <section aria-label="Weather and equipment split" className="space-y-4 border-t border-border pt-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-sm font-medium uppercase tracking-widest text-slate-400">Why the gap</p>
-        <p className="text-xs text-slate-500">
+        <p className="text-sm font-medium uppercase tracking-widest text-muted-foreground">Why the gap</p>
+        <p className="text-xs text-muted-foreground">
           Made {split.actualKwh} kWh · should have made {split.weatherAdjustedExpectedKwh} kWh in that weather
         </p>
       </div>
@@ -83,7 +83,7 @@ export function LossSplitBreakdown({ split, money }: LossSplitBreakdownProps) {
         part={split.equipment}
         money={money}
       />
-      <p className="text-sm text-slate-300">{VERDICTS[split.verdict]}</p>
+      <p className="text-sm text-foreground">{VERDICTS[split.verdict]}</p>
     </section>
   );
 }
