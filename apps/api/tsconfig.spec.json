@@ -11,7 +11,8 @@
   "include": [
     "src/**/*.ts",
     "test/**/*.ts",
-    "tests/backtest/**/*.ts"
+    "tests/backtest/**/*.ts",
+    "scripts/**/*.ts"
   ],
   "exclude": [
     "node_modules",

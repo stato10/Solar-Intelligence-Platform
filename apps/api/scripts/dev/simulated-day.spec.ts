@@ -1,5 +1,5 @@
-import { summarizeDaylightWeather, weatherAdjustedDayKwh } from "../../data-ingestion/period-weather";
-import { parseStatusHistory, statusToReadings } from "../connectors/pvoutput.connector";
+import { summarizeDaylightWeather, weatherAdjustedDayKwh } from "../../src/data-ingestion/period-weather";
+import { parseStatusHistory, statusToReadings } from "../../src/telemetry/connectors/pvoutput.connector";
 import { SimScenario, SimWeatherHour, simulateDay, slotNoise, toStatusBody } from "./simulated-day";
 
 const DATE = "2026-12-14";

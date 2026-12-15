@@ -18,7 +18,9 @@
  * Scenarios: healthy, soiling, string-fault, outage, gap, no-data.
  * Any API key and numeric system id are accepted.
  */
+import { existsSync } from "node:fs";
 import { createServer, IncomingMessage, ServerResponse } from "node:http";
+import { resolve } from "node:path";
 import type { ConfigService } from "@nestjs/config";
 import { OpenMeteoPeriodWeatherProvider } from "../../src/integrations/providers/adapters/open-meteo-period-weather.provider";
 import { formatSiteTime, shiftLocalDate } from "../../src/telemetry/connectors/site-time";
@@ -30,7 +32,7 @@ import {
   simulateDay,
   SIM_SCENARIOS,
   toStatusBody
-} from "../../src/telemetry/simulation/simulated-day";
+} from "./simulated-day";
 
 const HOST = "127.0.0.1";
 /** Today's weather changes as the forecast updates; past days do not. */
@@ -104,7 +106,8 @@ const weatherConfig = {
 
 class Simulator {
   private readonly weather = new OpenMeteoPeriodWeatherProvider(weatherConfig);
-  private readonly cache = new Map<string, { hours: SimWeatherHour[]; at: number }>();
+  /** `forecast`: fetched while the date was today, so it must be fetched again once the day is over. */
+  private readonly cache = new Map<string, { hours: SimWeatherHour[]; at: number; forecast: boolean }>();
 
   constructor(private readonly config: SimConfig) {}
 
@@ -137,10 +140,11 @@ class Simulator {
 
   private async hours(date: string, isToday: boolean): Promise<SimWeatherHour[]> {
     const cached = this.cache.get(date);
-    if (cached && (!isToday || Date.now() - cached.at < TODAY_WEATHER_TTL_MS)) return cached.hours;
+    const fresh = isToday ? Date.now() - (cached?.at ?? 0) < TODAY_WEATHER_TTL_MS : cached?.forecast === false;
+    if (cached && fresh) return cached.hours;
     const hours = await this.weather.getDay({ ...this.config.site, date }, { timeoutMs: 10_000 });
     const mapped = hours.map((h) => ({ time: h.time, gti: h.gti, temperatureC: h.temperatureC }));
-    this.cache.set(date, { hours: mapped, at: Date.now() });
+    this.cache.set(date, { hours: mapped, at: Date.now(), forecast: isToday });
     return mapped;
   }
 
@@ -157,6 +161,13 @@ class Simulator {
       })
     };
   }
+}
+
+/** yyyymmdd that names a real calendar day (20261340 and 20260230 do not). */
+function isCalendarDate(raw: string, date: string): boolean {
+  if (!/^\d{8}$/.test(raw)) return false;
+  const parsed = Date.parse(`${date}T00:00:00Z`);
+  return Number.isFinite(parsed) && new Date(parsed).toISOString().slice(0, 10) === date;
 }
 
 function send(res: ServerResponse, status: number, body: string, type = "text/plain; charset=utf-8"): void {
@@ -184,8 +195,8 @@ async function handle(sim: Simulator, req: IncomingMessage, res: ServerResponse)
   }
   if (url.pathname === "/service/r2/getstatus.jsp") {
     const d = url.searchParams.get("d") ?? "";
-    if (!/^\d{8}$/.test(d)) return send(res, 400, "Bad request 400: Invalid date");
     const date = `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`;
+    if (!isCalendarDate(d, date)) return send(res, 400, "Bad request 400: Invalid date");
     const body = await sim.statusBody(date);
     return body === "" ? send(res, 400, "Bad request 400: No status found") : send(res, 200, body);
   }
@@ -196,6 +207,9 @@ function main(): void {
   if (process.env.NODE_ENV === "production") {
     throw new Error("The PVOutput simulator is a development tool and does not run with NODE_ENV=production.");
   }
+  // Same .env as the API (repo root), so both read the same weather hosts. Shell variables win.
+  const envFile = resolve(__dirname, "../../../../.env");
+  if (existsSync(envFile)) process.loadEnvFile(envFile);
   const config = readConfig();
   const sim = new Simulator(config);
   const server = createServer((req, res) => {

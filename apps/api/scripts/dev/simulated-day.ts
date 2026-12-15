@@ -1,7 +1,8 @@
-import { effectiveHourKwhM2, REFLECTION_LOSS } from "../../data-ingestion/period-weather";
+import { effectiveHourKwhM2, REFLECTION_LOSS } from "../../src/data-ingestion/period-weather";
 
 /**
- * Simulated PVOutput days for local testing (docs/local-testing.md). Pure:
+ * Simulated PVOutput days for local testing (docs/local-testing.md). Pure;
+ * kept out of src/ so it never ships in the API build:
  * the dev simulator (scripts/dev/pvoutput-simulator.ts) feeds it the site's
  * observed hourly weather and serves the result in PVOutput's getstatus
  * format, so the real connector, sync and loss split run end to end without

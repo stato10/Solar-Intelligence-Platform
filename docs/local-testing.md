@@ -10,8 +10,10 @@ uses) and an equipment **scenario** per day. The API cannot tell it from pvoutpu
 connect form, verify, 7-day backfill, the 15-minute sync, whole-day replace, the measured day and
 the loss split all run unchanged.
 
-It is a development tool only: it refuses `NODE_ENV=production`, listens on `127.0.0.1`, and the
-API only talks to it when `PVOUTPUT_API_BASE_URL` points at it.
+It is a development tool only: it lives outside the API build (`scripts/dev`), refuses
+`NODE_ENV=production`, listens on `127.0.0.1`, and the API only talks to it when
+`PVOUTPUT_API_BASE_URL` points at it. In production the API refuses to start with a non-https
+`PVOUTPUT_API_BASE_URL` or `SOLAREDGE_API_BASE_URL`, since those hosts receive owners' keys.
 
 ## 1. Run the stack
 
@@ -90,6 +92,7 @@ can take that long to appear. Older days only change after disconnecting and con
 
 ## Without network access to Open-Meteo
 
-The simulator reads the same `OPEN_METEO_BASE_URL` / `OPEN_METEO_ARCHIVE_BASE_URL` as the API. In
+The simulator loads the repo-root `.env` like the API (shell variables win), so it reads the same
+`OPEN_METEO_BASE_URL` / `OPEN_METEO_ARCHIVE_BASE_URL`. In
 a sandbox without internet, point both (and `PVGIS_BASE_URL`) at a local stub that serves the same
 JSON shape; the PR that added the simulator was checked end to end that way.
