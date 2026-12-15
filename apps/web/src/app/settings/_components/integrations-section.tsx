@@ -22,6 +22,8 @@ import {
 import { FormRow } from "./form-row";
 import { SettingsSection } from "./settings-section";
 import { track } from "@/lib/analytics/client";
+import type { InverterVendorOption } from "@/lib/integrations/inverter-vendors";
+import { InverterConnectForm, type ConnectInverterInput } from "./inverter-connect-form";
 
 export type IntegrationStatus = "connected" | "disconnected" | "error";
 export type IntegrationKind =
@@ -39,13 +41,9 @@ export interface IntegrationItem {
   status: IntegrationStatus;
 }
 
-export type InverterVendorOption = "solaredge" | "mock";
+export type { InverterVendorOption };
 
-export interface ConnectInverterInput {
-  vendor: InverterVendorOption;
-  apiKey: string;
-  externalSystemId?: string;
-}
+export type { ConnectInverterInput };
 
 export interface IntegrationsSectionProps {
   hardware: IntegrationItem[];
@@ -186,106 +184,6 @@ function IntegrationRow({ item }: { item: IntegrationItem }) {
         {style.label}
       </span>
     </li>
-  );
-}
-
-function InverterConnectForm({
-  onSubmit,
-  onCancel,
-}: {
-  onSubmit: (input: ConnectInverterInput) => Promise<void>;
-  onCancel: () => void;
-}) {
-  const [vendor, setVendor] = useState<InverterVendorOption>("solaredge");
-  const [apiKey, setApiKey] = useState("");
-  const [externalSystemId, setExternalSystemId] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const needsSystemId = vendor === "solaredge";
-  const canSubmit = apiKey.trim().length > 0 && (!needsSystemId || externalSystemId.trim().length > 0);
-
-  const submit = async () => {
-    if (!canSubmit || busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await onSubmit({
-        vendor,
-        apiKey: apiKey.trim(),
-        externalSystemId: externalSystemId.trim() || undefined,
-      });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not connect the inverter.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <div className="mt-3 space-y-3 rounded-xl border border-primary/25 bg-primary/5 p-4">
-      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        Connect inverter
-      </p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="space-y-1 text-xs">
-          <span className="font-medium">Vendor</span>
-          <select
-            value={vendor}
-            onChange={(e) => setVendor(e.target.value as InverterVendorOption)}
-            className="w-full rounded-lg border border-border/70 bg-background px-3 py-2 text-sm"
-          >
-            <option value="solaredge">SolarEdge</option>
-            <option value="mock">Simulated (demo)</option>
-          </select>
-        </label>
-        <label className="space-y-1 text-xs">
-          <span className="font-medium">
-            API key{vendor === "mock" ? " (any value)" : ""}
-          </span>
-          <input
-            type="password"
-            value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
-            placeholder={vendor === "solaredge" ? "From monitoring portal → Admin → API access" : "demo"}
-            className="w-full rounded-lg border border-border/70 bg-background px-3 py-2 text-sm"
-          />
-        </label>
-        {needsSystemId ? (
-          <label className="space-y-1 text-xs sm:col-span-2">
-            <span className="font-medium">SolarEdge site id</span>
-            <input
-              value={externalSystemId}
-              onChange={(e) => setExternalSystemId(e.target.value)}
-              placeholder="e.g. 1234567"
-              className="w-full rounded-lg border border-border/70 bg-background px-3 py-2 text-sm"
-            />
-          </label>
-        ) : null}
-      </div>
-      {error ? <p className="text-xs text-rose-500">{error}</p> : null}
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={() => void submit()}
-          disabled={!canSubmit || busy}
-          className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-opacity disabled:opacity-50"
-        >
-          {busy ? "Verifying…" : "Verify and connect"}
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={busy}
-          className="rounded-lg border border-border/70 px-4 py-2 text-xs font-medium"
-        >
-          Cancel
-        </button>
-      </div>
-      <p className="text-[11px] text-muted-foreground">
-        Read-only access. Your key is encrypted at rest and never shown again.
-      </p>
-    </div>
   );
 }
 

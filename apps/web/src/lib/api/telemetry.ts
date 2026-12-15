@@ -9,7 +9,7 @@ import { getApiBaseUrl } from "./env";
 import { getJson, postJson, ApiHttpError } from "./client";
 import { API_ENDPOINTS } from "./endpoints";
 
-export type InverterVendorId = "solaredge" | "enphase" | "fronius" | "sma" | "mock";
+export type InverterVendorId = "solaredge" | "enphase" | "fronius" | "sma" | "pvoutput" | "mock";
 
 export interface InverterConnection {
   siteId: string;

@@ -46,7 +46,7 @@ npm run dev                              # web :3001, api :API_PORT, engine :800
 Checks (what CI runs, plus the smoke scripts):
 
 ```bash
-npm run lint:web && npm run build:web && node apps/web/tests/card-grid.mjs
+npm run lint:web && npm run build:web && node apps/web/tests/card-grid.mjs && node apps/web/tests/inverter-vendors.mjs
 npm --workspace @sip/api run prisma:generate && npm run lint:api && npm run build:api   # lint:api = tsc --noEmit
 python -m py_compile apps/engine/src/main.py && python apps/engine/tests/run_golden.py
 # Need a running API + engine:
@@ -65,6 +65,10 @@ npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prism
 ```
 
 Test strategy and the target test stack: [`docs/testing-strategy.md`](docs/testing-strategy.md).
+
+To exercise measured production and the loss split locally without an inverter, run the dev-only
+PVOutput simulator (`npm run sim:pvoutput`, `PVOUTPUT_API_BASE_URL=http://127.0.0.1:8095`); see
+[`docs/local-testing.md`](docs/local-testing.md).
 
 ## Coding rules
 

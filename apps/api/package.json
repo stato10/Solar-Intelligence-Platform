@@ -12,7 +12,8 @@
     "prisma:migrate:dev": "prisma migrate dev",
     "prisma:migrate:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.spec.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.spec.json && tsc -p tsconfig.scripts.json",
+    "sim:pvoutput": "ts-node scripts/dev/pvoutput-simulator.ts",
     "test": "jest --config jest.config.js",
     "test:cov": "jest --config jest.config.js --coverage",
     "test:e2e": "jest --config jest.e2e.config.js --runInBand"

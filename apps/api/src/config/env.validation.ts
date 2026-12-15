@@ -14,6 +14,18 @@ function ensureNumber(name: string, value: unknown) {
   }
 }
 
+/** Vendor APIs that receive an owner's API key on every sync. */
+const VENDOR_BASE_URL_NAMES = ["PVOUTPUT_API_BASE_URL", "SOLAREDGE_API_BASE_URL"] as const;
+
+function isHttpsUrl(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  try {
+    return new URL(value).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 export function validateEnv(config: EnvInput) {
   if (typeof config.JWT_SECRET !== "string" || config.JWT_SECRET.trim().length < 32) {
     throw new Error("JWT_SECRET must be set and at least 32 characters long");
@@ -37,6 +49,16 @@ export function validateEnv(config: EnvInput) {
     }
     if (telemetryKey === config.JWT_SECRET) {
       throw new Error("TELEMETRY_ENCRYPTION_KEY must differ from JWT_SECRET");
+    }
+  }
+
+  // Telemetry connectors send owners' decrypted vendor keys to these hosts.
+  if (isProduction) {
+    for (const name of VENDOR_BASE_URL_NAMES) {
+      const value = config[name];
+      if (value !== undefined && value !== "" && !isHttpsUrl(value)) {
+        throw new Error(`${name} must be an https URL in production`);
+      }
     }
   }
 
