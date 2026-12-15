@@ -25,6 +25,7 @@ PR or issue and tick it there.
   - [ ] `TRUST_PROXY_HOPS` matches the load-balancer setup
   - [ ] Provider keys (`OPENAI_API_KEY`, `OPENCAGE_API_KEY`, `OPENWEATHER_API_KEY`) present, with spending limits at the vendor
   - [ ] `NEXT_PUBLIC_API_BASE_URL` points to the production API; no secret in any `NEXT_PUBLIC_*`
+- [ ] **Local-testing settings removed:** production `.env` comes from the hosting provider's secrets, never a copy of a dev `.env`. `PVOUTPUT_API_BASE_URL` is unset or `https://pvoutput.org` (not the dev simulator `http://127.0.0.1:8095`; the API refuses to start with a non-https value), the PVOutput simulator (`npm run sim:pvoutput`) is not part of any deploy, and `DEMO_SEED_ENABLED` is off ([`docs/local-testing.md`](local-testing.md))
 - [ ] Images built from production Dockerfiles (non-root, no dev server) — blocked until debt M5 is done
 - [ ] Rollback plan written: previous image tags for web/api/engine, and whether the migration is backward compatible with the previous API version
 - [ ] Release notes / changelog drafted

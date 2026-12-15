@@ -1,6 +1,8 @@
 import type { AiInsightContractOutputV3, DashboardAggregateData } from "@/lib/contracts";
 import { fetchAiInsightsV3, type AiInsightsV3Context } from "@/lib/api/ai-insights";
 import { ApiHttpError } from "@/lib/api/client";
+import { SiteWithoutSystemError } from "@/lib/api/dashboard";
+import { SiteWithoutSystemState } from "@/components/layout/SiteWithoutSystemState";
 import { getSessionCookies, getSessionDashboard, getSessionTariff } from "@/lib/api/session-data";
 import { fetchDeviceProfileBySite } from "@/lib/api/settings-persist";
 import { fetchMarketplaceOpportunities } from "@/lib/api/marketplace";
@@ -69,6 +71,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   //   ?nodata=1                   → force "never-synced"
   //   ?substate=<any substate>    → force a specific substate
   let substate: OnboardingSubstate = "live";
+  let siteWithoutSystem = false;
 
   try {
     const session = await getSessionCookies();
@@ -160,8 +163,11 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       console.warn("Failed to load opportunities dynamically, continuing without them");
     }
   } catch (error) {
-    errorMessage = error instanceof Error ? error.message : "Unknown dashboard error";
+    if (error instanceof SiteWithoutSystemError) siteWithoutSystem = true;
+    else errorMessage = error instanceof Error ? error.message : "Unknown dashboard error";
   }
+
+  if (siteWithoutSystem) return <SiteWithoutSystemState />;
 
   const hasError = Boolean(errorMessage);
   const isDashboardEmpty = !hasError && !dashboardVm;

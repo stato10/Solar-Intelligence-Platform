@@ -1,4 +1,5 @@
 import { Injectable, Logger } from "@nestjs/common";
+import { daysSinceCleaning } from "./days-since-cleaning";
 import { EngineClientService } from "../integrations/engine/engine-client.service";
 import { AirQualityIngestionService } from "../data-ingestion/air-quality-ingestion.service";
 import { FreshnessPolicyService } from "../data-ingestion/freshness-policy.service";
@@ -28,6 +29,8 @@ export type AggregatePersistence = "none" | "site";
 
 export interface AggregateOptions {
   persistence?: AggregatePersistence;
+  /** Server-loaded from the site's solar system; never from the request body. */
+  lastCleaningDate?: string | Date | null;
 }
 
 @Injectable()
@@ -146,6 +149,8 @@ export class DashboardService {
             expectedMonthlyKwh: payload.systemSizeKw * 4 * (1 - lossPercent / 100) * 30
           };
 
+      const cleaningDays = siteBacked ? daysSinceCleaning(options.lastCleaningDate, generatedAt) : undefined;
+
       // ─── Step 3: Call calculation engine ───────────────────────────
       const engine = await this.engineClientService.calculateV1(
         {
@@ -153,7 +158,8 @@ export class DashboardService {
           generatedAt,
           weather: weatherForEngine,
           solar: solarForEngine,
-          tariff: payload.tariff
+          tariff: payload.tariff,
+          ...(cleaningDays !== undefined ? { maintenance: { daysSinceCleaning: cleaningDays } } : {})
         },
         { correlationId }
       );

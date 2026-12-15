@@ -149,7 +149,7 @@ match the asset (`applicability_unknown` never binds). `IL-URBAN-PREMIUM-2026` i
 
 ### Dashboard
 - `POST /api/v1/dashboard/aggregate` — stateless compute; public (client supplies all inputs; powers the anonymous demo). Never reads or writes persisted snapshots, whatever `siteId` is sent. Disabled when `PUBLIC_DEMO_ENABLED=false`
-- `GET /api/v1/dashboard/site/:siteId` **[JWT, ownership-scoped]** — site-backed aggregate built from persisted site/system/tariff records
+- `GET /api/v1/dashboard/site/:siteId` **[JWT, ownership-scoped]** — site-backed aggregate built from persisted site/system/tariff records. 404 when the site is missing or not the caller's; 409 when it has no solar system yet.
 - `POST /api/v1/dashboard/demo/seed` — idempotent local demo seeding (dev tool). Returns 404 unless `DEMO_SEED_ENABLED=true`, or `NODE_ENV` is not `production` and the flag is unset. The demo owner has no password and cannot log in
 
 ### Telemetry (Phase 9) **[JWT, ownership-scoped via site]**

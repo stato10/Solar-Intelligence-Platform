@@ -69,8 +69,21 @@ export async function fetchDashboardAggregate(
  * Preferred entry point for pages: uses the site-backed aggregate when an
  * active site is selected, and degrades to the anonymous demo aggregate
  * when the session is missing/expired (the site endpoint requires a JWT)
- * or the site is gone — instead of surfacing an error page.
+ * or the site is gone — instead of surfacing an error page. A site that
+ * has no solar system yet throws SiteWithoutSystemError instead.
  */
+/**
+ * The owner's active site exists but has no solar system yet (API 409).
+ * Pages show it as an empty state; never replace it with demo data, which
+ * would appear under the site's name as if it were live (TECH_DEBT X20).
+ */
+export class SiteWithoutSystemError extends Error {
+  constructor() {
+    super("This site has no solar system yet. Add your system in Settings to see its data.");
+    this.name = "SiteWithoutSystemError";
+  }
+}
+
 export async function fetchDashboardForSession(
   activeSiteId?: string,
   accessToken?: string,
@@ -81,6 +94,7 @@ export async function fetchDashboardForSession(
       return await fetchDashboardBySiteId(activeSiteId, accessToken);
     } catch (error) {
       const status = error instanceof ApiHttpError ? error.status : undefined;
+      if (status === 409) throw new SiteWithoutSystemError();
       if (status !== 401 && status !== 403 && status !== 404) {
         throw error;
       }

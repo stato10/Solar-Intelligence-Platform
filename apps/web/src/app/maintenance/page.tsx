@@ -1,3 +1,5 @@
+import { SiteWithoutSystemError } from "@/lib/api/dashboard";
+import { SiteWithoutSystemState } from "@/components/layout/SiteWithoutSystemState";
 import type { AiInsightContractOutput, DashboardAggregateData } from "@/lib/contracts";
 import { fetchAiInsights } from "@/lib/api/ai-insights";
 import { ApiHttpError } from "@/lib/api/client";
@@ -40,6 +42,7 @@ export default async function MaintenancePage() {
       }
     }
   } catch (error) {
+    if (error instanceof SiteWithoutSystemError) return <SiteWithoutSystemState />;
     errorMessage = error instanceof Error ? error.message : "Unknown maintenance error";
   }
 

@@ -1,3 +1,5 @@
+import { SiteWithoutSystemError } from "@/lib/api/dashboard";
+import { SiteWithoutSystemState } from "@/components/layout/SiteWithoutSystemState";
 import Link from "next/link";
 import { getSessionDashboard } from "@/lib/api/session-data";
 import { toAutomationPageViewModel } from "@/lib/view-models/automation";
@@ -27,6 +29,7 @@ export default async function AutomationPage() {
     vm = toAutomationPageViewModel(data);
     navBadges = deriveNavBadgeCounts(data);
   } catch (err) {
+    if (err instanceof SiteWithoutSystemError) return <SiteWithoutSystemState />;
     errorMessage = err instanceof Error ? err.message : "Failed to load automation data";
   }
 

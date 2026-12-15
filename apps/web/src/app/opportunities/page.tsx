@@ -1,3 +1,5 @@
+import { SiteWithoutSystemError } from "@/lib/api/dashboard";
+import { SiteWithoutSystemState } from "@/components/layout/SiteWithoutSystemState";
 import { cookies } from "next/headers";
 import { ShoppingBag, Sparkles, PlugZap } from "lucide-react";
 import { getSessionCookies, getSessionDashboard } from "@/lib/api/session-data";
@@ -42,6 +44,7 @@ export default async function OpportunitiesPage() {
       accessToken,
     );
   } catch (err) {
+    if (err instanceof SiteWithoutSystemError) return <SiteWithoutSystemState />;
     errorMessage = err instanceof Error ? err.message : "Failed to load marketplace data";
   }
 

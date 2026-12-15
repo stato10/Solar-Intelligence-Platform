@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { SitesService } from "../domain/sites/sites.service";
 import { SolarSystemsService } from "../domain/solar-systems/solar-systems.service";
 import { TariffsService } from "../domain/tariffs/tariffs.service";
@@ -33,8 +33,11 @@ export class DashboardQueryService {
     const { items: systems } = await this.solarSystemsService.findAll({ siteId });
     const system = systems.length > 0 ? systems[0] : null;
     
+    // 409, not 404: the site exists and is the caller's, it is just not set
+    // up yet. The web shows "add your system" instead of falling back to the
+    // anonymous demo dashboard (TECH_DEBT X20).
     if (!system) {
-      throw new NotFoundException(`No solar system configured for site ${siteId}`);
+      throw new ConflictException("No solar system configured for this site");
     }
 
     const { items: tariffs } = await this.tariffsService.findAll({ siteId });
@@ -64,7 +67,10 @@ export class DashboardQueryService {
     // Telemetry summary and the modeled aggregate are independent — run
     // them in parallel. Telemetry failures must never break the dashboard.
     const [dashboardData, telemetry] = await Promise.all([
-      this.dashboardService.aggregate(payload, correlationId, { persistence: "site" }),
+      this.dashboardService.aggregate(payload, correlationId, {
+        persistence: "site",
+        lastCleaningDate: system.lastCleaningDate
+      }),
       this.telemetryService.getSummary(siteId).catch(() => null)
     ]);
     return {
