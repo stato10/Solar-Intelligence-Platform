@@ -19,7 +19,9 @@ import {
 } from "@/lib/view-models/battery-form";
 import { createBattery, updateBattery } from "../actions";
 
-type Props = { mode: "create"; today: string; battery?: never } | { mode: "update"; today: string; battery: Battery };
+type Props =
+  | { mode: "create"; today: string; siteId: string; battery?: never }
+  | { mode: "update"; today: string; battery: Battery; siteId?: never };
 
 const NUMBER_ROWS: { group: "spec" | "health" | "warranty"; field: NumberField; label: string; hint: string; helper?: string }[] = [
   { group: "spec", field: "nominalCapacityKwh", label: "Nominal capacity", hint: "kWh", helper: "On the datasheet or the label." },
@@ -36,6 +38,7 @@ const NUMBER_ROWS: { group: "spec" | "health" | "warranty"; field: NumberField; 
 export function BatteryFormDialog(props: Props) {
   const initial = () => (props.mode === "update" ? batteryToDraft(props.battery) : emptyBatteryDraft());
   const [open, setOpen] = useState(false);
+  const [original, setOriginal] = useState<BatteryDraft>(initial);
   const [draft, setDraft] = useState<BatteryDraft>(initial);
   const [errors, setErrors] = useState<Partial<Record<keyof BatteryDraft, string>>>({});
   const [serverError, setServerError] = useState<string | null>(null);
@@ -44,7 +47,9 @@ export function BatteryFormDialog(props: Props) {
 
   const onOpenChange = (next: boolean) => {
     if (next) {
-      setDraft(initial());
+      const start = initial();
+      setOriginal(start);
+      setDraft(start);
       setErrors({});
       setServerError(null);
     }
@@ -54,13 +59,13 @@ export function BatteryFormDialog(props: Props) {
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    const parsed = parseBatteryDraft(draft, props.mode, props.today);
+    const parsed = parseBatteryDraft(draft, props.mode, props.today, original);
     setErrors(parsed.errors);
     setServerError(null);
     if (!parsed.payload) return;
     const payload = parsed.payload;
     start(async () => {
-      const result = props.mode === "update" ? await updateBattery(props.battery.id, payload) : await createBattery(payload);
+      const result = props.mode === "update" ? await updateBattery(props.battery.id, payload) : await createBattery(props.siteId, payload);
       if (result.error !== undefined) setServerError(result.error);
       else setOpen(false);
     });

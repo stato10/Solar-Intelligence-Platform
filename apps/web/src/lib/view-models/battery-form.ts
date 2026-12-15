@@ -105,14 +105,30 @@ const isCalendarDate = (value: string) => {
 /**
  * Build the create (mode "create": empty fields left out) or update payload
  * (mode "update": empty fields sent as null to clear them).
+ *
+ * On update, pass the draft the form started from: provenance is sent only for
+ * a field whose value changed or whose group source the owner changed, so an
+ * edit never re-describes values it did not touch (e.g. downgrade a measured
+ * or passport value to the form's default source).
  */
-export function parseBatteryDraft(draft: BatteryDraft, mode: "create" | "update", today: string): ParsedBatteryDraft {
+export function parseBatteryDraft(
+  draft: BatteryDraft,
+  mode: "create" | "update",
+  today: string,
+  original?: BatteryDraft,
+): ParsedBatteryDraft {
   const errors: ParsedBatteryDraft["errors"] = {};
   const payload: BatteryPayload = { provenance: {} };
+  const untouched = (field: string) => {
+    if (mode !== "update" || !original) return false;
+    const sourceKey = HEALTH_FIELDS.has(field) ? "healthSource" : "specSource";
+    const key = field as keyof BatteryDraft;
+    return draft[key].trim() === original[key].trim() && draft[sourceKey] === original[sourceKey];
+  };
   const set = (field: string, value: unknown) => {
     if (value === null && mode === "create") return;
     payload[field] = value;
-    if (value === null || NO_PROVENANCE.has(field)) return;
+    if (value === null || NO_PROVENANCE.has(field) || untouched(field)) return;
     const source = HEALTH_FIELDS.has(field) ? draft.healthSource : draft.specSource;
     const entry: Record<string, string> = { source, reliability: SOURCE_RELIABILITY[source] };
     if (HEALTH_FIELDS.has(field) && draft.stateOfHealthMeasuredAt && isCalendarDate(draft.stateOfHealthMeasuredAt)) {

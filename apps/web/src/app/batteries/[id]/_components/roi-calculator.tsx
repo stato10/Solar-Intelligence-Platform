@@ -32,8 +32,11 @@ export function RoiCalculator({ batteryId, initial, currency, tariffMissing }: P
   const [result, setResult] = useState<BatteryRoiResponse | null>(null);
   const [pending, start] = useTransition();
   const nextKey = useRef(initial.streams.length + 1);
+  // Bumped on every input change, so a slow answer for old inputs is dropped.
+  const revision = useRef(0);
 
   const change = (next: Partial<RoiDraft>) => {
+    revision.current += 1;
     setDraft((d) => ({ ...d, ...next }));
     setResult(null);
   };
@@ -51,8 +54,10 @@ export function RoiCalculator({ batteryId, initial, currency, tariffMissing }: P
     setServerError(null);
     if (!parsed.request) return;
     const request = parsed.request;
+    const sent = revision.current;
     start(async () => {
       const response = await calculateBatteryRoi(batteryId, request);
+      if (sent !== revision.current) return;
       if (response.error !== undefined) setServerError(response.error);
       else setResult(response.data);
     });
@@ -76,7 +81,7 @@ export function RoiCalculator({ batteryId, initial, currency, tariffMissing }: P
               <li key={stream.key} className="rounded-xl border border-border/60 p-4" data-testid="roi-stream">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label htmlFor={`${id}-template`} className="sr-only">Income line {index + 1}</label>
-                  <Select id={`${id}-template`} className="max-w-xs" value={stream.template} onChange={(e) => changeStream(stream.key, { template: e.target.value as StreamTemplateId })}>
+                  <Select id={`${id}-template`} className="max-w-xs" value={stream.template} onChange={(e) => changeStream(stream.key, newStreamDraft(e.target.value as StreamTemplateId, stream.key))}>
                     {TEMPLATE_IDS.map((t) => (
                       <option key={t} value={t}>{STREAM_TEMPLATES[t].title}</option>
                     ))}

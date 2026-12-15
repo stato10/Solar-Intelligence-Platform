@@ -66,6 +66,16 @@ assert.equal(back.nominalCapacityKwh, '10');
 assert.equal(back.installedAt, '2025-05-01');
 assert.equal(back.specSource, 'manufacturer_spec');
 assert.equal(form.batteryTitle(stored), 'Acme X10');
+
+// Review fix: an edit re-describes only what it changed (no silent downgrade).
+const renamed = form.parseBatteryDraft({...back, label: 'Garage'}, 'update', TODAY, back).payload;
+assert.equal(renamed.nominalCapacityKwh, 10, 'values are still sent; the API keeps unchanged ones');
+assert.equal(Object.keys(renamed.provenance).length, 0, 'untouched fields keep their stored provenance');
+const resized = form.parseBatteryDraft({...back, usableCapacityKwh: '9'}, 'update', TODAY, back).payload;
+assert.deepEqual(Object.keys(resized.provenance), ['usableCapacityKwh']);
+const resourced = form.parseBatteryDraft({...back, specSource: 'battery_passport'}, 'update', TODAY, back).payload;
+assert.equal(resourced.provenance.nominalCapacityKwh.source, 'battery_passport', 'a changed group source applies to its values');
+assert.equal('stateOfHealthPercent' in resourced.provenance, false);
 assert.equal(form.batteryTitle({...stored, manufacturer: null, model: null}), '10 kWh battery');
 const facts = form.batteryFacts(stored);
 assert.equal(facts.find((f) => f.label === 'Power').field, 'maxDischargeKw');
@@ -91,6 +101,8 @@ assert.equal(request.revenueStreams[2].basis, 'power');
 assert.equal(request.revenueStreams[2].committedPowerKw, 3);
 assert.equal(roi.parseRoiDraft({...roiDraft, upfrontCost: ''}).request.upfrontCost, undefined);
 assert.ok(roi.parseRoiDraft({...roiDraft, streams: []}).errors.length > 0);
+const zeroPower = {...roiDraft, streams: [{...roi.newStreamDraft('grid_service', 's9'), amount: '0'}]};
+assert.ok(roi.parseRoiDraft(zeroPower).errors.length > 0, 'committed power must be at least 0.001 kW');
 assert.ok(roi.parseRoiDraft({...roiDraft, horizonYears: '31'}).errors.length > 0);
 assert.ok(roi.parseRoiDraft({...roiDraft, upfrontCost: '-1'}).errors.length > 0);
 assert.ok(roi.parseRoiDraft({...roiDraft, streams: [{...roiDraft.streams[0], rate: 'x'}]}).errors.length > 0);

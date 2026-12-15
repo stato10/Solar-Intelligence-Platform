@@ -110,9 +110,9 @@ export interface ParsedRoiDraft {
   errors: string[];
 }
 
-const positive = (raw: string, max: number) => {
+const positive = (raw: string, max: number, min = 0) => {
   const value = Number(raw.trim());
-  return raw.trim() !== "" && Number.isFinite(value) && value >= 0 && value <= max ? value : null;
+  return raw.trim() !== "" && Number.isFinite(value) && value >= min && value <= max ? value : null;
 };
 
 export function parseRoiDraft(draft: RoiDraft): ParsedRoiDraft {
@@ -121,14 +121,15 @@ export function parseRoiDraft(draft: RoiDraft): ParsedRoiDraft {
   if (draft.streams.length > 12) errors.push("At most 12 income lines.");
   const streams: RevenueStreamRequest[] = draft.streams.map((stream, index) => {
     const template = STREAM_TEMPLATES[stream.template];
-    const amount = positive(stream.amount, template.basis === "power" ? 1_000_000 : 100_000_000);
+    // A committed power must be at least 0.001 kW (API bound); energy may be 0.
+    const amount = template.basis === "power" ? positive(stream.amount, 1_000_000, 0.001) : positive(stream.amount, 100_000_000);
     const rate = positive(stream.rate, template.basis === "power" ? 1_000_000 : 1000);
     if (amount === null || rate === null) errors.push(`Line ${index + 1} (${template.title}): enter both numbers.`);
     const id = `${stream.template.replace(/_/g, "-")}-${index + 1}`;
     const base: RevenueStreamRequest = { id, kind: template.kind, basis: template.basis };
     if (template.ruleCode) base.regulatoryRuleCode = template.ruleCode;
     if (template.basis === "power") {
-      return { ...base, committedPowerKw: amount || 0.001, valuePerKwYear: rate ?? 0, window: "evening_peak", expectedDispatchHoursPerYear: 100 };
+      return { ...base, committedPowerKw: amount ?? 0.001, valuePerKwYear: rate ?? 0, window: "evening_peak", expectedDispatchHoursPerYear: 100 };
     }
     return { ...base, annualEnergyKwh: amount ?? 0, valuePerKwh: rate ?? 0 };
   });

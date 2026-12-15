@@ -49,9 +49,15 @@ async function call(method: "POST" | "PATCH" | "DELETE", path: string, body?: un
   }
 }
 
-export async function createBattery(payload: Record<string, unknown>): Promise<Result<Battery>> {
+/**
+ * `siteId` is the site the page showed. It must still be the active site, so a
+ * site switch in another tab cannot put the battery on a site the owner did
+ * not see. The API checks that the site belongs to the caller.
+ */
+export async function createBattery(siteId: string, payload: Record<string, unknown>): Promise<Result<Battery>> {
   const { activeSiteId } = await getSessionCookies();
   if (!activeSiteId || !UUID.test(activeSiteId)) return { error: "Choose a site first." };
+  if (siteId !== activeSiteId) return { error: "You switched to another site. Reload the page and add the battery again." };
   if (!isRecord(payload)) return { error: "Check the values and try again." };
   const result = await call("POST", "/batteries", { ...payload, siteId: activeSiteId });
   if (result.error !== undefined) return { error: result.error };

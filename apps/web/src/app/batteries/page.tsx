@@ -49,7 +49,7 @@ export default async function BatteriesPage() {
 
   return (
     <div className="space-y-6">
-      {header(<BatteryFormDialog key={activeSiteId} mode="create" today={today} />)}
+      {header(<BatteryFormDialog key={activeSiteId} mode="create" siteId={activeSiteId} today={today} />)}
       {batteries.length === 0 ? (
         <section className="glass-card rounded-2xl p-8 text-card-foreground" data-testid="batteries-empty">
           <h2 className="text-lg font-semibold">No battery recorded yet</h2>

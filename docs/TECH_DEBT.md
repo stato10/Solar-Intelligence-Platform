@@ -86,6 +86,7 @@ in the PRs linked from those ADRs.
 | 13 | X12 | Data | Battery SoH and cycle count are typed in, not measured; no history | `Battery` | 3 | 2 | 4 | **10** | Ingest BMS/inverter battery telemetry into a time-series table, provenance `bms_telemetry / measured` |
 | 14 | X17 | Engine | Decline rule mixes seasonal model error with soiling | `recurring-fault.engine.ts` | 2 | 2 | 3 | **10** | After a year of a site's history, calibrate per month (seasonal profile) instead of the trailing 90 days; re-run the PVDAQ backtest |
 | 15 | X10 | Engine | No correction model on top of the PVGIS/weather baseline | `apps/engine` | 3 | 2 | 4 | **10** | Train on `equipmentCorrectionKwh` (module temperature, actual power, clear-sky index, clipping, recent error); shadow mode first |
+| 16 | X29 | Web | Loss card: one-day headline and the self-consumption/export rows round to whole units ("₪0 / typical day" while the split shows ₪0.80), and the `> 50` action threshold was set for the old monthly figure | `LossIntelligenceCard.tsx` | 2 | 1 | 1 | **15** | Two decimals for one-day amounts; daily threshold (e.g. monthly leakage > 50) |
 
 **Watch** (no work until something changes; re-check weekly):
 - Final Israeli decision on the urban premium and on low-voltage PV regulation → update the

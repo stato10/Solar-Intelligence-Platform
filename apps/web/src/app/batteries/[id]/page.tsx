@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { getSessionCookies, getSessionTariff } from "@/lib/api/session-data";
 import { fetchBattery } from "@/lib/api/batteries";
 import { batteryTitle } from "@/lib/view-models/battery-form";
+import { settingsFormKey } from "@/lib/sites/active-site";
 import { defaultRoiDraft } from "@/lib/view-models/battery-roi";
 import { RoiCalculator } from "./_components/roi-calculator";
 
@@ -37,7 +38,7 @@ export default async function BatteryRoiPage({ params }: { params: Promise<{ id:
         subtitle={`${usableKwh} kWh usable. Add the ways this battery earns or saves; income that relies on a rule not yet in force is shown apart, as a scenario.`}
         icon={Calculator}
       />
-      <RoiCalculator key={`${battery.id}:${battery.updatedAt}`} batteryId={battery.id} initial={draft} currency={tariff?.currency ?? null} tariffMissing={!tariff} />
+      <RoiCalculator key={`${settingsFormKey(activeSiteId)}:${battery.id}:${battery.updatedAt}`} batteryId={battery.id} initial={draft} currency={tariff?.currency ?? null} tariffMissing={!tariff} />
     </div>
   );
 }
