@@ -104,7 +104,7 @@ export class IntelligenceEvaluatorService {
 
     let lossBreakdown: LossBreakdown | LossBreakdownFailure | null = null;
     try {
-      lossBreakdown = this.lossEngine.calculateLoss({
+      const calculated = this.lossEngine.calculateLoss({
         expectedKwh: expected,
         actualKwh: actualProduction,
         mode,
@@ -115,6 +115,7 @@ export class IntelligenceEvaluatorService {
         weather: lossWeather,
         ...(period ? { weatherAdjustedExpectedKwh: period.weatherAdjustedKwh } : {})
       });
+      lossBreakdown = period && calculated ? { ...calculated, periodDate: period.date } : calculated;
     } catch (e) {
       this.logger.error("Calculation failed for explicit loss breakdown", e instanceof Error ? e.stack : e);
       lossBreakdown = {

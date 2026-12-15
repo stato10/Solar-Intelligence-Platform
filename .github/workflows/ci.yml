@@ -50,6 +50,9 @@ jobs:
       - name: Site selector tests
         run: node apps/web/tests/site-selector.mjs
 
+      - name: Loss card tests
+        run: node apps/web/tests/loss-card.mjs
+
       - name: Build web
         run: npm run build:web
 

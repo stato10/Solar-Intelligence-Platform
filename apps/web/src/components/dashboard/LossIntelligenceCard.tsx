@@ -5,20 +5,12 @@ import { AlertCircle, ArrowDownRight, Info, ShieldAlert, BadgeInfo } from "lucid
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils/formatters";
 import { useCurrency } from "@/hooks/use-currency";
-
-interface LossBreakdown {
-  mode: "forecast" | "estimated" | "real";
-  totalLossKwh: number;
-  totalMoneyLossIls: number;
-  selfConsumptionLossIls: number;
-  exportLossIls: number;
-  confidence: "low" | "medium" | "high";
-  confidenceScore: number;
-  causes?: { dust?: number; temperature?: number; clouds?: number; };
-}
+import type { IntelligenceLossBreakdown } from "@/lib/contracts/dashboard";
+import { lossCardView } from "@/lib/view-models/loss-card";
+import { LossSplitBreakdown } from "./LossSplitBreakdown";
 
 interface LossIntelligenceCardProps {
-  lossBreakdown?: LossBreakdown;
+  lossBreakdown?: IntelligenceLossBreakdown;
   className?: string;
 }
 
@@ -39,6 +31,7 @@ export function LossIntelligenceCard({ lossBreakdown, className = "" }: LossInte
   const { mode, totalMoneyLossIls, selfConsumptionLossIls, exportLossIls, confidence } = lossBreakdown;
   const money = (value: number) =>
     formatCurrency(Math.round(value), { currency, locale, decimals: 0 });
+  const view = lossCardView(lossBreakdown);
 
   // Determine styling based on Mode
   const isEstimated = mode === "estimated";
@@ -90,8 +83,11 @@ export function LossIntelligenceCard({ lossBreakdown, className = "" }: LossInte
               <span className="text-5xl font-black tracking-tighter text-white">
                 {money(totalMoneyLossIls)}
               </span>
-              <span className="text-lg font-medium text-slate-500">/mo</span>
+              <span className="text-lg font-medium text-slate-500" data-testid="loss-period-label">
+                {view.periodLabel}
+              </span>
             </div>
+            <p className="text-xs text-slate-500">{view.periodDescription}</p>
             {totalMoneyLossIls > 50 && (
               <div className="flex items-center mt-2 text-rose-400 font-medium text-sm gap-1 bg-rose-500/10 w-fit px-2 py-1 rounded">
                 <ArrowDownRight className="w-4 h-4" />
@@ -147,6 +143,14 @@ export function LossIntelligenceCard({ lossBreakdown, className = "" }: LossInte
           </div>
 
         </div>
+
+        {view.split ? (
+          <div className="mt-6">
+            <LossSplitBreakdown split={view.split} money={money} />
+          </div>
+        ) : view.splitUnavailableNote ? (
+          <p className="mt-6 border-t border-slate-800 pt-4 text-xs text-slate-500">{view.splitUnavailableNote}</p>
+        ) : null}
       </CardContent>
     </Card>
   );

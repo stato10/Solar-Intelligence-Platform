@@ -39,6 +39,8 @@ describe("IntelligenceEvaluatorService with a measured day (ADR-0011)", () => {
     });
     expect(result.mode).toBe("estimated");
     expect(result.attribution).toEqual({ available: false, reason: "no_telemetry" });
+    // A typical day, not a measured one.
+    expect(result.periodDate).toBeUndefined();
   });
 
   it("uses yesterday's measured production and weather and reports the split", () => {
@@ -58,6 +60,7 @@ describe("IntelligenceEvaluatorService with a measured day (ADR-0011)", () => {
       }
     });
     expect(result.mode).toBe("real");
+    expect(result.periodDate).toBe("2026-12-13");
     expect(result.attribution).toMatchObject({ available: true, weatherBasis: "period" });
     if (!result.attribution.available) throw new Error("expected a split");
     // The measured day's baseline (70 % of typical) explains 30 points of the 50 % gap.

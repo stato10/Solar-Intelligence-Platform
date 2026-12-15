@@ -194,7 +194,9 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   const lossBreakdown = usableLossBreakdown(dashboard?.intelligence?.lossBreakdown) ?? undefined;
   const headroomMonthlyIls = dashboard?.intelligence?.profit?.headroomMonthlyIls ?? 0;
   const currentMonthlyIls = dashboard?.intelligence?.profit?.currentMonthlyIls ?? 0;
-  const maintenanceLeakage = lossBreakdown?.totalMoneyLossIls ?? 0;
+  // Monthly soiling + heat leakage. The loss card's total is one day (a
+  // typical or a measured one), so it must not feed a "/mo" figure (X23).
+  const maintenanceLeakage = dashboard?.intelligence?.profit?.maintenanceLeakageMonthlyIls ?? 0;
   const mode = lossBreakdown?.mode ?? "forecast";
 
   // --- Action lane routing (spec: docs/redesign/02-dashboard.md §8) ----------
