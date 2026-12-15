@@ -15,7 +15,9 @@ import {
   shouldTagAsEstimated,
   type OnboardingSubstate,
 } from "@/lib/view-models/onboarding";
+import { cardGridColumns } from "@/lib/layout/card-grid";
 import { DashboardEmptyState, DashboardErrorState } from "./_components/dashboard-state";
+import { DashboardCockpit } from "./_components/dashboard-cockpit";
 
 // Primary column
 import { HeroInsightCard } from "@/components/dashboard/HeroInsightCard";
@@ -33,13 +35,11 @@ import { SavingsPanel } from "@/components/dashboard/SavingsPanel";
 import { AiDeepDiveAccordion } from "@/components/dashboard/AiDeepDiveAccordion";
 
 // Right panel
-import { PerformanceStatsGrid } from "@/components/dashboard/PerformanceStatsGrid";
-import { WhatIfSimulator } from "@/components/dashboard/WhatIfSimulator";
 import { UsageWindowCard } from "@/components/dashboard/UsageWindowCard";
-import { HardwareConnectCta } from "@/components/dashboard/HardwareConnectCta";
 
 import { OnboardingDialog } from "@/components/dashboard/OnboardingDialog";
 import { UpgradeStudioCta } from "@/components/dashboard/UpgradeStudioCta";
+import { HardwareConnectCta } from "@/components/dashboard/HardwareConnectCta";
 
 interface DashboardPageProps {
   // Next.js 15+: `searchParams` is a Promise (async dynamic params).
@@ -230,6 +230,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   const { alertCount, maintenanceCount, hasNewOpportunity } =
     deriveNavBadgeCounts(dashboard);
 
+  const showHardwareCta = replaceHero || renderStaleRibbon || mode !== "real";
+
   return (
     <div className="relative pb-12">
       <OnboardingDialog />
@@ -243,146 +245,140 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         maintenanceCount={maintenanceCount}
         hasNewOpportunity={hasNewOpportunity}
       />
-      <div id="connect" className="scroll-mt-24"></div>
+      {/* `#connect` lands on the connect CTA when it is shown (below). */}
+      {showHardwareCta ? null : <div id="connect" className="scroll-mt-24"></div>}
 
-      <div className="grid grid-cols-1 gap-8 xl:grid-cols-[1fr_360px]">
+      {/* Layout: a two-column top band (priority stream + numeric cockpit),
+           then full-width rows. Every row is a CSS grid that fills its width
+           at each breakpoint, so neither column leaves an empty area below
+           it (see globals.css `.fill-grid`). */}
+      <div className="space-y-6 md:space-y-8">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-8">
+          {/* LEFT — status → hero → connect CTA. The hero grows to the cockpit's height. */}
+          <section className="flex min-w-0 flex-col gap-6 md:gap-8" data-layout="stream">
+            {/* Live-data transparency: are these numbers backed by real
+                provider data at the site's coordinates, or fallbacks? */}
+            <LiveDataStatusBadge providers={dashboard?.providers} />
+            <UpgradeStudioCta />
 
-        {/* LEFT COLUMN — priority stream: hero → lanes → supporting data → AI */}
-        <section className="space-y-8">
-          {/* Live-data transparency: are these numbers backed by real
-              provider data at the site's coordinates, or fallbacks? */}
-          <LiveDataStatusBadge providers={dashboard?.providers} />
-          <UpgradeStudioCta />
+            {/* 0. Stale-telemetry ribbon — Layer 2 of progressive disclosure.
+                 Non-destructive; the last-known dashboard stays visible below. */}
+            {renderStaleRibbon ? (
+              <StaleTelemetryBanner lastSeenIso={dashboard?.generatedAt} />
+            ) : null}
 
-          {/* 0. Stale-telemetry ribbon — Layer 2 of progressive disclosure.
-               Non-destructive; the last-known dashboard stays visible below. */}
-          {renderStaleRibbon ? (
-            <StaleTelemetryBanner lastSeenIso={dashboard?.generatedAt} />
-          ) : null}
-
-          {/* 1. Hero — swaps to ZeroDataHero for the hero-replacing substates
-               (anonymous / no-site / never-synced). The stale-telemetry
-               substate keeps the normal hero visible because the data below
-               it is still meaningful (it's the last-known state). */}
-          {replaceHero ? (
-            <ZeroDataHero substate={substate} />
-          ) : (
-            <HeroInsightCard
-              hero={dashboardVm.hero}
-              opportunities={opportunities}
-              siteId={dashboardVm.siteId}
-              siteName={dashboardVm.siteName}
-            />
-          )}
-
-          {/* 2. Now — high priority actions (only when at risk or when we
-               have a high-priority behavioral decision to act on today). */}
-          {hasNowActions ? (
-            <ActionLane
-              priority="high"
-              subtitle="Needs attention within 48 hours."
-            >
-              {showLossInNow ? (
-                <LossIntelligenceCard lossBreakdown={lossBreakdown} />
-              ) : null}
-              {decisionsByPriority.high.map((decision) => (
-                <EnergyDecisionInsightCard
-                  key={decision.id}
-                  decision={decision}
-                  priority="high"
+            {/* 1. Hero — swaps to ZeroDataHero for the hero-replacing substates
+                 (anonymous / no-site / never-synced). The stale-telemetry
+                 substate keeps the normal hero visible because the data below
+                 it is still meaningful (it's the last-known state). */}
+            <div className="flex flex-1 flex-col *:flex-1">
+              {replaceHero ? (
+                <ZeroDataHero substate={substate} />
+              ) : (
+                <HeroInsightCard
+                  hero={dashboardVm.hero}
                   opportunities={opportunities}
                   siteId={dashboardVm.siteId}
+                  siteName={dashboardVm.siteName}
                 />
-              ))}
-            </ActionLane>
-          ) : null}
+              )}
+            </div>
 
-          {/* 3. Recommended — medium priority (forecasted ROI upgrades). */}
-          {hasRecommendedActions ? (
-            <ActionLane
-              priority="medium"
-              subtitle="Worth looking at this week."
-            >
-              {decisionsByPriority.medium.map((decision) => (
-                <EnergyDecisionInsightCard
-                  key={decision.id}
-                  decision={decision}
-                  priority="medium"
-                  opportunities={opportunities}
-                  siteId={dashboardVm.siteId}
-                />
-              ))}
-            </ActionLane>
-          ) : null}
-
-          {/* 4. Explore later — low-priority / low-confidence suggestions.
-               Rendered as a tight `rows` lane so they read as secondary. */}
-          {hasExploreActions ? (
-            <ActionLane
-              priority="low"
-              subtitle="Long-payback ideas and low-confidence suggestions."
-            >
-              {decisionsByPriority.low.map((decision) => (
-                <EnergyDecisionInsightCard
-                  key={decision.id}
-                  decision={decision}
-                  priority="low"
-                  opportunities={opportunities}
-                  siteId={dashboardVm.siteId}
-                  compact
-                />
-              ))}
-            </ActionLane>
-          ) : null}
-
-          {/* 5. Supporting data row — compact financial + maintenance snapshot.
-               Wrapped in EstimatedSurface while in zero-data so numbers read
-               as forecasts, not as committed facts. */}
-          <section
-            aria-label="Supporting data"
-            className="grid gap-4 md:grid-cols-2"
-          >
-            <EstimatedSurface active={isEstimated}>
-              <MaintenancePanel maintenance={dashboardVm.maintenance} />
-            </EstimatedSurface>
-            <EstimatedSurface active={isEstimated}>
-              <SavingsPanel savings={dashboardVm.savings} />
-            </EstimatedSurface>
+            {/* Always present while unconnected; the destination of the
+                 zero-data hero, the loss card and the stale ribbon. */}
+            {showHardwareCta ? (
+              <div id="connect" className="scroll-mt-24">
+                <HardwareConnectCta />
+              </div>
+            ) : null}
           </section>
 
-          {/* 6. AI deep-dive — collapsed by default, demoted below the fold.
-               Suppressed in zero-data: there is no real telemetry for the
-               engine to dive into, so the accordion would only advertise an
-               empty panel. */}
-          {!isNoData ? (
-            <AiDeepDiveAccordion
-              data={aiInsights as AiInsightContractOutputV3 | null}
-              errorMessage={aiInsightsError}
-            />
-          ) : null}
-        </section>
+          <DashboardCockpit
+            performance={dashboardVm.performance}
+            currentMonthlyIls={currentMonthlyIls}
+            maintenanceLeakageMonthlyIls={maintenanceLeakage}
+            headroomMonthlyIls={headroomMonthlyIls}
+            isEstimated={isEstimated}
+            dimmed={replaceHero}
+            substate={substate}
+          />
+        </div>
 
-        {/* RIGHT COLUMN — numeric cockpit + connect-system CTA.
-             In zero-data mode the whole aside is dimmed (spec 12 §3) so the
-             dominant action remains the Connect CTA in the hero. */}
-        <aside
-          className={`space-y-4 ${replaceHero ? "opacity-75" : ""}`.trim()}
-          data-estimated={isEstimated ? "true" : undefined}
-          data-substate={substate}
+        {/* 2. Now — high priority actions (only when at risk or when we
+             have a high-priority behavioral decision to act on today). */}
+        {hasNowActions ? (
+          <ActionLane
+            priority="high"
+            subtitle="Needs attention within 48 hours."
+          >
+            {showLossInNow ? (
+              <LossIntelligenceCard lossBreakdown={lossBreakdown} />
+            ) : null}
+            {decisionsByPriority.high.map((decision) => (
+              <EnergyDecisionInsightCard
+                key={decision.id}
+                decision={decision}
+                priority="high"
+                opportunities={opportunities}
+                siteId={dashboardVm.siteId}
+              />
+            ))}
+          </ActionLane>
+        ) : null}
+
+        {/* 3. Recommended — medium priority (forecasted ROI upgrades). */}
+        {hasRecommendedActions ? (
+          <ActionLane
+            priority="medium"
+            subtitle="Worth looking at this week."
+          >
+            {decisionsByPriority.medium.map((decision) => (
+              <EnergyDecisionInsightCard
+                key={decision.id}
+                decision={decision}
+                priority="medium"
+                opportunities={opportunities}
+                siteId={dashboardVm.siteId}
+              />
+            ))}
+          </ActionLane>
+        ) : null}
+
+        {/* 4. Explore later — low-priority / low-confidence suggestions.
+             Rendered as a tight `rows` lane so they read as secondary. */}
+        {hasExploreActions ? (
+          <ActionLane
+            priority="low"
+            subtitle="Long-payback ideas and low-confidence suggestions."
+          >
+            {decisionsByPriority.low.map((decision) => (
+              <EnergyDecisionInsightCard
+                key={decision.id}
+                decision={decision}
+                priority="low"
+                opportunities={opportunities}
+                siteId={dashboardVm.siteId}
+                compact
+              />
+            ))}
+          </ActionLane>
+        ) : null}
+
+        {/* Supporting data — compact financial, maintenance and usage cards
+             in one grid. Wrapped in EstimatedSurface while in zero-data so
+             numbers read as forecasts, not as committed facts. */}
+        <section
+          aria-label="Supporting data"
+          className={`fill-grid grid grid-cols-1 gap-4 ${cardGridColumns(3)}`}
         >
           <EstimatedSurface active={isEstimated}>
-            <PerformanceStatsGrid performance={dashboardVm.performance} />
+            <MaintenancePanel maintenance={dashboardVm.maintenance} />
           </EstimatedSurface>
-
           <EstimatedSurface active={isEstimated}>
-            <WhatIfSimulator
-              currentMonthlyIls={currentMonthlyIls}
-              maintenanceLeakageMonthlyIls={maintenanceLeakage}
-              headroomMonthlyIls={headroomMonthlyIls}
-            />
+            <SavingsPanel savings={dashboardVm.savings} />
           </EstimatedSurface>
-
-          <EstimatedSurface active={isEstimated}>
+          {/* Part of the cockpit before: dimmed in zero-data like it. */}
+          <EstimatedSurface active={isEstimated} className={replaceHero ? "opacity-75" : undefined}>
             <UsageWindowCard
               usageWindow={dashboardVm.usageWindow}
               opportunities={opportunities}
@@ -390,12 +386,18 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
             />
           </EstimatedSurface>
 
-          {/* HardwareConnectCta is always present while unconnected; it is
-               the primary destination of the zero-data hero and the stale
-               ribbon's "Troubleshoot" CTA. */}
-          {(replaceHero || renderStaleRibbon || mode !== "real") && <HardwareConnectCta />}
-        </aside>
+        </section>
 
+        {/* 6. AI deep-dive — collapsed by default, demoted below the fold.
+             Suppressed in zero-data: there is no real telemetry for the
+             engine to dive into, so the accordion would only advertise an
+             empty panel. */}
+        {!isNoData ? (
+          <AiDeepDiveAccordion
+            data={aiInsights as AiInsightContractOutputV3 | null}
+            errorMessage={aiInsightsError}
+          />
+        ) : null}
       </div>
 
       {/* Subtle data provenance — demoted so it doesn't compete with the product UI */}

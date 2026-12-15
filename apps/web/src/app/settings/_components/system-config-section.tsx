@@ -345,7 +345,7 @@ export function SystemConfigSection({
       <div className="rounded-xl border bg-muted/20 p-4 text-sm">
         <p className="font-medium">Next: compare upgrades for this system</p>
         <p className="mt-2 text-xs leading-6 text-muted-foreground">Save your changes first. Upgrade Studio uses saved system details and tariffs, then asks you to import your production and consumption. Unsaved edits and example data are not personal measurements.</p>
-        <Button asChild variant="outline" className="mt-3"><Link href="/upgrades">Continue to data import and battery comparison</Link></Button>
+        <Button asChild variant="outline" className="mt-3 h-auto min-h-10 max-w-full whitespace-normal text-center"><Link href="/upgrades">Continue to data import and battery comparison</Link></Button>
       </div>
       <FormGroup
         title="Installation"

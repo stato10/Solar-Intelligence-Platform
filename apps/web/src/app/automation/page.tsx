@@ -116,7 +116,7 @@ export default async function AutomationPage() {
             recommendations here as your consumption patterns stabilize.
           </article>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="fill-row gap-4">
             {vm.deviceRecommendations.map((device) => (
               <AutomationDeviceCard
                 key={device.id}

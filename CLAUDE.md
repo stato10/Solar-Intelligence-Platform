@@ -46,7 +46,7 @@ npm run dev                              # web :3001, api :API_PORT, engine :800
 Checks (what CI runs, plus the smoke scripts):
 
 ```bash
-npm run lint:web && npm run build:web
+npm run lint:web && npm run build:web && node apps/web/tests/card-grid.mjs
 npm --workspace @sip/api run prisma:generate && npm run lint:api && npm run build:api   # lint:api = tsc --noEmit
 python -m py_compile apps/engine/src/main.py && python apps/engine/tests/run_golden.py
 # Need a running API + engine:
@@ -102,6 +102,13 @@ Test strategy and the target test stack: [`docs/testing-strategy.md`](docs/testi
 - Use design tokens and existing `components/ui` primitives; no hardcoded colors/spacing in feature components.
 - Never put tokens or secrets in `NEXT_PUBLIC_*` vars or in `localStorage` for new code (current storage is debt H1).
 - Keep files under ~300 lines; split large components into steps/hooks.
+- Layout is responsive by default: card collections use a CSS grid that fills every row
+  (`cardGridColumns(count)` in `src/lib/layout/card-grid.ts`, `.fill-grid` to stretch cards to
+  the row height) or `.fill-row` for lists of any length. No side column that leaves an empty
+  area below the other one. Grid items and fieldsets already shrink (`globals.css` base layer);
+  give a flex child that holds text `min-w-0`. Check with
+  `BASE_URL=http://localhost:3001 node apps/web/tests/responsive-check.mjs` (needs Playwright and
+  the running stack; fails on sideways scroll at 360-1920 px).
 
 ## Workflow
 

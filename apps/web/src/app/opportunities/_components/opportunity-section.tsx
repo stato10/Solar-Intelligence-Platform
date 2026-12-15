@@ -146,7 +146,7 @@ export function OpportunitySection({
         </span>
       </header>
 
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="fill-row gap-5">
         {items.map((item) => (
           <div key={item.id} className="relative">
             <OpportunityMarketplaceCard

@@ -84,6 +84,52 @@ body {
     0 10px 30px rgb(0 0 0 / 0.06);
 }
 
+/* Responsive safety net: grid items and fieldsets default to their
+   min-content width, so one long word, input or tab strip can widen the whole
+   page on a phone. Utilities (min-w-*) still win because this is in base. */
+@layer base {
+  fieldset {
+    min-width: 0;
+  }
+
+  .grid > * {
+    min-width: 0;
+  }
+}
+
+/* Layout helpers live in the components layer so a utility class on a card
+   (h-auto, basis-*, flex-none, ...) still overrides them. */
+@layer components {
+  /* Layout grids: cards stretch to the row height so every row ends flush,
+     including cards wrapped in EstimatedSurface (which adds a div). */
+  .fill-grid > * {
+    min-width: 0;
+    height: 100%;
+  }
+
+  .fill-grid > [data-estimated] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .fill-grid > [data-estimated] > :last-child {
+    flex: 1 1 auto;
+  }
+
+  /* Card lists of any length: wrap and let the cards of each row share the full
+     width, so a short last row never leaves an empty gap. Set --fill-row-min on
+     the container to change the narrowest card. */
+  .fill-row {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .fill-row > * {
+    flex: 1 1 var(--fill-row-min, 18rem);
+    min-width: 0;
+  }
+}
+
 .state-good {
   border-color: color-mix(in oklch, var(--success) 55%, var(--border));
   background: color-mix(in oklch, var(--success) 9%, var(--card));

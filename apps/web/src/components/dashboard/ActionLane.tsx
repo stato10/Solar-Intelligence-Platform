@@ -3,6 +3,7 @@
 import type { MouseEvent, ReactNode } from "react";
 import { Children } from "react";
 import { cn } from "@/lib/utils";
+import { cardGridColumns } from "@/lib/layout/card-grid";
 import { track } from "@/lib/analytics/client";
 
 /**
@@ -124,7 +125,7 @@ export function ActionLane({
           className={cn(
             resolvedLayout === "rows" && "space-y-2",
             resolvedLayout === "stack" && "space-y-4",
-            resolvedLayout === "grid" && "grid grid-cols-1 gap-4 md:grid-cols-2",
+            resolvedLayout === "grid" && `fill-grid grid grid-cols-1 gap-4 ${cardGridColumns(Children.toArray(children).length)}`,
           )}
           // Capture-phase click instrumentation for every card in the lane
           // (doc 02 §9 `action_card_click`). Only interactive targets count
