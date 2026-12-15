@@ -41,6 +41,9 @@ jobs:
       - name: Card grid layout tests
         run: node apps/web/tests/card-grid.mjs
 
+      - name: Inverter vendor form tests
+        run: node apps/web/tests/inverter-vendors.mjs
+
       - name: Build web
         run: npm run build:web
 

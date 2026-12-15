@@ -22,6 +22,12 @@ import {
 import { FormRow } from "./form-row";
 import { SettingsSection } from "./settings-section";
 import { track } from "@/lib/analytics/client";
+import {
+  canConnectInverter,
+  INVERTER_VENDOR_FORMS,
+  INVERTER_VENDOR_OPTIONS,
+  type InverterVendorOption,
+} from "@/lib/integrations/inverter-vendors";
 
 export type IntegrationStatus = "connected" | "disconnected" | "error";
 export type IntegrationKind =
@@ -39,7 +45,7 @@ export interface IntegrationItem {
   status: IntegrationStatus;
 }
 
-export type InverterVendorOption = "solaredge" | "mock";
+export type { InverterVendorOption };
 
 export interface ConnectInverterInput {
   vendor: InverterVendorOption;
@@ -202,8 +208,8 @@ function InverterConnectForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const needsSystemId = vendor === "solaredge";
-  const canSubmit = apiKey.trim().length > 0 && (!needsSystemId || externalSystemId.trim().length > 0);
+  const form = INVERTER_VENDOR_FORMS[vendor];
+  const canSubmit = canConnectInverter(vendor, apiKey, externalSystemId);
 
   const submit = async () => {
     if (!canSubmit || busy) return;
@@ -213,7 +219,7 @@ function InverterConnectForm({
       await onSubmit({
         vendor,
         apiKey: apiKey.trim(),
-        externalSystemId: externalSystemId.trim() || undefined,
+        externalSystemId: form.systemId ? externalSystemId.trim() : undefined,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not connect the inverter.");
@@ -235,29 +241,33 @@ function InverterConnectForm({
             onChange={(e) => setVendor(e.target.value as InverterVendorOption)}
             className="w-full rounded-lg border border-border/70 bg-background px-3 py-2 text-sm"
           >
-            <option value="solaredge">SolarEdge</option>
-            <option value="mock">Simulated (demo)</option>
+            {INVERTER_VENDOR_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {INVERTER_VENDOR_FORMS[option].label}
+              </option>
+            ))}
           </select>
         </label>
         <label className="space-y-1 text-xs">
           <span className="font-medium">
-            API key{vendor === "mock" ? " (any value)" : ""}
+            API key{form.anyKey ? " (any value)" : ""}
           </span>
           <input
             type="password"
             value={apiKey}
             onChange={(e) => setApiKey(e.target.value)}
-            placeholder={vendor === "solaredge" ? "From monitoring portal → Admin → API access" : "demo"}
+            placeholder={form.keyPlaceholder}
             className="w-full rounded-lg border border-border/70 bg-background px-3 py-2 text-sm"
           />
         </label>
-        {needsSystemId ? (
+        {form.systemId ? (
           <label className="space-y-1 text-xs sm:col-span-2">
-            <span className="font-medium">SolarEdge site id</span>
+            <span className="font-medium">{form.systemId.label}</span>
             <input
               value={externalSystemId}
               onChange={(e) => setExternalSystemId(e.target.value)}
-              placeholder="e.g. 1234567"
+              inputMode="numeric"
+              placeholder={form.systemId.placeholder}
               className="w-full rounded-lg border border-border/70 bg-background px-3 py-2 text-sm"
             />
           </label>

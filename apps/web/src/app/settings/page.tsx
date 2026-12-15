@@ -167,6 +167,8 @@ function inverterVendorLabel(vendor: string): string {
       return "Fronius";
     case "sma":
       return "SMA";
+    case "pvoutput":
+      return "PVOutput";
     case "mock":
       return "Simulated";
     default:
