@@ -93,12 +93,12 @@ export function AlertsList({ alerts, categoryCounts }: AlertsListProps) {
               className={`rounded-xl border px-4 py-3.5 transition-shadow duration-200 hover:shadow-md ${SEVERITY_STYLES[alert.severity]}`}
             >
               <div className="flex items-start gap-3">
-                <div className="flex items-start gap-2.5 flex-1">
+                <div className="flex min-w-0 flex-1 items-start gap-2.5">
                   <div className="mt-1 flex flex-col items-center gap-1">
                     <div className={`h-2.5 w-2.5 rounded-full ${SEVERITY_DOT[alert.severity]}`} />
                   </div>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-sm font-semibold">{alert.title}</h3>
                       <span className="rounded-full bg-muted/50 px-2 py-0.5 text-[10px] text-muted-foreground capitalize">
                         {alert.category}

@@ -303,7 +303,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Main content container */}
-      <main className="flex min-h-screen flex-1 flex-col lg:pl-64">
+      <main className="flex min-h-screen min-w-0 flex-1 flex-col lg:pl-64">
         {/* Mobile top bar */}
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-800 bg-slate-950 px-4 shadow-sm lg:hidden">
           <div className="flex items-center gap-3">
@@ -329,7 +329,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <div className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-8 sm:px-6 lg:px-8 2xl:max-w-[1800px]">
+        <div className="mx-auto w-full min-w-0 max-w-[1600px] flex-1 px-4 py-8 sm:px-6 lg:px-8 2xl:max-w-[1800px]">
           {children}
         </div>
       </main>

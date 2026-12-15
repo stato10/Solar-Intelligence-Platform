@@ -279,7 +279,7 @@ export default async function SavingsPage() {
           <p className="mb-4 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
             Savings Opportunities
           </p>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="fill-row gap-4">
             {vm.opportunities.map((opp) => {
               const OppIcon = OPPORTUNITY_ICONS[opp.type] ?? Sparkles;
               return (

@@ -38,6 +38,9 @@ jobs:
       - name: Onboarding cleaning-date tests
         run: node apps/web/tests/cleaning-date.mjs
 
+      - name: Card grid layout tests
+        run: node apps/web/tests/card-grid.mjs
+
       - name: Build web
         run: npm run build:web
 
