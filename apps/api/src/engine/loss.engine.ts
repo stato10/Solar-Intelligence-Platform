@@ -49,6 +49,12 @@ export interface LossBreakdown {
     clouds?: number;
   };
   attribution: LossAttribution | LossAttributionUnavailable;
+  /**
+   * Site-local day (YYYY-MM-DD) the values describe when they come from a
+   * measured day (ADR-0011). Without it, every kWh/money value is one typical
+   * day of the benchmark, not a month.
+   */
+  periodDate?: string;
 }
 
 /** Returned instead of a split when it would not be meaningful. */

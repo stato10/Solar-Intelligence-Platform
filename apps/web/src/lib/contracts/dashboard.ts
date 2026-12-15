@@ -132,7 +132,12 @@ export interface IntelligenceLossBreakdown {
     temperature?: number;
     clouds?: number;
   };
-  /** Weather error vs equipment correction (ADR-0010). Not yet shown in the UI. */
+  /**
+   * Site-local day (YYYY-MM-DD) of a measured day (ADR-0011). Without it the
+   * values describe one typical day of the benchmark, never a month.
+   */
+  periodDate?: string;
+  /** Weather error vs equipment correction (ADR-0010), shown on the loss card. */
   attribution?:
     | {
         available: true;

@@ -5,20 +5,12 @@ import { AlertCircle, ArrowDownRight, Info, ShieldAlert, BadgeInfo } from "lucid
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils/formatters";
 import { useCurrency } from "@/hooks/use-currency";
-
-interface LossBreakdown {
-  mode: "forecast" | "estimated" | "real";
-  totalLossKwh: number;
-  totalMoneyLossIls: number;
-  selfConsumptionLossIls: number;
-  exportLossIls: number;
-  confidence: "low" | "medium" | "high";
-  confidenceScore: number;
-  causes?: { dust?: number; temperature?: number; clouds?: number; };
-}
+import type { IntelligenceLossBreakdown } from "@/lib/contracts/dashboard";
+import { lossCardView } from "@/lib/view-models/loss-card";
+import { LossSplitBreakdown } from "./LossSplitBreakdown";
 
 interface LossIntelligenceCardProps {
-  lossBreakdown?: LossBreakdown;
+  lossBreakdown?: IntelligenceLossBreakdown;
   className?: string;
 }
 
@@ -27,8 +19,8 @@ export function LossIntelligenceCard({ lossBreakdown, className = "" }: LossInte
 
   if (!lossBreakdown) {
     return (
-      <Card className={`border-slate-800 bg-slate-900 shadow-sm ${className}`}>
-        <CardContent className="p-6 flex items-center gap-4 text-slate-400">
+      <Card className={`shadow-sm ${className}`}>
+        <CardContent className="p-6 flex items-center gap-4 text-muted-foreground">
           <Info className="w-5 h-5" />
           <span>No loss estimation data available at this time.</span>
         </CardContent>
@@ -39,6 +31,15 @@ export function LossIntelligenceCard({ lossBreakdown, className = "" }: LossInte
   const { mode, totalMoneyLossIls, selfConsumptionLossIls, exportLossIls, confidence } = lossBreakdown;
   const money = (value: number) =>
     formatCurrency(Math.round(value), { currency, locale, decimals: 0 });
+  const view = lossCardView(lossBreakdown);
+  const preciseMoney = (value: number) => formatCurrency(value, { currency, locale, decimals: 2 });
+  // With a measured split the equipment part decides; otherwise the old
+  // threshold on the (one-day) total stays.
+  const actionRequired = view.split
+    ? view.split.verdict === "equipment_loss"
+    : totalMoneyLossIls > 50;
+  const barWidth = (part: number) =>
+    `${Math.max(5, totalMoneyLossIls > 0 ? (part / totalMoneyLossIls) * 100 : 0)}%`;
 
   // Determine styling based on Mode
   const isEstimated = mode === "estimated";
@@ -53,26 +54,26 @@ export function LossIntelligenceCard({ lossBreakdown, className = "" }: LossInte
   const TitleIcon = isReal ? ShieldAlert : isEstimated ? AlertCircle : BadgeInfo;
 
   return (
-    <Card className={`overflow-hidden border-slate-800 bg-slate-950 shadow-xl ${className}`}>
+    <Card className={`overflow-hidden shadow-sm ${className}`}>
       {/* Dynamic Header Block */}
       <div className={`p-5 border-b bg-gradient-to-r ${headerTheme} flex items-start justify-between`}>
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <TitleIcon className="w-5 h-5" />
-            <h3 className="font-bold text-lg text-white">
+            <h3 className="font-bold text-lg text-foreground">
               {mode === "forecast" && "Potential Performance Loop"}
               {mode === "estimated" && "Estimated Value Loss"}
               {mode === "real" && "Real Verified Loss"}
             </h3>
             <Badge variant="outline" className={`ml-2 uppercase tracking-tight text-[10px] ${
-              confidence === "high" ? "border-emerald-500/30 text-emerald-400" :
-              confidence === "medium" ? "border-amber-500/30 text-amber-400" :
-              "border-slate-500/30 text-slate-400"
+              confidence === "high" ? "border-emerald-500/30 text-emerald-600 dark:text-emerald-400" :
+              confidence === "medium" ? "border-amber-500/30 text-amber-700 dark:text-amber-400" :
+              "border-border text-muted-foreground"
             }`}>
               {confidence} CONFIDENCE
             </Badge>
           </div>
-          <p className="text-sm opacity-80 pl-7">
+          <p className="text-sm text-muted-foreground pl-7">
             {mode === "forecast" && "Based heavily on historical PVGIS expectations."}
             {mode === "estimated" && "Extrapolated from real-time regional weather physics."}
             {mode === "real" && "Driven by live telemetry from your smart inverter."}
@@ -81,19 +82,22 @@ export function LossIntelligenceCard({ lossBreakdown, className = "" }: LossInte
       </div>
 
       <CardContent className="p-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="flex flex-col gap-6">
           
           {/* Main Hook */}
           <div className="space-y-2">
-            <p className="text-sm font-medium text-slate-400 uppercase tracking-widest">Calculated Deficit</p>
-            <div className="flex items-baseline gap-2">
-              <span className="text-5xl font-black tracking-tighter text-white">
+            <p className="text-sm font-medium text-muted-foreground uppercase tracking-widest">Calculated Deficit</p>
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <span className="whitespace-nowrap text-5xl font-black tracking-tighter text-foreground">
                 {money(totalMoneyLossIls)}
               </span>
-              <span className="text-lg font-medium text-slate-500">/mo</span>
+              <span className="text-lg font-medium text-muted-foreground" data-testid="loss-period-label">
+                {view.periodLabel}
+              </span>
             </div>
-            {totalMoneyLossIls > 50 && (
-              <div className="flex items-center mt-2 text-rose-400 font-medium text-sm gap-1 bg-rose-500/10 w-fit px-2 py-1 rounded">
+            <p className="text-xs text-muted-foreground">{view.periodDescription}</p>
+            {actionRequired && (
+              <div className="flex items-center mt-2 text-rose-600 dark:text-rose-400 font-medium text-sm gap-1 bg-rose-500/10 w-fit px-2 py-1 rounded">
                 <ArrowDownRight className="w-4 h-4" />
                 Action required to recover profits
               </div>
@@ -102,9 +106,9 @@ export function LossIntelligenceCard({ lossBreakdown, className = "" }: LossInte
             {/* Conversion Trigger text block */}
             {!isReal && (
               <div className="mt-4 p-3 bg-indigo-500/10 border border-indigo-500/20 rounded-lg">
-                <p className="text-xs text-indigo-300 font-medium tracking-wide">Confidence: {confidence.toUpperCase()}</p>
+                <p className="text-xs text-indigo-700 dark:text-indigo-300 font-medium tracking-wide">Confidence: {confidence.toUpperCase()}</p>
                 <div className="flex items-center justify-between mt-1">
-                  <p className="text-sm font-bold text-indigo-400">Upgrade to High accuracy</p>
+                  <p className="text-sm font-bold text-indigo-700 dark:text-indigo-400">Upgrade to High accuracy</p>
                   <a href="#connect" className="text-xs font-bold text-white bg-indigo-600 px-3 py-1 rounded-md hover:bg-indigo-500 transition-colors">
                     Connect System
                   </a>
@@ -113,40 +117,47 @@ export function LossIntelligenceCard({ lossBreakdown, className = "" }: LossInte
             )}
           </div>
 
-          <div className="w-px h-24 bg-slate-800 hidden md:block" />
 
           {/* Explicit Breakdown */}
           <div className="flex-1 space-y-4">
             <div>
-              <div className="flex justify-between text-sm mb-1">
-                <span className="text-slate-300">Self-Consumption Valuation</span>
-                <span className="font-mono text-rose-400">-{money(selfConsumptionLossIls)}</span>
+              <div className="flex justify-between gap-3 text-sm mb-1">
+                <span className="min-w-0 text-foreground">Self-Consumption Valuation</span>
+                <span className="shrink-0 whitespace-nowrap font-mono text-rose-600 dark:text-rose-400">-{money(selfConsumptionLossIls)}</span>
               </div>
-              <div className="h-2 w-full bg-slate-900 rounded-full overflow-hidden">
+              <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
                 <div 
                   className="h-full bg-rose-500/80 rounded-full" 
-                  style={{ width: `${Math.max(5, (selfConsumptionLossIls / totalMoneyLossIls) * 100)}%`}}
+                  style={{ width: barWidth(selfConsumptionLossIls) }}
                 />
               </div>
-              <p className="text-xs text-slate-500 mt-1">Cost incurred buying back from grid</p>
+              <p className="text-xs text-muted-foreground mt-1">Cost incurred buying back from grid</p>
             </div>
 
             <div>
-              <div className="flex justify-between text-sm mb-1">
-                <span className="text-slate-300">Export Valuation</span>
-                <span className="font-mono text-rose-400">-{money(exportLossIls)}</span>
+              <div className="flex justify-between gap-3 text-sm mb-1">
+                <span className="min-w-0 text-foreground">Export Valuation</span>
+                <span className="shrink-0 whitespace-nowrap font-mono text-rose-600 dark:text-rose-400">-{money(exportLossIls)}</span>
               </div>
-              <div className="h-2 w-full bg-slate-900 rounded-full overflow-hidden">
+              <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
                 <div 
                   className="h-full bg-amber-500/80 rounded-full" 
-                  style={{ width: `${Math.max(5, (exportLossIls / totalMoneyLossIls) * 100)}%`}}
+                  style={{ width: barWidth(exportLossIls) }}
                 />
               </div>
-              <p className="text-xs text-slate-500 mt-1">Missed direct compensation payout</p>
+              <p className="text-xs text-muted-foreground mt-1">Missed direct compensation payout</p>
             </div>
           </div>
 
         </div>
+
+        {view.split ? (
+          <div className="mt-6">
+            <LossSplitBreakdown split={view.split} money={preciseMoney} />
+          </div>
+        ) : view.splitUnavailableNote ? (
+          <p className="mt-6 border-t border-border pt-4 text-xs text-muted-foreground">{view.splitUnavailableNote}</p>
+        ) : null}
       </CardContent>
     </Card>
   );

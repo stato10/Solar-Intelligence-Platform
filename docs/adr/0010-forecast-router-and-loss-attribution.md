@@ -94,7 +94,7 @@ home sites rarely report, and no error history yet to prove a gain. Rejected unt
 ## Action Items
 1. [x] `LossEngine` returns `attribution { weatherErrorKwh, equipmentCorrectionKwh, … }` with money per
    part; unit tests.
-2. [ ] Recommendations and the dashboard card use the equipment part (backlog X11).
+2. [ ] Recommendations and the dashboard card use the equipment part (backlog X11). The card shows the split since 2026-12-15; recommendations and the AI input still pending.
 3. [ ] Forecast router + P10/P50/P90 bands in the engine with golden fixtures (backlog X7, X8).
 4. [ ] C&I connection fields and project model (backlog X9).
 5. [ ] Correction model in shadow mode (backlog X10).

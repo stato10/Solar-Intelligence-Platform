@@ -1,0 +1,101 @@
+import type { IntelligenceLossBreakdown } from "@/lib/contracts/dashboard";
+
+/**
+ * View-model for the loss card (TECH_DEBT X11, X23). Pure: no formatting of
+ * money (the card formats in the user's currency) and no clock.
+ */
+
+export interface LossSplitPart {
+  kwh: number;
+  money: number;
+  /** Share of the day's gap, 0-100, only when both parts lose energy. */
+  sharePercent: number | null;
+}
+
+export interface LossSplitView {
+  weatherAdjustedExpectedKwh: number;
+  actualKwh: number;
+  weather: LossSplitPart;
+  equipment: LossSplitPart;
+  /** One-line reading of the equipment part for the owner. */
+  verdict: "equipment_loss" | "within_baseline" | "above_baseline";
+}
+
+export interface LossCardView {
+  /** "/ typical day", "/ day" (measured, no date) or "on <date>" for a measured day. */
+  periodLabel: string;
+  /** Long form for the explanation under the amount. */
+  periodDescription: string;
+  split: LossSplitView | null;
+  /** Why there is no split, when the card shows measured data without one. */
+  splitUnavailableNote: string | null;
+}
+
+/**
+ * Share of the weather-adjusted baseline below which one day's equipment part
+ * is noise, not a finding: the PVDAQ backtest put a single day's error at
+ * ±10-16 % (ADR-0012), so only a larger shortfall is called an equipment loss.
+ */
+const EQUIPMENT_NOISE_SHARE = 0.12;
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "15 Dec" from "2026-12-15"; null for anything that is not a calendar date. */
+export function shortDate(isoDate: string | undefined): string | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate ?? "");
+  if (!match) return null;
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  return `${day} ${MONTHS[month - 1]}`;
+}
+
+const UNAVAILABLE_NOTES: Record<string, string> = {
+  no_telemetry: "Connect your inverter to split the gap into weather and equipment.",
+  weather_defaulted: "No observed weather for that day, so the gap is not split yet.",
+  weather_not_period_matched: "Weather for the same day is not available yet, so the gap is not split.",
+  weather_unknown: "No irradiance for that day, so the gap is not split yet.",
+};
+
+const round1 = (value: number) => Math.round(value * 10) / 10;
+
+export function lossCardView(loss: IntelligenceLossBreakdown): LossCardView {
+  // The date, not "yesterday": a cached snapshot can be served days later.
+  const date = shortDate(loss.periodDate);
+  const periodLabel = date ? `on ${date}` : loss.mode === "real" ? "/ day" : "/ typical day";
+  const periodDescription = date
+    ? `Measured production on ${date} against what the system should have made that day.`
+    : loss.mode === "real"
+      ? "One day of measured production, not a month."
+      : "One typical day of the benchmark, not a month.";
+
+  const attribution = loss.attribution;
+  if (!attribution || !attribution.available) {
+    const note = attribution && loss.mode === "real" ? UNAVAILABLE_NOTES[attribution.reason] ?? null : null;
+    return { periodLabel, periodDescription, split: null, splitUnavailableNote: note };
+  }
+
+  const weatherKwh = attribution.weatherErrorKwh;
+  const equipmentKwh = attribution.equipmentCorrectionKwh;
+  const bothLosses = weatherKwh > 0 && equipmentKwh > 0;
+  // Shares add up to exactly 100.
+  const weatherShare = bothLosses ? Math.round((weatherKwh / (weatherKwh + equipmentKwh)) * 100) : null;
+  const equipmentShare = weatherShare === null ? null : 100 - weatherShare;
+  const noise = attribution.weatherAdjustedExpectedKwh * EQUIPMENT_NOISE_SHARE;
+  const verdict = equipmentKwh > noise
+    ? "equipment_loss"
+    : equipmentKwh < -noise ? "above_baseline" : "within_baseline";
+
+  return {
+    periodLabel,
+    periodDescription,
+    splitUnavailableNote: null,
+    split: {
+      weatherAdjustedExpectedKwh: round1(attribution.weatherAdjustedExpectedKwh),
+      actualKwh: round1(attribution.weatherAdjustedExpectedKwh - equipmentKwh),
+      weather: { kwh: round1(weatherKwh), money: attribution.weatherErrorIls, sharePercent: weatherShare },
+      equipment: { kwh: round1(equipmentKwh), money: attribution.equipmentCorrectionIls, sharePercent: equipmentShare },
+      verdict,
+    },
+  };
+}

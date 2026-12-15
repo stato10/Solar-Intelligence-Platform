@@ -1,0 +1,91 @@
+/* Loss card view-model: day label instead of "/mo" (X23) and the
+   weather/equipment split (X11). */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import {fileURLToPath} from 'node:url';
+import ts from 'typescript';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const load = (file) => {
+  const source = fs.readFileSync(path.join(root, file), 'utf8');
+  const code = ts.transpileModule(source, {compilerOptions: {module: ts.ModuleKind.CommonJS}}).outputText;
+  const exports = {};
+  vm.runInNewContext(code, {exports});
+  return exports;
+};
+const {lossCardView, shortDate} = load('src/lib/view-models/loss-card.ts');
+
+const base = {mode: 'estimated', totalLossKwh: 2, totalMoneyLossIls: 1.2, selfConsumptionLossIls: 1,
+  exportLossIls: 0.2, confidence: 'medium', confidenceScore: 60};
+
+// X23: a typical day is labelled as a day, never a month.
+const typical = lossCardView({...base, attribution: {available: false, reason: 'no_telemetry'}});
+assert.equal(typical.periodLabel, '/ typical day');
+assert.equal(typical.split, null);
+assert.equal(typical.splitUnavailableNote, null, 'estimated mode needs no split note');
+
+assert.equal(shortDate('2026-12-14'), '14 Dec');
+assert.equal(shortDate('2026-13-01'), null);
+assert.equal(shortDate(undefined), null);
+
+// Site P on 14 Dec (local check): expected 18.15, baseline 18.15 - 2.72, actual 15.43.
+const split = {available: true, method: 'weather-adjusted-baseline', weatherBasis: 'period',
+  weatherAdjustedExpectedKwh: 18.15, gapKwh: 30.5, gapIls: 17.63, weatherErrorKwh: 27.78,
+  equipmentCorrectionKwh: 2.72, weatherErrorIls: 16.06, equipmentCorrectionIls: 1.57};
+const measured = lossCardView({...base, mode: 'real', periodDate: '2026-12-14', attribution: split});
+assert.equal(measured.periodLabel, 'on 14 Dec', 'the date, not "yesterday" (cached snapshots)');
+assert.match(measured.periodDescription, /14 Dec/);
+assert.equal(measured.split.weather.kwh, 27.8);
+assert.equal(measured.split.equipment.kwh, 2.7);
+assert.equal(measured.split.equipment.money, 1.57);
+assert.equal(measured.split.actualKwh, 15.4);
+assert.equal(measured.split.weather.sharePercent + measured.split.equipment.sharePercent, 100);
+assert.equal(measured.split.verdict, 'equipment_loss', '15 % below the weather baseline');
+
+// Real mode without a measured day (telemetry total only): a day, not a typical day.
+assert.equal(lossCardView({...base, mode: 'real', attribution: {available: false, reason: 'weather_defaulted'}}).periodLabel, '/ day');
+// 6 % below the baseline is within one day's noise (ADR-0012), not a fault.
+const sixPercent = lossCardView({...base, mode: 'real', periodDate: '2026-12-14',
+  attribution: {...split, weatherAdjustedExpectedKwh: 20, equipmentCorrectionKwh: 1.2, equipmentCorrectionIls: 0.7}});
+assert.equal(sixPercent.split.verdict, 'within_baseline');
+// Shares always add up to 100.
+const half = lossCardView({...base, mode: 'real', periodDate: '2026-12-14',
+  attribution: {...split, weatherErrorKwh: 50.5, equipmentCorrectionKwh: 49.5}});
+assert.equal(half.split.weather.sharePercent + half.split.equipment.sharePercent, 100);
+
+// Within the one-day noise band → the gap is the weather.
+const small = lossCardView({...base, mode: 'real', periodDate: '2026-12-14',
+  attribution: {...split, equipmentCorrectionKwh: 0.4, equipmentCorrectionIls: 0.2}});
+assert.equal(small.split.verdict, 'within_baseline');
+// A sunnier-than-typical day: weather part negative, no shares.
+const sunny = lossCardView({...base, mode: 'real', periodDate: '2026-12-14',
+  attribution: {...split, weatherErrorKwh: -3, weatherErrorIls: -1.7, equipmentCorrectionKwh: -3, equipmentCorrectionIls: -1.5}});
+assert.equal(sunny.split.weather.sharePercent, null);
+assert.equal(sunny.split.verdict, 'above_baseline');
+
+// Measured mode without a split explains why.
+const noSplit = lossCardView({...base, mode: 'real', periodDate: '2026-12-14',
+  attribution: {available: false, reason: 'weather_unknown'}});
+assert.match(noSplit.splitUnavailableNote, /irradiance/);
+
+// The card and the dashboard no longer label a day's value as monthly.
+const card = fs.readFileSync(path.join(root, 'src/components/dashboard/LossIntelligenceCard.tsx'), 'utf8');
+assert.doesNotMatch(card, />\/mo</, 'loss card still says /mo');
+const page = fs.readFileSync(path.join(root, 'src/app/dashboard/page.tsx'), 'utf8');
+assert.doesNotMatch(page, /maintenanceLeakage = lossBreakdown\?\.totalMoneyLossIls/,
+  'the monthly what-if must not use the one-day loss total');
+
+console.log('loss-card: ok');
+
+// X28: the loss card and its split use theme tokens, so they read in light
+// and dark mode (white text on a light card hid the amount).
+for (const file of ['src/components/dashboard/LossIntelligenceCard.tsx', 'src/components/dashboard/LossSplitBreakdown.tsx']) {
+  const source = fs.readFileSync(path.join(root, file), 'utf8');
+  assert.doesNotMatch(source, /\b(?:text|bg|border)-slate-\d/, `${file} hardcodes a slate colour`);
+  const whiteText = source.match(/text-white/g) ?? [];
+  assert.ok(whiteText.length <= (file.endsWith('LossIntelligenceCard.tsx') ? 1 : 0),
+    `${file} uses text-white outside the filled connect button`);
+}
+console.log('loss-card tokens: ok');
