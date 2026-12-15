@@ -86,7 +86,7 @@ export function RoiCalculator({ batteryId, initial, currency, tariffMissing }: P
                       <option key={t} value={t}>{STREAM_TEMPLATES[t].title}</option>
                     ))}
                   </Select>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => change({ streams: draft.streams.filter((s) => s.key !== stream.key) })} aria-label={`Remove ${template.title}`}>
+                  <Button type="button" variant="ghost" onClick={() => change({ streams: draft.streams.filter((s) => s.key !== stream.key) })} aria-label={`Remove ${template.title}`}>
                     <Trash2 className="size-4" aria-hidden /> Remove
                   </Button>
                 </div>
@@ -105,7 +105,7 @@ export function RoiCalculator({ batteryId, initial, currency, tariffMissing }: P
         </ul>
         <div className="flex flex-wrap gap-2">
           {TEMPLATE_IDS.map((t) => (
-            <Button key={t} type="button" variant="outline" size="sm" className="rounded-xl" onClick={() => addStream(t)} disabled={draft.streams.length >= 12}>
+            <Button key={t} type="button" variant="outline" className="rounded-xl" onClick={() => addStream(t)} disabled={draft.streams.length >= 12}>
               <Plus className="size-4" aria-hidden /> {STREAM_TEMPLATES[t].title}
             </Button>
           ))}

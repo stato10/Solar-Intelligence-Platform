@@ -201,7 +201,9 @@ export interface BatteryFact {
 
 const num = (value: number | null, unit: string) => (value === null ? "—" : `${formatNumber(value)} ${unit}`);
 
-/** The three values an owner looks for first. */
+const NOT_SET = "Add it with Edit";
+
+/** The three values an owner looks for first; a missing one says how to add it. */
 export function batteryKeyFacts(battery: Battery): BatteryFact[] {
   const power = battery.maxDischargeKw ?? battery.maxChargeKw;
   return [
@@ -210,8 +212,10 @@ export function batteryKeyFacts(battery: Battery): BatteryFact[] {
       value: num(battery.nominalCapacityKwh, "kWh"),
       detail: battery.usableCapacityKwh !== null ? `${formatNumber(battery.usableCapacityKwh)} kWh usable` : undefined,
     },
-    { label: "Power", value: num(power, "kW") },
-    { label: "Health", value: num(battery.stateOfHealthPercent, "%"), detail: battery.cycleCount !== null ? `${battery.cycleCount} cycles` : undefined },
+    power === null ? { label: "Power", value: "Not set", detail: NOT_SET } : { label: "Power", value: num(power, "kW") },
+    battery.stateOfHealthPercent === null
+      ? { label: "Health", value: "Not set", detail: NOT_SET }
+      : { label: "Health", value: num(battery.stateOfHealthPercent, "%"), detail: battery.cycleCount !== null ? `${battery.cycleCount} cycles` : undefined },
   ];
 }
 
@@ -253,12 +257,10 @@ const toneOf = (reliability: string): SourceTone =>
 /** One line per group ("Specs from the battery passport") instead of a tag on every value. */
 export function batterySources(battery: Battery): SourceLine[] {
   const lines: SourceLine[] = [];
+  const describe = (source: string) => (source === "user_input" ? SOURCE_PLAIN.user_input : `from the ${SOURCE_PLAIN[source] ?? source}`);
   const spec = battery.provenance.nominalCapacityKwh;
-  if (spec) lines.push({ label: "Specs", text: `from the ${SOURCE_PLAIN[spec.source] ?? spec.source}`, tone: toneOf(spec.reliability) });
+  if (spec) lines.push({ label: "Specs", text: describe(spec.source), tone: toneOf(spec.reliability) });
   const health = battery.stateOfHealthPercent !== null ? battery.provenance.stateOfHealthPercent : undefined;
-  if (health) {
-    const plain = SOURCE_PLAIN[health.source] ?? health.source;
-    lines.push({ label: "Health", text: health.source === "user_input" ? plain : `from the ${plain}`, tone: toneOf(health.reliability) });
-  }
+  if (health) lines.push({ label: "Health", text: describe(health.source), tone: toneOf(health.reliability) });
   return lines;
 }

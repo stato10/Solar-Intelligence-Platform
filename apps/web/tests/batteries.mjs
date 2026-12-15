@@ -82,7 +82,8 @@ const key = form.batteryKeyFacts(stored);
 assert.deepEqual([...key.map((f) => f.label)], ['Capacity', 'Power', 'Health']);
 assert.equal(key[0].detail, '9.5 kWh usable');
 assert.equal(key[1].value, '5 kW');
-assert.equal(key[2].value, '—');
+assert.equal(key[2].value, 'Not set');
+assert.equal(key[2].detail, 'Add it with Edit');
 const more = form.batteryMoreFacts(stored);
 assert.equal(more.find((f) => f.label === 'Warranty').value, '30 MWh');
 assert.equal(more.some((f) => f.value === '—'), false, 'only recorded values');
@@ -92,6 +93,7 @@ const withHealth = {...stored, stateOfHealthPercent: 96, provenance: {...stored.
   nominalCapacityKwh: {source: 'battery_passport', reliability: 'verified'}, stateOfHealthPercent: {source: 'user_input', reliability: 'estimated'}}};
 assert.deepEqual([...form.batterySources(withHealth)].map((l) => `${l.label} ${l.text} ${l.tone}`),
   ['Specs from the battery passport trusted', 'Health your own estimate estimate']);
+assert.equal(form.batterySources({...withHealth, provenance: {nominalCapacityKwh: {source: 'user_input', reliability: 'estimated'}}})[0].text, 'your own estimate', 'no "from the your"');
 
 // --- ROI draft -> request ------------------------------------------------
 const roiDraft = roi.defaultRoiDraft({importRate: 0.62, exportRate: 0.48, usableKwh: 9.5});

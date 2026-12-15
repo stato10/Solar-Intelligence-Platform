@@ -33,18 +33,18 @@ export function FormRow({ label, htmlFor, helper, error, hint, required, childre
           {required ? <span className="text-rose-500"> *</span> : null}
         </label>
         {helper ? (
-          <p className="mt-0.5 text-xs text-muted-foreground">{helper}</p>
+          <p className="mt-0.5 text-sm text-muted-foreground">{helper}</p>
         ) : null}
       </div>
       <div className="min-w-0">
         <div className="flex items-center gap-2">
           <div className="flex-1 min-w-0">{children}</div>
           {hint ? (
-            <span className="shrink-0 text-xs text-muted-foreground">{hint}</span>
+            <span className="shrink-0 text-sm text-muted-foreground">{hint}</span>
           ) : null}
         </div>
         {error ? (
-          <p className="mt-1 text-xs text-rose-500">{error}</p>
+          <p className="mt-1 text-sm text-rose-500">{error}</p>
         ) : null}
       </div>
     </div>
