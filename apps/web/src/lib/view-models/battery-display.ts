@@ -1,4 +1,5 @@
 import type { RegulatoryRule } from "@/lib/contracts/batteries";
+import type { RoiCaseView, RoiResultView } from "./battery-roi";
 import { bindingReasonText } from "./battery-roi";
 
 /** Display helpers for the batteries pages: rule rows, money and years. Pure. */
@@ -28,7 +29,7 @@ export function ruleRowView(rule: RegulatoryRule): RuleRowView {
     status: rule.status.replace(/_/g, " "),
     effective: rule.effectiveDate ? `${rule.expiresAt ? "" : "from "}${shortDate(rule.effectiveDate)}${rule.expiresAt ? ` – ${shortDate(rule.expiresAt)}` : ""}` : null,
     reviewed: shortDate(rule.lastReviewedAt),
-    effect: rule.inForce ? "In force" : pending ? "Proposal: scenario only" : enactedNotYet ? "Enacted, starts later" : bindingReasonText(rule.inForceReason),
+    effect: rule.inForce ? "In force" : pending ? "Proposal, not in force" : enactedNotYet ? "Enacted, starts later" : bindingReasonText(rule.inForceReason),
     tone: rule.inForce ? "binding" : pending || enactedNotYet ? "pending" : "inactive",
   };
 }
@@ -50,4 +51,25 @@ export function formatMoney(value: number | null, currency: string | null): stri
 export function formatYears(value: number | null): string {
   if (value === null || !Number.isFinite(value)) return "Not within the period";
   return `${value.toFixed(1)} years`;
+}
+
+/** The result in plain sentences, shown above the numbers. */
+export function roiHeadline(
+  view: Pick<RoiResultView, "binding" | "scenario" | "differs">,
+  currency: string | null,
+  years: number,
+): { certain: string; scenario: string | null } {
+  const sentence = (c: RoiCaseView, prefix: string) => {
+    if (!c.available || c.annualNet === null) return `${prefix}: no result, see below.`;
+    const perYear = `${prefix}, the battery earns or saves about ${formatMoney(c.annualNet, currency)} a year`;
+    if (c.paybackYears !== null && Number.isFinite(c.paybackYears) && c.paybackYears <= years) {
+      return `${perYear} and pays for itself in about ${c.paybackYears.toFixed(1)} years.`;
+    }
+    if (c.horizonNet !== null) return `${perYear}, but it does not pay for itself within ${years} years.`;
+    return `${perYear}.`;
+  };
+  return {
+    certain: sentence(view.binding, "With what is certain today"),
+    scenario: view.differs ? sentence(view.scenario, "If the pending rules pass") : null,
+  };
 }

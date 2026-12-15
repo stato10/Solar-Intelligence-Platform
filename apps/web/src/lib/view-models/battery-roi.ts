@@ -230,20 +230,22 @@ function caseView(c: RoiCase): RoiCaseView {
   };
 }
 
+/** One income line: counted as certain, only if a pending rule passes, or not at all. */
+export interface StreamRowView {
+  id: string;
+  title: string;
+  annualValue: number;
+  status: "certain" | "if_approved" | "not_counted";
+  /** One short sentence, only when the status needs a reason. */
+  reason: string | null;
+}
+
 export interface RoiResultView {
   binding: RoiCaseView;
   scenario: RoiCaseView;
   /** True when pending rules make the scenario differ from the binding case. */
   differs: boolean;
-  streams: {
-    id: string;
-    title: string;
-    annualValue: number;
-    binding: string | null;
-    scenario: string | null;
-    includedInBinding: boolean;
-    includedInScenario: boolean;
-  }[];
+  streams: StreamRowView[];
   rules: { code: string; status: string; effect: string; binding: boolean; sourceUrl: string }[];
   /** Battery values the calculation had to assume (no stored value). */
   assumed: string[];
@@ -270,21 +272,23 @@ export function roiResultView(response: BatteryRoiResponse): RoiResultView {
   const { result } = response;
   const binding = caseView(result.binding);
   const scenario = caseView(result.scenario);
+  const ruleReason = new Map(response.rules.map((rule) => [rule.code, rule.reason]));
+  const streams: StreamRowView[] = result.streams.map((s) => {
+    const row = { id: s.id, title: titleOf(s.id), annualValue: s.annualValueYear1 };
+    if (s.bindingCase.included) return { ...row, status: "certain", reason: null };
+    if (s.scenarioCase.included) {
+      const reason = s.regulatoryRuleCode ? ruleReason.get(s.regulatoryRuleCode) : undefined;
+      return { ...row, status: "if_approved", reason: reason ? `The rule is not in force: ${bindingReasonText(reason).toLowerCase()}.` : null };
+    }
+    return { ...row, status: "not_counted", reason: exclusionText(s.scenarioCase.exclusionReason ?? s.bindingCase.exclusionReason) };
+  });
   return {
     binding,
     scenario,
     differs:
       result.binding.includedStreamIds.length !== result.scenario.includedStreamIds.length ||
       binding.annualNet !== scenario.annualNet,
-    streams: result.streams.map((s) => ({
-      id: s.id,
-      title: titleOf(s.id),
-      annualValue: s.annualValueYear1,
-      binding: exclusionText(s.bindingCase.exclusionReason),
-      scenario: exclusionText(s.scenarioCase.exclusionReason),
-      includedInBinding: s.bindingCase.included,
-      includedInScenario: s.scenarioCase.included,
-    })),
+    streams,
     rules: response.rules.map((r) => ({
       code: r.code,
       status: r.status.replace(/_/g, " "),

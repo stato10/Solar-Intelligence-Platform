@@ -1,30 +1,28 @@
-import { Scale } from "lucide-react";
+import { ChevronDown, Scale } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { RegulatoryRule } from "@/lib/contracts/batteries";
 import { ruleRowView } from "@/lib/view-models/battery-display";
 
 const TONE = {
-  binding: "border-emerald-500/25 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  pending: "border-amber-500/25 bg-amber-500/15 text-amber-700 dark:text-amber-300",
+  binding: "border-primary/25 bg-primary/10 text-primary",
+  pending: "border-amber-500/25 bg-amber-500/15 text-amber-800 dark:text-amber-200",
   inactive: "border-border bg-muted text-muted-foreground",
 } as const;
 
-/** The rules the ROI calculation checks; their status decides binding vs scenario. */
+/** The rules the ROI calculation checks. Collapsed: reference, not the page's main content. */
 export function RulesTable({ rules }: { rules: RegulatoryRule[] }) {
   return (
-    <section className="glass-card rounded-2xl p-6 text-card-foreground" aria-labelledby="rules-heading" data-testid="rules-table">
-      <header className="flex items-start gap-3">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-          <Scale className="size-4" aria-hidden />
+    <details className="glass-card group rounded-2xl p-6 text-card-foreground" data-testid="rules-table">
+      <summary className="flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <Scale className="size-5" aria-hidden />
         </span>
-        <div className="min-w-0">
-          <h2 id="rules-heading" className="text-base font-semibold">Energy rules we track</h2>
-          <p className="text-sm text-muted-foreground">
-            Income that depends on a rule counts as certain only once the rule is enacted, in force and applies to your site&apos;s
-            country. Until then it appears only in the &ldquo;if approved&rdquo; scenario.
-          </p>
-        </div>
-      </header>
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-semibold">Energy rules we track ({rules.length})</span>
+          <span className="block text-sm text-muted-foreground">Money that depends on a rule counts as certain only once the rule is in force.</span>
+        </span>
+        <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
       {rules.length === 0 ? (
         <p className="mt-4 text-sm text-muted-foreground">No rules are loaded right now.</p>
       ) : (
@@ -33,17 +31,17 @@ export function RulesTable({ rules }: { rules: RegulatoryRule[] }) {
             const row = ruleRowView(rule);
             return (
               <li key={rule.code} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium">{rule.title}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {row.jurisdiction} · {row.status}
-                    {row.effective ? ` · ${row.effective}` : ""} · reviewed {row.reviewed}
+                <div className="min-w-0 text-sm">
+                  <p className="font-medium">{rule.title}</p>
+                  <p className="text-muted-foreground">
+                    {row.jurisdiction}
+                    {row.effective ? ` · ${row.effective}` : ""} ·{" "}
+                    <a href={rule.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-primary underline-offset-4 hover:underline">
+                      source
+                    </a>
                   </p>
-                  <a href={rule.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-xs text-primary underline-offset-4 hover:underline">
-                    Source
-                  </a>
                 </div>
-                <span className={cn("inline-flex w-fit shrink-0 items-center rounded-full border px-2.5 py-1 text-xs font-medium", TONE[row.tone])}>
+                <span className={cn("inline-flex w-fit shrink-0 items-center rounded-full border px-3 py-1 text-sm font-medium", TONE[row.tone])}>
                   {row.effect}
                 </span>
               </li>
@@ -51,6 +49,6 @@ export function RulesTable({ rules }: { rules: RegulatoryRule[] }) {
           })}
         </ul>
       )}
-    </section>
+    </details>
   );
 }

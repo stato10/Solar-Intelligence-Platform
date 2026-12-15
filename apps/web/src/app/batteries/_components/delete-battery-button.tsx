@@ -29,7 +29,7 @@ export function DeleteBatteryButton({ id, name }: { id: string; name: string }) 
       <Button variant="outline" className="h-10 rounded-xl" disabled={pending} onClick={() => { setArmed(false); setError(null); }}>
         Keep it
       </Button>
-      {error ? <p role="alert" className="w-full text-xs text-destructive">{error}</p> : null}
+      {error ? <p role="alert" className="w-full text-sm text-destructive">{error}</p> : null}
     </div>
   );
 }

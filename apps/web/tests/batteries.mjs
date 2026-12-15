@@ -77,13 +77,21 @@ const resourced = form.parseBatteryDraft({...back, specSource: 'battery_passport
 assert.equal(resourced.provenance.nominalCapacityKwh.source, 'battery_passport', 'a changed group source applies to its values');
 assert.equal('stateOfHealthPercent' in resourced.provenance, false);
 assert.equal(form.batteryTitle({...stored, manufacturer: null, model: null}), '10 kWh battery');
-const facts = form.batteryFacts(stored);
-assert.equal(facts.find((f) => f.label === 'Power').field, 'maxDischargeKw');
-const warranty = facts.find((f) => f.label === 'Warranty');
-assert.equal(warranty.value, '30 MWh');
-assert.equal(warranty.field, 'warrantyThroughputMwh', 'chip follows the value shown');
-assert.equal(form.provenanceLabel(stored, 'nominalCapacityKwh'), 'Reported · Manufacturer datasheet');
-assert.equal(form.provenanceLabel(stored, 'cycleCount'), null);
+// Owner feedback: three key values, one source line per group, the rest under "More details".
+const key = form.batteryKeyFacts(stored);
+assert.deepEqual([...key.map((f) => f.label)], ['Capacity', 'Power', 'Health']);
+assert.equal(key[0].detail, '9.5 kWh usable');
+assert.equal(key[1].value, '5 kW');
+assert.equal(key[2].value, '—');
+const more = form.batteryMoreFacts(stored);
+assert.equal(more.find((f) => f.label === 'Warranty').value, '30 MWh');
+assert.equal(more.some((f) => f.value === '—'), false, 'only recorded values');
+assert.deepEqual(JSON.parse(JSON.stringify(form.batterySources(stored))),
+  [{label: 'Specs', text: 'from the manufacturer datasheet', tone: 'reported'}], 'no health line without a health value');
+const withHealth = {...stored, stateOfHealthPercent: 96, provenance: {...stored.provenance,
+  nominalCapacityKwh: {source: 'battery_passport', reliability: 'verified'}, stateOfHealthPercent: {source: 'user_input', reliability: 'estimated'}}};
+assert.deepEqual([...form.batterySources(withHealth)].map((l) => `${l.label} ${l.text} ${l.tone}`),
+  ['Specs from the battery passport trusted', 'Health your own estimate estimate']);
 
 // --- ROI draft -> request ------------------------------------------------
 const roiDraft = roi.defaultRoiDraft({importRate: 0.62, exportRate: 0.48, usableKwh: 9.5});
@@ -131,7 +139,16 @@ assert.equal(view.differs, true);
 assert.equal(view.binding.annualNet, 399);
 assert.equal(view.scenario.annualNet, 579);
 assert.equal(view.streams[1].title, 'Israeli urban premium');
-assert.equal(view.streams[1].binding, 'Depends on a rule that does not bind yet');
+assert.equal(view.streams[0].status, 'certain');
+assert.equal(view.streams[0].reason, null);
+assert.equal(view.streams[1].status, 'if_approved');
+assert.equal(view.streams[1].reason, 'The rule is not in force: not enacted yet.');
+const head = display.roiHeadline(view, 'ILS', 10);
+assert.match(head.certain, /about ₪399 a year, but it does not pay for itself within 10 years/);
+assert.match(head.scenario, /^If the pending rules pass/);
+assert.equal(display.roiHeadline({...view, differs: false}, 'ILS', 10).scenario, null);
+const cheap = {...view, binding: {...view.binding, paybackYears: 4.2, horizonNet: 1000}};
+assert.match(display.roiHeadline(cheap, 'ILS', 10).certain, /pays for itself in about 4.2 years/);
 assert.equal(view.rules[0].effect, 'Not enacted yet');
 assert.deepEqual([...view.assumed], ['yearly degradation']);
 assert.equal(view.countryUnknown, true);
@@ -154,7 +171,7 @@ assert.equal(display.formatYears(62.66), '62.7 years');
 const ruleBase = {code: 'X', jurisdiction: 'IL', category: 'premium', title: 't', summary: null, effectiveDate: null, expiresAt: null,
   sourceUrl: 'https://example.test', lastReviewedAt: '2026-12-15T00:00:00Z'};
 const pending = display.ruleRowView({...ruleBase, status: 'pending_decision', inForce: false, inForceReason: 'not_enacted'});
-assert.equal(pending.effect, 'Proposal: scenario only');
+assert.equal(pending.effect, 'Proposal, not in force');
 assert.equal(pending.tone, 'pending');
 assert.equal(pending.jurisdiction, 'Israel');
 const later = display.ruleRowView({...ruleBase, jurisdiction: 'EU', status: 'enacted', effectiveDate: '2027-02-18T00:00:00Z', inForce: false, inForceReason: 'not_yet_effective'});

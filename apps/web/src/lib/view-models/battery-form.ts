@@ -174,29 +174,6 @@ export function parseBatteryDraft(
   return { payload: Object.keys(errors).length > 0 ? null : payload, errors };
 }
 
-const RELIABILITY_LABELS: Record<string, string> = {
-  measured: "Measured",
-  verified: "Verified",
-  reported: "Reported",
-  estimated: "Estimate",
-  assumed: "Assumed",
-};
-const SOURCE_SHORT: Record<string, string> = {
-  ...SOURCE_LABELS,
-  user_input: "Your estimate",
-  inverter_telemetry: "Inverter",
-  bms_telemetry: "Battery BMS",
-  engine_estimate: "Calculated",
-  system_default: "Default",
-};
-
-/** "Verified · Battery passport" for a stored field, or null when unknown. */
-export function provenanceLabel(battery: Pick<Battery, "provenance">, field: string): string | null {
-  const entry = battery.provenance[field];
-  if (!entry) return null;
-  return `${RELIABILITY_LABELS[entry.reliability] ?? entry.reliability} · ${SOURCE_SHORT[entry.source] ?? entry.source}`;
-}
-
 const CHEMISTRY_LABELS: Record<string, string> = {
   lfp: "LFP (lithium iron phosphate)",
   nmc: "NMC",
@@ -215,31 +192,73 @@ export function batteryTitle(battery: Pick<Battery, "label" | "manufacturer" | "
 const formatNumber = (value: number) => (Number.isInteger(value) ? String(value) : value.toFixed(value < 10 ? 2 : 1).replace(/\.?0+$/, ""));
 
 export interface BatteryFact {
-  field: string;
   label: string;
   /** "—" when not recorded. */
   value: string;
+  /** A short second line, e.g. "9.5 kWh usable". */
+  detail?: string;
 }
 
-/** The values a card shows, each with the field name its provenance is stored under. */
-export function batteryFacts(battery: Battery): BatteryFact[] {
-  const num = (value: number | null, unit: string) => (value === null ? "—" : `${formatNumber(value)} ${unit}`);
+const num = (value: number | null, unit: string) => (value === null ? "—" : `${formatNumber(value)} ${unit}`);
+
+/** The three values an owner looks for first. */
+export function batteryKeyFacts(battery: Battery): BatteryFact[] {
   const power = battery.maxDischargeKw ?? battery.maxChargeKw;
   return [
-    { field: "nominalCapacityKwh", label: "Capacity", value: num(battery.nominalCapacityKwh, "kWh") },
-    { field: "usableCapacityKwh", label: "Usable", value: num(battery.usableCapacityKwh, "kWh") },
-    { field: battery.maxDischargeKw !== null ? "maxDischargeKw" : "maxChargeKw", label: "Power", value: num(power, "kW") },
-    { field: "stateOfHealthPercent", label: "State of health", value: num(battery.stateOfHealthPercent, "%") },
-    { field: "chemistry", label: "Chemistry", value: battery.chemistry ? CHEMISTRY_LABELS[battery.chemistry] ?? battery.chemistry : "—" },
     {
-      field: battery.warrantyYears !== null ? "warrantyYears" : "warrantyThroughputMwh",
-      label: "Warranty",
-      value:
-        battery.warrantyYears === null && battery.warrantyThroughputMwh === null
-          ? "—"
-          : [battery.warrantyYears !== null ? `${battery.warrantyYears} years` : null, battery.warrantyThroughputMwh !== null ? `${formatNumber(battery.warrantyThroughputMwh)} MWh` : null]
-              .filter(Boolean)
-              .join(" / "),
+      label: "Capacity",
+      value: num(battery.nominalCapacityKwh, "kWh"),
+      detail: battery.usableCapacityKwh !== null ? `${formatNumber(battery.usableCapacityKwh)} kWh usable` : undefined,
     },
+    { label: "Power", value: num(power, "kW") },
+    { label: "Health", value: num(battery.stateOfHealthPercent, "%"), detail: battery.cycleCount !== null ? `${battery.cycleCount} cycles` : undefined },
   ];
+}
+
+/** Everything else, shown under "More details" (only recorded values). */
+export function batteryMoreFacts(battery: Battery): BatteryFact[] {
+  const warranty = [
+    battery.warrantyYears !== null ? `${battery.warrantyYears} years` : null,
+    battery.warrantyThroughputMwh !== null ? `${formatNumber(battery.warrantyThroughputMwh)} MWh` : null,
+  ].filter(Boolean).join(" or ");
+  const facts: BatteryFact[] = [
+    { label: "Chemistry", value: battery.chemistry ? CHEMISTRY_LABELS[battery.chemistry] ?? battery.chemistry : "—" },
+    { label: "Round-trip efficiency", value: num(battery.roundTripEfficiencyPercent, "%") },
+    { label: "Warranty", value: warranty || "—" },
+    { label: "Installed", value: battery.installedAt ? battery.installedAt.slice(0, 10) : "—" },
+  ];
+  return facts.filter((fact) => fact.value !== "—");
+}
+
+export type SourceTone = "trusted" | "reported" | "estimate";
+export interface SourceLine {
+  label: string;
+  text: string;
+  tone: SourceTone;
+}
+
+const SOURCE_PLAIN: Record<string, string> = {
+  battery_passport: "battery passport",
+  manufacturer_spec: "manufacturer datasheet",
+  installer_report: "installer",
+  user_input: "your own estimate",
+  inverter_telemetry: "inverter readings",
+  bms_telemetry: "battery readings",
+  engine_estimate: "our calculation",
+  system_default: "a default value",
+};
+const toneOf = (reliability: string): SourceTone =>
+  reliability === "measured" || reliability === "verified" ? "trusted" : reliability === "reported" ? "reported" : "estimate";
+
+/** One line per group ("Specs from the battery passport") instead of a tag on every value. */
+export function batterySources(battery: Battery): SourceLine[] {
+  const lines: SourceLine[] = [];
+  const spec = battery.provenance.nominalCapacityKwh;
+  if (spec) lines.push({ label: "Specs", text: `from the ${SOURCE_PLAIN[spec.source] ?? spec.source}`, tone: toneOf(spec.reliability) });
+  const health = battery.stateOfHealthPercent !== null ? battery.provenance.stateOfHealthPercent : undefined;
+  if (health) {
+    const plain = SOURCE_PLAIN[health.source] ?? health.source;
+    lines.push({ label: "Health", text: health.source === "user_input" ? plain : `from the ${plain}`, tone: toneOf(health.reliability) });
+  }
+  return lines;
 }

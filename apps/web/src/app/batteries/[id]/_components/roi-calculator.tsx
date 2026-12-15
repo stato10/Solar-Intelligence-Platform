@@ -29,7 +29,7 @@ export function RoiCalculator({ batteryId, initial, currency, tariffMissing }: P
   const [draft, setDraft] = useState<RoiDraft>(initial);
   const [errors, setErrors] = useState<string[]>([]);
   const [serverError, setServerError] = useState<string | null>(null);
-  const [result, setResult] = useState<BatteryRoiResponse | null>(null);
+  const [result, setResult] = useState<{ response: BatteryRoiResponse; years: number } | null>(null);
   const [pending, start] = useTransition();
   const nextKey = useRef(initial.streams.length + 1);
   // Bumped on every input change, so a slow answer for old inputs is dropped.
@@ -59,7 +59,7 @@ export function RoiCalculator({ batteryId, initial, currency, tariffMissing }: P
       const response = await calculateBatteryRoi(batteryId, request);
       if (sent !== revision.current) return;
       if (response.error !== undefined) setServerError(response.error);
-      else setResult(response.data);
+      else setResult({ response: response.data, years: request.horizonYears ?? 10 });
     });
   };
 
@@ -90,7 +90,7 @@ export function RoiCalculator({ batteryId, initial, currency, tariffMissing }: P
                     <Trash2 className="size-4" aria-hidden /> Remove
                   </Button>
                 </div>
-                <p className="mt-2 text-xs text-muted-foreground">{template.description}</p>
+                <p className="mt-2 text-sm text-muted-foreground">{template.description}</p>
                 <div className="mt-2 grid gap-x-6 md:grid-cols-2">
                   <FormRow label={template.amountLabel} htmlFor={`${id}-amount`}>
                     <NumberInput id={`${id}-amount`} step="any" min={0} value={stream.amount} onChange={(e) => changeStream(stream.key, { amount: e.target.value })} />
@@ -110,17 +110,20 @@ export function RoiCalculator({ batteryId, initial, currency, tariffMissing }: P
             </Button>
           ))}
         </div>
-        <div className="grid gap-x-6 md:grid-cols-3">
+        <div className="grid gap-x-6 md:grid-cols-2">
           <FormRow label="Battery price" htmlFor="roi-cost" hint={currency ?? undefined} helper="Leave empty if it is already paid for.">
             <NumberInput id="roi-cost" step="any" min={0} value={draft.upfrontCost} onChange={(e) => change({ upfrontCost: e.target.value })} />
           </FormRow>
           <FormRow label="Years to compare" htmlFor="roi-years">
             <NumberInput id="roi-years" step={1} min={1} max={30} value={draft.horizonYears} onChange={(e) => change({ horizonYears: e.target.value })} />
           </FormRow>
-          <FormRow label="Discount rate" htmlFor="roi-discount" hint="%">
+        </div>
+        <details className="text-sm">
+          <summary className="w-fit cursor-pointer font-medium text-primary">Advanced</summary>
+          <FormRow label="Discount rate" htmlFor="roi-discount" hint="%" helper="How much less money later is worth than money today. Used only for “Worth today”.">
             <NumberInput id="roi-discount" step="any" min={0} max={30} value={draft.discountRatePercent} onChange={(e) => change({ discountRatePercent: e.target.value })} />
           </FormRow>
-        </div>
+        </details>
         {errors.length > 0 ? (
           <ul role="alert" className="list-disc space-y-1 pl-5 text-sm text-destructive">
             {errors.map((e) => <li key={e}>{e}</li>)}
@@ -129,7 +132,7 @@ export function RoiCalculator({ batteryId, initial, currency, tariffMissing }: P
         {serverError ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{serverError}</p> : null}
         <Button type="submit" className="h-10 rounded-xl" disabled={pending}>{pending ? "Calculating…" : "Calculate"}</Button>
       </form>
-      {result ? <RoiResults response={result} currency={currency} /> : null}
+      {result ? <RoiResults response={result.response} years={result.years} currency={currency} /> : null}
     </div>
   );
 }
