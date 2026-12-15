@@ -32,6 +32,14 @@ export function LossIntelligenceCard({ lossBreakdown, className = "" }: LossInte
   const money = (value: number) =>
     formatCurrency(Math.round(value), { currency, locale, decimals: 0 });
   const view = lossCardView(lossBreakdown);
+  const preciseMoney = (value: number) => formatCurrency(value, { currency, locale, decimals: 2 });
+  // With a measured split the equipment part decides; otherwise the old
+  // threshold on the (one-day) total stays.
+  const actionRequired = view.split
+    ? view.split.verdict === "equipment_loss"
+    : totalMoneyLossIls > 50;
+  const barWidth = (part: number) =>
+    `${Math.max(5, totalMoneyLossIls > 0 ? (part / totalMoneyLossIls) * 100 : 0)}%`;
 
   // Determine styling based on Mode
   const isEstimated = mode === "estimated";
@@ -88,7 +96,7 @@ export function LossIntelligenceCard({ lossBreakdown, className = "" }: LossInte
               </span>
             </div>
             <p className="text-xs text-slate-500">{view.periodDescription}</p>
-            {totalMoneyLossIls > 50 && (
+            {actionRequired && (
               <div className="flex items-center mt-2 text-rose-400 font-medium text-sm gap-1 bg-rose-500/10 w-fit px-2 py-1 rounded">
                 <ArrowDownRight className="w-4 h-4" />
                 Action required to recover profits
@@ -121,7 +129,7 @@ export function LossIntelligenceCard({ lossBreakdown, className = "" }: LossInte
               <div className="h-2 w-full bg-slate-900 rounded-full overflow-hidden">
                 <div 
                   className="h-full bg-rose-500/80 rounded-full" 
-                  style={{ width: `${Math.max(5, (selfConsumptionLossIls / totalMoneyLossIls) * 100)}%`}}
+                  style={{ width: barWidth(selfConsumptionLossIls) }}
                 />
               </div>
               <p className="text-xs text-slate-500 mt-1">Cost incurred buying back from grid</p>
@@ -135,7 +143,7 @@ export function LossIntelligenceCard({ lossBreakdown, className = "" }: LossInte
               <div className="h-2 w-full bg-slate-900 rounded-full overflow-hidden">
                 <div 
                   className="h-full bg-amber-500/80 rounded-full" 
-                  style={{ width: `${Math.max(5, (exportLossIls / totalMoneyLossIls) * 100)}%`}}
+                  style={{ width: barWidth(exportLossIls) }}
                 />
               </div>
               <p className="text-xs text-slate-500 mt-1">Missed direct compensation payout</p>
@@ -146,7 +154,7 @@ export function LossIntelligenceCard({ lossBreakdown, className = "" }: LossInte
 
         {view.split ? (
           <div className="mt-6">
-            <LossSplitBreakdown split={view.split} money={money} />
+            <LossSplitBreakdown split={view.split} money={preciseMoney} />
           </div>
         ) : view.splitUnavailableNote ? (
           <p className="mt-6 border-t border-slate-800 pt-4 text-xs text-slate-500">{view.splitUnavailableNote}</p>

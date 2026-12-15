@@ -5,6 +5,7 @@ import { IntelligenceEvaluatorService } from "./intelligence-evaluator.service";
 import { IntelligenceModule } from "./intelligence.module";
 import type { IntelligenceInput } from "./intelligence.types";
 import type { LossBreakdown } from "../engine/loss.engine";
+import { FinancialEngine } from "../engine/financial.engine";
 
 function camelize(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(camelize);
@@ -88,5 +89,31 @@ describe("IntelligenceEvaluatorService with a measured day (ADR-0011)", () => {
     });
     expect(result.causes.clouds).toBe(0);
     expect(result.attribution).toMatchObject({ available: true, weatherErrorKwh: 0 });
+  });
+
+  it("simulates cleaning with the monthly leakage, not one day's loss (X23)", () => {
+    const expected = base.benchmark.expectedProductionKwh;
+    const result = evaluator.evaluate({
+      ...base,
+      engineContext: {
+        cloudCover: 0,
+        temperature: 25,
+        lossPeriod: {
+          date: "2026-12-13",
+          actualKwh: expected * 0.5,
+          weather: { cloudCoverPercent: 10, maxTemperatureC: 22, daylightHours: 10, effectiveIrradiationKwhM2: 3 },
+          weatherAdjustedKwh: expected * 0.7
+        }
+      }
+    });
+    const cleaningOnly = new FinancialEngine().simulate(
+      result.profit.currentMonthlyIls,
+      result.profit.maintenanceLeakageMonthlyIls,
+      result.profit.headroomMonthlyIls * 12,
+      { cleaning: true, battery: true, automation: false }
+    );
+    expect(result.simulations).toEqual(cleaningOnly);
+    const dayLoss = (result.lossBreakdown as LossBreakdown).totalMoneyLossIls;
+    expect(dayLoss).not.toBeCloseTo(result.profit.maintenanceLeakageMonthlyIls, 2);
   });
 });

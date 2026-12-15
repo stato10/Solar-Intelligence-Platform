@@ -35,7 +35,7 @@ const split = {available: true, method: 'weather-adjusted-baseline', weatherBasi
   weatherAdjustedExpectedKwh: 18.15, gapKwh: 30.5, gapIls: 17.63, weatherErrorKwh: 27.78,
   equipmentCorrectionKwh: 2.72, weatherErrorIls: 16.06, equipmentCorrectionIls: 1.57};
 const measured = lossCardView({...base, mode: 'real', periodDate: '2026-12-14', attribution: split});
-assert.equal(measured.periodLabel, 'yesterday, 14 Dec');
+assert.equal(measured.periodLabel, 'on 14 Dec', 'the date, not "yesterday" (cached snapshots)');
 assert.match(measured.periodDescription, /14 Dec/);
 assert.equal(measured.split.weather.kwh, 27.8);
 assert.equal(measured.split.equipment.kwh, 2.7);
@@ -44,13 +44,24 @@ assert.equal(measured.split.actualKwh, 15.4);
 assert.equal(measured.split.weather.sharePercent + measured.split.equipment.sharePercent, 100);
 assert.equal(measured.split.verdict, 'equipment_loss', '15 % below the weather baseline');
 
+// Real mode without a measured day (telemetry total only): a day, not a typical day.
+assert.equal(lossCardView({...base, mode: 'real', attribution: {available: false, reason: 'weather_defaulted'}}).periodLabel, '/ day');
+// 6 % below the baseline is within one day's noise (ADR-0012), not a fault.
+const sixPercent = lossCardView({...base, mode: 'real', periodDate: '2026-12-14',
+  attribution: {...split, weatherAdjustedExpectedKwh: 20, equipmentCorrectionKwh: 1.2, equipmentCorrectionIls: 0.7}});
+assert.equal(sixPercent.split.verdict, 'within_baseline');
+// Shares always add up to 100.
+const half = lossCardView({...base, mode: 'real', periodDate: '2026-12-14',
+  attribution: {...split, weatherErrorKwh: 50.5, equipmentCorrectionKwh: 49.5}});
+assert.equal(half.split.weather.sharePercent + half.split.equipment.sharePercent, 100);
+
 // Within the one-day noise band → the gap is the weather.
 const small = lossCardView({...base, mode: 'real', periodDate: '2026-12-14',
   attribution: {...split, equipmentCorrectionKwh: 0.4, equipmentCorrectionIls: 0.2}});
 assert.equal(small.split.verdict, 'within_baseline');
 // A sunnier-than-typical day: weather part negative, no shares.
 const sunny = lossCardView({...base, mode: 'real', periodDate: '2026-12-14',
-  attribution: {...split, weatherErrorKwh: -3, weatherErrorIls: -1.7, equipmentCorrectionKwh: -2, equipmentCorrectionIls: -1}});
+  attribution: {...split, weatherErrorKwh: -3, weatherErrorIls: -1.7, equipmentCorrectionKwh: -3, equipmentCorrectionIls: -1.5}});
 assert.equal(sunny.split.weather.sharePercent, null);
 assert.equal(sunny.split.verdict, 'above_baseline');
 

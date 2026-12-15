@@ -5,6 +5,7 @@ import type { LossSplitPart, LossSplitView } from "@/lib/view-models/loss-card";
 
 interface LossSplitBreakdownProps {
   split: LossSplitView;
+  /** Formats money with two decimals: one day's parts are often under one unit. */
   money: (value: number) => string;
 }
 
@@ -29,7 +30,9 @@ function PartRow({
   money: (value: number) => string;
   tone: "weather" | "equipment";
 }) {
-  const sign = part.kwh > 0 ? "-" : part.kwh < 0 ? "+" : "";
+  // Signs from the values as shown, so a part that rounds to zero has none.
+  const sign = (value: number) => (value > 0 ? "-" : value < 0 ? "+" : "");
+  const shownMoney = Math.round(part.money * 100) / 100;
   return (
     <div data-testid={`loss-split-${tone}`}>
       <div className="flex items-center justify-between gap-3 text-sm">
@@ -38,7 +41,7 @@ function PartRow({
           <span className="truncate">{title}</span>
         </span>
         <span className="shrink-0 font-mono text-slate-200">
-          {sign}{Math.abs(part.kwh)} kWh · {sign}{money(Math.abs(part.money))}
+          {sign(part.kwh)}{Math.abs(part.kwh)} kWh · {sign(shownMoney)}{money(Math.abs(shownMoney))}
         </span>
       </div>
       {part.sharePercent !== null ? (

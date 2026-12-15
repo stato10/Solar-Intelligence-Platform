@@ -22,7 +22,7 @@ export interface LossSplitView {
 }
 
 export interface LossCardView {
-  /** "/ day" for a typical day, "yesterday" style label for a measured day. */
+  /** "/ typical day", "/ day" (measured, no date) or "on <date>" for a measured day. */
   periodLabel: string;
   /** Long form for the explanation under the amount. */
   periodDescription: string;
@@ -31,8 +31,12 @@ export interface LossCardView {
   splitUnavailableNote: string | null;
 }
 
-/** Below this many kWh an equipment part is noise for one day (ADR-0012: ±10-16 %). */
-const EQUIPMENT_NOISE_SHARE = 0.05;
+/**
+ * Share of the weather-adjusted baseline below which one day's equipment part
+ * is noise, not a finding: the PVDAQ backtest put a single day's error at
+ * ±10-16 % (ADR-0012), so only a larger shortfall is called an equipment loss.
+ */
+const EQUIPMENT_NOISE_SHARE = 0.12;
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -56,12 +60,14 @@ const UNAVAILABLE_NOTES: Record<string, string> = {
 const round1 = (value: number) => Math.round(value * 10) / 10;
 
 export function lossCardView(loss: IntelligenceLossBreakdown): LossCardView {
+  // The date, not "yesterday": a cached snapshot can be served days later.
   const date = shortDate(loss.periodDate);
-  const measured = date !== null;
-  const periodLabel = measured ? `yesterday, ${date}` : "/ typical day";
-  const periodDescription = measured
+  const periodLabel = date ? `on ${date}` : loss.mode === "real" ? "/ day" : "/ typical day";
+  const periodDescription = date
     ? `Measured production on ${date} against what the system should have made that day.`
-    : "One typical day of the benchmark, not a month.";
+    : loss.mode === "real"
+      ? "One day of measured production, not a month."
+      : "One typical day of the benchmark, not a month.";
 
   const attribution = loss.attribution;
   if (!attribution || !attribution.available) {
@@ -72,8 +78,9 @@ export function lossCardView(loss: IntelligenceLossBreakdown): LossCardView {
   const weatherKwh = attribution.weatherErrorKwh;
   const equipmentKwh = attribution.equipmentCorrectionKwh;
   const bothLosses = weatherKwh > 0 && equipmentKwh > 0;
-  const share = (part: number) =>
-    bothLosses ? Math.round((part / (weatherKwh + equipmentKwh)) * 100) : null;
+  // Shares add up to exactly 100.
+  const weatherShare = bothLosses ? Math.round((weatherKwh / (weatherKwh + equipmentKwh)) * 100) : null;
+  const equipmentShare = weatherShare === null ? null : 100 - weatherShare;
   const noise = attribution.weatherAdjustedExpectedKwh * EQUIPMENT_NOISE_SHARE;
   const verdict = equipmentKwh > noise
     ? "equipment_loss"
@@ -86,8 +93,8 @@ export function lossCardView(loss: IntelligenceLossBreakdown): LossCardView {
     split: {
       weatherAdjustedExpectedKwh: round1(attribution.weatherAdjustedExpectedKwh),
       actualKwh: round1(attribution.weatherAdjustedExpectedKwh - equipmentKwh),
-      weather: { kwh: round1(weatherKwh), money: attribution.weatherErrorIls, sharePercent: share(weatherKwh) },
-      equipment: { kwh: round1(equipmentKwh), money: attribution.equipmentCorrectionIls, sharePercent: share(equipmentKwh) },
+      weather: { kwh: round1(weatherKwh), money: attribution.weatherErrorIls, sharePercent: weatherShare },
+      equipment: { kwh: round1(equipmentKwh), money: attribution.equipmentCorrectionIls, sharePercent: equipmentShare },
       verdict,
     },
   };

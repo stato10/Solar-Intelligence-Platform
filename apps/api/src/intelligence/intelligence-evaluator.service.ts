@@ -129,7 +129,9 @@ export class IntelligenceEvaluatorService {
     // Multi-scenario engine providing local context for the Simulator
     const simulations = this.financialEngine.simulate(
       profit.currentMonthlyIls,
-      lossForEngines?.totalMoneyLossIls ?? 0, // Strict engine coupling (Removed old logic)
+      // Monthly soiling + heat leakage. The loss breakdown's total is one day
+      // (typical or measured), so it must not stand in for a month (X23).
+      profit.maintenanceLeakageMonthlyIls,
       profit.headroomMonthlyIls * 12,
       { cleaning: true, battery: true, automation: false }
     );
