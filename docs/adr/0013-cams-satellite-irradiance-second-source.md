@@ -108,6 +108,11 @@ costs at most a few repeated jobs per day.
 2. [x] Transposition (solar position, isotropic sky) with unit tests.
 3. [x] `PeriodWeatherOrchestratorService` with both modes; tests.
 4. [x] `irradianceSource` on the loss breakdown and the attribution line on the loss card.
-5. [ ] Avraham: ADS account, accept the dataset licence, token in the env (never in chat).
-6. [ ] First real call: confirm the result file host and the CSV header against this ADR; compare a
-       week of CAMS and Open-Meteo GTI for Petah Tikva (backtest).
+5. [x] Avraham: ADS account, accept the dataset licence, token in the env (never in chat).
+6. [x] First real call (2026-12-17, Petah Tikva, 16.12.2026): the request inputs above were accepted
+       (`format: csv`), the job finished in about a minute, the result came from
+       `object-store.os-api.cci2.ecmwf.int`, and the CSV header matched the parser (48 hours, no gap).
+       On that cloudy day CAMS gave GHI 1.39 / GTI 1.52 kWh/m² (20°, south) against Open-Meteo
+       archive GHI 1.81 / GTI 2.14: CAMS about 29 % lower on the plane.
+7. [ ] Compare a few weeks of CAMS and Open-Meteo GTI against measured production once a site
+       uploads to PVOutput, before choosing the default source.
