@@ -53,6 +53,9 @@ jobs:
       - name: Loss card tests
         run: node apps/web/tests/loss-card.mjs
 
+      - name: Battery screen tests
+        run: node apps/web/tests/batteries.mjs
+
       - name: Build web
         run: npm run build:web
 

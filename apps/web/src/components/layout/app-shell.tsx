@@ -30,6 +30,7 @@ import {
   Bell,
   Zap,
   TrendingUp,
+  BatteryCharging,
   ShoppingBag,
   Settings,
   Menu,
@@ -62,6 +63,7 @@ interface NavItem {
 const NAV_ITEMS: ReadonlyArray<NavItem> = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/upgrades", label: "Upgrade Studio", icon: TrendingUp },
+  { href: "/batteries", label: "Batteries", icon: BatteryCharging },
   { href: "/opportunities", label: "Marketplace", icon: ShoppingBag },
   { href: "/maintenance", label: "Maintenance", icon: Wrench },
   { href: "/savings", label: "Savings", icon: PiggyBank },

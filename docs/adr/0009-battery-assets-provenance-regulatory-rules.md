@@ -103,5 +103,5 @@ pending premium without letting it into a number the owner may rely on.
 2. [x] `RegulatoryRule` model, seed (IL urban premium = `pending_decision`, IL 161 kV undergrounding
    policy, PH ESS rules), read API and `isBinding` / threshold logic with tests.
 3. [x] Engine `battery_roi.py` + golden/unit tests; API `POST /batteries/:id/roi`.
-4. [ ] Web UI for batteries and Battery ROI (after the onboarding fix lands).
+4. [x] Web UI for batteries and Battery ROI (`/batteries`, `/batteries/[id]`).
 5. [ ] Public/restricted passport views by `dataAccessLevel` when a share route is added.
