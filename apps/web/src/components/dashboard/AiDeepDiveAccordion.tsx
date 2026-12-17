@@ -52,7 +52,7 @@ export function AiDeepDiveAccordion({ data, errorMessage }: AiDeepDiveAccordionP
               <span className="text-sm font-semibold text-foreground">
                 AI deep-dive
               </span>
-              <span className="text-xs font-normal text-muted-foreground">
+              <span className="text-sm font-normal text-muted-foreground">
                 Expand to read the full context behind today&apos;s recommendations
               </span>
             </span>

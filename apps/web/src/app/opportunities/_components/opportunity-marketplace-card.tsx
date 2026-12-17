@@ -212,7 +212,7 @@ export function OpportunityMarketplaceCard({
           />
         )}
         {item.verified ? (
-          <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-md bg-background/85 px-2 py-1 text-[10px] font-semibold text-foreground backdrop-blur">
+          <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-md bg-background/85 px-2 py-1 text-xs font-semibold text-foreground backdrop-blur">
             <BadgeCheck className="h-3 w-3 text-emerald-500" aria-hidden />
             Verified
           </span>
@@ -225,7 +225,7 @@ export function OpportunityMarketplaceCard({
           <h3 className="text-lg font-semibold leading-snug tracking-tight">
             {item.title}
           </h3>
-          <p className="text-xs text-muted-foreground">{item.brand}</p>
+          <p className="text-sm text-muted-foreground">{item.brand}</p>
         </header>
 
         {/* Why tags — always render at least one (catalog validation
@@ -234,7 +234,7 @@ export function OpportunityMarketplaceCard({
           <ul className="flex flex-wrap gap-1.5" aria-label="Why recommended">
             {item.whyRecommendedTags.map((tag) => (
               <li key={tag}>
-                <span className="inline-block rounded-full border border-border/60 bg-muted/30 px-2 py-0.5 text-[10px] text-muted-foreground">
+                <span className="inline-block rounded-full border border-border/60 bg-muted/30 px-2 py-0.5 text-xs text-muted-foreground">
                   {tag}
                 </span>
               </li>
@@ -246,7 +246,7 @@ export function OpportunityMarketplaceCard({
         <dl className="grid grid-cols-1 gap-2 rounded-xl border border-border/50 bg-card/40 p-3">
           {gainLine ? (
             <div>
-              <dt className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+              <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 Estimated gain
               </dt>
               <dd className="font-mono text-base tabular-nums text-emerald-600 dark:text-emerald-400">
@@ -256,7 +256,7 @@ export function OpportunityMarketplaceCard({
           ) : null}
           {priceLine ? (
             <div>
-              <dt className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+              <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 Price
               </dt>
               <dd className="font-mono text-sm tabular-nums text-foreground">
@@ -266,7 +266,7 @@ export function OpportunityMarketplaceCard({
           ) : null}
           {item.serviceArea ? (
             <div>
-              <dt className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+              <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground flex items-center gap-1">
                 <MapPin className="h-3 w-3" aria-hidden />
                 Service area
               </dt>
@@ -304,7 +304,7 @@ export function OpportunityMarketplaceCard({
           <Badge
             variant="outline"
             className={cn(
-              "border px-2 py-0.5 text-[10px] uppercase tracking-wider",
+              "border px-2 py-0.5 text-xs uppercase tracking-wider",
               confidence.className,
             )}
             aria-label={confidence.label}

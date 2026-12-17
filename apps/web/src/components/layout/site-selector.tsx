@@ -193,7 +193,7 @@ export function SiteSelector({ onSwitchingChange }: SiteSelectorProps) {
             <span className="truncate text-sm font-semibold leading-tight text-foreground">
               {activeSite.siteName}
             </span>
-            <span className="truncate text-[11px] leading-tight text-muted-foreground">
+            <span className="truncate text-sm leading-tight text-muted-foreground">
               {isSwitching ? "Loading site data…" : activeSite.address}
             </span>
           </div>
@@ -251,14 +251,14 @@ export function SiteSelector({ onSwitchingChange }: SiteSelectorProps) {
                   >
                     {site.siteName}
                   </span>
-                  <span className="truncate text-[11px] text-muted-foreground">
+                  <span className="truncate text-sm text-muted-foreground">
                     {site.address}
                   </span>
                 </div>
                 {isActive ? (
                   <span
                     className={cn(
-                      "shrink-0 rounded-full border px-1.5 py-0.5 text-[10px] font-semibold",
+                      "shrink-0 rounded-full border px-1.5 py-0.5 text-xs font-semibold",
                       isLive
                         ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
                         : "border-amber-500/30 bg-amber-500/10 text-amber-400",

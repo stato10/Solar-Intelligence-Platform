@@ -88,11 +88,11 @@ const more = form.batteryMoreFacts(stored);
 assert.equal(more.find((f) => f.label === 'Warranty').value, '30 MWh');
 assert.equal(more.some((f) => f.value === '—'), false, 'only recorded values');
 assert.deepEqual(JSON.parse(JSON.stringify(form.batterySources(stored))),
-  [{label: 'Specs', text: 'from the manufacturer datasheet', tone: 'reported'}], 'no health line without a health value');
+  [{label: 'Specs', text: 'manufacturer datasheet', tone: 'reported'}], 'no health line without a health value');
 const withHealth = {...stored, stateOfHealthPercent: 96, provenance: {...stored.provenance,
   nominalCapacityKwh: {source: 'battery_passport', reliability: 'verified'}, stateOfHealthPercent: {source: 'user_input', reliability: 'estimated'}}};
 assert.deepEqual([...form.batterySources(withHealth)].map((l) => `${l.label} ${l.text} ${l.tone}`),
-  ['Specs from the battery passport trusted', 'Health your own estimate estimate']);
+  ['Specs battery passport trusted', 'Health your own estimate estimate']);
 assert.equal(form.batterySources({...withHealth, provenance: {nominalCapacityKwh: {source: 'user_input', reliability: 'estimated'}}})[0].text, 'your own estimate', 'no "from the your"');
 
 // --- ROI draft -> request ------------------------------------------------
@@ -168,8 +168,8 @@ assert.equal(display.formatMoney(1.5, 'ILS'), '₪1.50');
 assert.equal(display.formatMoney(1234, null), '1,234');
 assert.equal(display.formatMoney(1234, 'bad'), '1,234');
 assert.equal(display.formatMoney(null, 'ILS'), '—');
-assert.equal(display.formatYears(null), 'Not within the period');
-assert.equal(display.formatYears(62.66), '62.7 years');
+assert.equal(display.formatYears(null, 10), 'More than 10 years', 'X33');
+assert.equal(display.formatYears(62.66, 10), '62.7 years');
 const ruleBase = {code: 'X', jurisdiction: 'IL', category: 'premium', title: 't', summary: null, effectiveDate: null, expiresAt: null,
   sourceUrl: 'https://example.test', lastReviewedAt: '2026-12-15T00:00:00Z'};
 const pending = display.ruleRowView({...ruleBase, status: 'pending_decision', inForce: false, inForceReason: 'not_enacted'});

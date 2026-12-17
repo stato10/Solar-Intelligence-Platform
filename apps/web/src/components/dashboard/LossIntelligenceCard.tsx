@@ -65,7 +65,7 @@ export function LossIntelligenceCard({ lossBreakdown, className = "" }: LossInte
               {mode === "estimated" && "Estimated Value Loss"}
               {mode === "real" && "Real Verified Loss"}
             </h3>
-            <Badge variant="outline" className={`ml-2 uppercase tracking-tight text-[10px] ${
+            <Badge variant="outline" className={`ml-2 uppercase tracking-tight text-xs ${
               confidence === "high" ? "border-emerald-500/30 text-emerald-600 dark:text-emerald-400" :
               confidence === "medium" ? "border-amber-500/30 text-amber-700 dark:text-amber-400" :
               "border-border text-muted-foreground"
@@ -95,7 +95,7 @@ export function LossIntelligenceCard({ lossBreakdown, className = "" }: LossInte
                 {view.periodLabel}
               </span>
             </div>
-            <p className="text-xs text-muted-foreground">{view.periodDescription}</p>
+            <p className="text-sm text-muted-foreground">{view.periodDescription}</p>
             {actionRequired && (
               <div className="flex items-center mt-2 text-rose-600 dark:text-rose-400 font-medium text-sm gap-1 bg-rose-500/10 w-fit px-2 py-1 rounded">
                 <ArrowDownRight className="w-4 h-4" />
@@ -106,7 +106,7 @@ export function LossIntelligenceCard({ lossBreakdown, className = "" }: LossInte
             {/* Conversion Trigger text block */}
             {!isReal && (
               <div className="mt-4 p-3 bg-indigo-500/10 border border-indigo-500/20 rounded-lg">
-                <p className="text-xs text-indigo-700 dark:text-indigo-300 font-medium tracking-wide">Confidence: {confidence.toUpperCase()}</p>
+                <p className="text-sm text-indigo-700 dark:text-indigo-300 font-medium tracking-wide">Confidence: {confidence.toUpperCase()}</p>
                 <div className="flex items-center justify-between mt-1">
                   <p className="text-sm font-bold text-indigo-700 dark:text-indigo-400">Upgrade to High accuracy</p>
                   <a href="#connect" className="text-xs font-bold text-white bg-indigo-600 px-3 py-1 rounded-md hover:bg-indigo-500 transition-colors">
@@ -131,7 +131,7 @@ export function LossIntelligenceCard({ lossBreakdown, className = "" }: LossInte
                   style={{ width: barWidth(selfConsumptionLossIls) }}
                 />
               </div>
-              <p className="text-xs text-muted-foreground mt-1">Cost incurred buying back from grid</p>
+              <p className="text-sm text-muted-foreground mt-1">Cost incurred buying back from grid</p>
             </div>
 
             <div>
@@ -145,7 +145,7 @@ export function LossIntelligenceCard({ lossBreakdown, className = "" }: LossInte
                   style={{ width: barWidth(exportLossIls) }}
                 />
               </div>
-              <p className="text-xs text-muted-foreground mt-1">Missed direct compensation payout</p>
+              <p className="text-sm text-muted-foreground mt-1">Missed direct compensation payout</p>
             </div>
           </div>
 
@@ -156,7 +156,7 @@ export function LossIntelligenceCard({ lossBreakdown, className = "" }: LossInte
             <LossSplitBreakdown split={view.split} money={preciseMoney} />
           </div>
         ) : view.splitUnavailableNote ? (
-          <p className="mt-6 border-t border-border pt-4 text-xs text-muted-foreground">{view.splitUnavailableNote}</p>
+          <p className="mt-6 border-t border-border pt-4 text-sm text-muted-foreground">{view.splitUnavailableNote}</p>
         ) : null}
         {view.irradianceCredit && (
           <p className="mt-4 text-sm text-muted-foreground" data-testid="irradiance-credit">{view.irradianceCredit}</p>

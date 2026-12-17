@@ -74,7 +74,7 @@ export function NavUrgencyBadge({
         aria-label={ariaLabel}
         role="status"
         className={cn(
-          "inline-flex min-w-[1.25rem] items-center justify-center rounded-full px-1.5 text-[10px] font-semibold tabular-nums",
+          "inline-flex min-w-[1.25rem] items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums",
           TONE_CHIP[tone],
         )}
       >
@@ -90,7 +90,7 @@ export function NavUrgencyBadge({
       aria-label={ariaLabel}
       role="status"
       className={cn(
-        "inline-flex items-center rounded-full px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide",
+        "inline-flex items-center rounded-full px-1.5 py-px text-xs font-semibold uppercase tracking-wide",
         TONE_CHIP[tone],
       )}
     >

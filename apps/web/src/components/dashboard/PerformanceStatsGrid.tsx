@@ -79,7 +79,7 @@ function PerformanceRow({ icon: Icon, card, emphasized, last }: PerformanceRowPr
             {title}
           </span>
           {sublabel ? (
-            <span className="flex items-center gap-1 text-[11px] leading-tight text-muted-foreground">
+            <span className="flex items-center gap-1 text-xs leading-tight text-muted-foreground">
               {emphasized ? <DeviationGlyph sublabel={sublabel} status={card.status} /> : null}
               <span className="truncate">{sublabel}</span>
             </span>
@@ -108,10 +108,10 @@ export function PerformanceStatsGrid({ performance }: PerformanceStatsGridProps)
       className="glass-card overflow-hidden rounded-2xl"
     >
       <header className="flex items-center justify-between gap-3 border-b border-border/60 px-4 py-3">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
           Production today
         </p>
-        <Badge variant="outline" className={cn("border px-2 py-0.5 text-[10px]", perfBadge.class)}>
+        <Badge variant="outline" className={cn("border px-2 py-0.5 text-xs", perfBadge.class)}>
           {perfBadge.label}
         </Badge>
       </header>
@@ -121,7 +121,7 @@ export function PerformanceStatsGrid({ performance }: PerformanceStatsGridProps)
       <PerformanceRow icon={Activity} card={performance.actual} emphasized last />
 
       {performance.insight ? (
-        <p className="border-t border-border/60 bg-muted/20 px-4 py-2.5 text-xs leading-snug text-muted-foreground">
+        <p className="border-t border-border/60 bg-muted/20 px-4 py-2.5 text-sm leading-snug text-muted-foreground">
           {performance.insight}
         </p>
       ) : null}

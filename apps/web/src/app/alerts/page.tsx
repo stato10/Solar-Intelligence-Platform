@@ -86,7 +86,7 @@ export default async function AlertsPage() {
 
       <AlertsList alerts={vm.alerts} categoryCounts={vm.categoryCounts} />
 
-      <p className="text-center text-[11px] text-muted-foreground/70">
+      <p className="text-center text-sm text-muted-foreground/70">
         Updated {vm.context.generatedAt}
       </p>
     </section>

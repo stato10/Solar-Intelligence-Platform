@@ -90,7 +90,6 @@ in the PRs linked from those ADRs.
 | 15 | X10 | Engine | No correction model on top of the PVGIS/weather baseline | `apps/engine` | 3 | 2 | 4 | **10** | Train on `equipmentCorrectionKwh` (module temperature, actual power, clear-sky index, clipping, recent error); shadow mode first |
 | 16 | X29 | Web | Loss card: one-day headline and the self-consumption/export rows round to whole units ("₪0 / typical day" while the split shows ₪0.80), and the `> 50` action threshold was set for the old monthly figure | `LossIntelligenceCard.tsx` | 2 | 1 | 1 | **15** | Two decimals for one-day amounts; daily threshold (e.g. monthly leakage > 50) |
 | 17 | X32 | Product | Battery ROI says "does not pay back" with no hint of what would change that; Israeli sites start from the flat import-export spread, the most conservative case | `battery-roi.ts`, `[id]/page.tsx` | 3 | 2 | 3 | **15** | Show the break-even battery price, spread or premium for the chosen period; for an `IL` site prefill a time-of-use (תעו"ז) line |
-| 18 | X33 | Web | Battery screens copy: "Not within the period" should read "More than N years"; source line needs a colon ("Health: your own estimate") | `battery-display.ts`, `battery-form.ts` | 1 | 1 | 1 | **10** | Wording only, with the test update |
 
 **Watch** (no work until something changes; re-check weekly):
 - Final Israeli decision on the urban premium and on low-voltage PV regulation → update the
@@ -120,7 +119,9 @@ Small PRs that can run alongside feature work, in this order once #1–#3 merge:
 | --- | --- | --- |
 | X11 (card) | The loss card shows a measured day's gap split into weather and equipment (kWh and money, shares, a one-line verdict with a noise band), or why it can't | (this PR) |
 | X28 (loss card) | The loss card hardcoded a dark palette: on a light background its amount was white on white; now theme tokens, stacked layout, amounts never wrap | (this PR) |
-| X2 (UI) | No screens for batteries, provenance or Battery ROI: now a Batteries page (list, add/edit with the source of each value, delete, rules we track) and a battery earnings page (income lines, certain vs "if pending rules pass", double-counting result, assumed inputs, unknown country) | (this PR) |
+| X34 | Small text across the site: 56 % of the text on the main pages was under 14 px and 179 items at 10–11 px; now sentences ≥ 14 px, labels ≥ 12 px, a CI source guard (`tests/text-size.mjs`) and a rendered check (`tests/readability-check.mjs`) | (this PR) |
+| X33 | Battery copy: payback says "More than N years" (was "Not within the period"); source line reads "Specs: battery passport" | (this PR) |
+| X2 (UI) | No screens for batteries, provenance or Battery ROI: now a Batteries page (list, add/edit with the source of each value, delete, rules we track) and a battery earnings page (income lines, certain vs "if pending rules pass", double-counting result, assumed inputs, unknown country) | [#21](https://github.com/stato10/Solar-Intelligence-Platform/pull/21) |
 | X23 | The loss card labelled one day's gap "/mo"; it now says "/ typical day" or "yesterday, <date>" (API sends `periodDate`), and the monthly what-if (web and the API's simulations) uses the monthly leakage instead of the day's total | (this PR) |
 | X24 | Site selector stayed empty after signing in until a page reload (site list loaded once, while signed out) | (this PR) |
 | X25 | Site list did not close on Escape or on a click outside (overlay trapped inside the transformed sidebar); now a Radix popover | (this PR) |

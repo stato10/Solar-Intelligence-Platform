@@ -158,11 +158,11 @@ export function ConcernCard({ concern, siteId }: ConcernCardProps) {
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span
-              className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${style.chipBg} ${style.chipText}`}
+              className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold uppercase tracking-wider ${style.chipBg} ${style.chipText}`}
             >
               {style.chipLabel}
             </span>
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               {CONFIDENCE_LABEL[concern.confidence]}
             </span>
           </div>
@@ -195,7 +195,7 @@ export function ConcernCard({ concern, siteId }: ConcernCardProps) {
 
       {/* Recommended action */}
       <div className="mt-4 rounded-xl border border-border/50 bg-background/40 p-3">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
           Recommended
         </p>
         <p className="mt-1 text-sm">{concern.recommendedAction}</p>
@@ -203,7 +203,7 @@ export function ConcernCard({ concern, siteId }: ConcernCardProps) {
 
       {/* Learn more hint (soiling explanation, weather window) */}
       {concern.learnMoreText ? (
-        <p className="mt-3 border-l-2 border-border/60 pl-3 text-xs text-muted-foreground">
+        <p className="mt-3 border-l-2 border-border/60 pl-3 text-sm text-muted-foreground">
           {concern.learnMoreText}
         </p>
       ) : null}

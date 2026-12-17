@@ -83,7 +83,7 @@ export default async function SavingsPage() {
       <article className="glass-card relative overflow-hidden rounded-3xl p-8 md:p-10">
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-emerald-500/15 via-emerald-400/5 to-transparent" />
         <div className="relative">
-          <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          <p className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">
             Financial Optimization
           </p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">
@@ -96,19 +96,19 @@ export default async function SavingsPage() {
           {/* Primary savings KPIs */}
           <div className="mt-6 flex flex-wrap gap-8">
             <div>
-              <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Daily</p>
+              <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">Daily</p>
               <p className="mt-1 text-3xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
                 {vm.financial.dailyEstimatedSavingsText}
               </p>
             </div>
             <div>
-              <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Monthly</p>
+              <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">Monthly</p>
               <p className="mt-1 text-3xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
                 {vm.financial.monthlyEstimatedSavingsText}
               </p>
             </div>
             <div>
-              <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Yearly Potential</p>
+              <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">Yearly Potential</p>
               <p className="mt-1 text-3xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
                 {vm.financial.yearlyOptimizationPotentialText}
               </p>
@@ -121,7 +121,7 @@ export default async function SavingsPage() {
       <div className="grid gap-4 md:grid-cols-2">
         {/* Current vs Optimal */}
         <article className="glass-card rounded-2xl p-5 md:p-6">
-          <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground mb-4">
+          <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground mb-4">
             Profit vs Loss
           </p>
 
@@ -166,7 +166,7 @@ export default async function SavingsPage() {
 
             <div className="flex items-center gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2">
               <TrendingDown className="h-3.5 w-3.5 text-amber-500" />
-              <p className="text-xs">
+              <p className="text-sm">
                 <span className="font-medium text-amber-600 dark:text-amber-400">{vm.profitVsLoss.maintenanceLeakage}</span>
                 <span className="text-muted-foreground"> lost monthly to maintenance issues</span>
               </p>
@@ -174,7 +174,7 @@ export default async function SavingsPage() {
 
             <div className="flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-3 py-2">
               <TrendingUp className="h-3.5 w-3.5 text-emerald-500" />
-              <p className="text-xs">
+              <p className="text-sm">
                 <span className="font-medium text-emerald-600 dark:text-emerald-400">{vm.profitVsLoss.headroom}</span>
                 <span className="text-muted-foreground"> additional savings possible</span>
               </p>
@@ -184,7 +184,7 @@ export default async function SavingsPage() {
 
         {/* Export vs Self-Consumption */}
         <article className="glass-card rounded-2xl p-5 md:p-6">
-          <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground mb-4">
+          <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground mb-4">
             Export vs Self-Consumption
           </p>
 
@@ -229,18 +229,18 @@ export default async function SavingsPage() {
                 </div>
                 <span className="text-sm font-bold">{vm.selfConsumption.scoreText}</span>
               </div>
-              <p className="mt-2 text-xs text-muted-foreground">
+              <p className="mt-2 text-sm text-muted-foreground">
                 Estimated savings: <span className="font-medium">{vm.selfConsumption.estimatedSavingsText}</span>
               </p>
             </div>
 
             {vm.selfConsumption.actions.length > 0 && (
               <div className="space-y-2 border-t border-border/50 pt-3">
-                <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
                   Smart usage actions
                 </p>
                 {vm.selfConsumption.actions.map((action, i) => (
-                  <div key={i} className="flex items-start gap-2 text-xs">
+                  <div key={i} className="flex items-start gap-2 text-sm">
                     <div className="mt-0.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-primary" />
                     <span>{action}</span>
                   </div>
@@ -253,33 +253,33 @@ export default async function SavingsPage() {
 
       {/* ─── Performance Context ───────────────────────────────────── */}
       <article className="glass-card rounded-2xl p-5 md:p-6">
-        <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground mb-4">
+        <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground mb-4">
           Production & Benchmark
         </p>
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="rounded-xl border border-border/80 bg-card/60 p-3">
-            <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Expected</p>
+            <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">Expected</p>
             <p className="mt-1 text-xl font-bold tracking-tight">{vm.benchmark.expectedProductionText}</p>
           </div>
           <div className="rounded-xl border border-border/80 bg-card/60 p-3">
-            <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Actual</p>
+            <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">Actual</p>
             <p className="mt-1 text-xl font-bold tracking-tight">{vm.benchmark.actualProductionText}</p>
           </div>
           <div className={`rounded-xl border p-3 ${
             vm.benchmark.performanceStatus === "good" ? "state-good" :
             vm.benchmark.performanceStatus === "underperforming" ? "state-warning" : "state-danger"
           }`}>
-            <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Deviation</p>
+            <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">Deviation</p>
             <p className="mt-1 text-xl font-bold tracking-tight">{vm.benchmark.productionDeviationText}</p>
           </div>
         </div>
-        <p className="mt-3 text-xs text-muted-foreground">{vm.benchmark.insight}</p>
+        <p className="mt-3 text-sm text-muted-foreground">{vm.benchmark.insight}</p>
       </article>
 
       {/* ─── Upgrade Opportunities ─────────────────────────────────── */}
       {vm.opportunities.length > 0 && (
         <div>
-          <p className="mb-4 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+          <p className="mb-4 text-sm font-medium uppercase tracking-wider text-muted-foreground">
             Savings Opportunities
           </p>
           <div className="fill-row gap-4">
@@ -296,8 +296,8 @@ export default async function SavingsPage() {
                     </span>
                   </div>
                   <h3 className="mt-3 text-sm font-semibold">{opp.title}</h3>
-                  <p className="mt-1 text-xs text-muted-foreground line-clamp-2">{opp.description}</p>
-                  <div className="mt-3 flex items-center gap-2 text-[10px] text-muted-foreground">
+                  <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{opp.description}</p>
+                  <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
                     <span className="capitalize">Confidence: {opp.confidence}</span>
                   </div>
                 </article>
@@ -311,7 +311,7 @@ export default async function SavingsPage() {
       <SavingsAiInsightsSection data={aiInsights} errorMessage={aiInsightsError} />
 
       {/* ─── Footer ───────────────────────────────────────────────── */}
-      <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-border/50 pt-6 text-xs text-muted-foreground sm:flex-row">
+      <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-border/50 pt-6 text-xs text-muted-foreground sm:flex-row" data-readability="meta">
         <p>Site: {vm.context.siteId} | Generated: {vm.context.generatedAt}</p>
         <p>
           Providers: {vm.context.providers.weather} (Weather) · {vm.context.providers.solar} (Solar) · {vm.context.providers.engine} (Engine)

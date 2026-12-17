@@ -48,8 +48,9 @@ export function formatMoney(value: number | null, currency: string | null): stri
   return new Intl.NumberFormat("en", { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value);
 }
 
-export function formatYears(value: number | null): string {
-  if (value === null || !Number.isFinite(value)) return "Not within the period";
+/** Payback time; `horizon` is the compared period, used when there is no payback in it. */
+export function formatYears(value: number | null, horizon: number): string {
+  if (value === null || !Number.isFinite(value)) return `More than ${horizon} years`;
   return `${value.toFixed(1)} years`;
 }
 
