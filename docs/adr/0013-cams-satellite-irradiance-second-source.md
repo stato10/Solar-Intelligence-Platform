@@ -98,8 +98,8 @@ costs at most a few repeated jobs per day.
 - Harder: one more secret (`CAMS_ADS_API_KEY`) and two outbound hosts
   (`ads.atmosphere.copernicus.eu`, `object-store.os-api.cci2.ecmwf.int` for result files).
 - Temperature (and cloud cover for the `causes` shares) still depend on Open-Meteo, so commercial use
-  still needs a temperature source (TECH_DEBT X29).
-- The cache is in memory (TECH_DEBT X30: persist per site and day once more sites connect).
+  still needs a temperature source (TECH_DEBT X30).
+- The cache is in memory (TECH_DEBT X31: persist per site and day once more sites connect).
 - Revisit when: more than ~400 connected sites (batch several days per job or a second account), or
   when ECMWF changes the ADS limits.
 
