@@ -39,7 +39,12 @@ the background and cached, with Open-Meteo staying primary for now:
    (hourly, universal time, CSV, all-sky), polled with backoff, at most one job at a time, a daily
    budget below the ADS limit (default 400, `CAMS_DAILY_REQUEST_BUDGET`), results cached in memory
    per location, plane and day. The token is sent only to the ADS host; the result download is a
-   presigned HTTPS URL and gets no token. Without `CAMS_ADS_API_KEY` the service is off.
+   presigned HTTPS URL (only `*.ecmwf.int` / `*.copernicus.eu`, at most 1 MB) and gets no token.
+   Without `CAMS_ADS_API_KEY` the service is off. Requests are only sent inside the Meteosat field
+   of view (|lat|, |lon| ≤ 65°) and for whole-hour time zones. A 401/403 (bad token, licence not
+   accepted) turns CAMS off until restart; any other 4xx fails that day for 24 h, and three in a
+   row turn CAMS off, because ECMWF suspends accounts that keep sending invalid requests. A day
+   whose sunlit hours are not processed yet is asked again two hours later.
 2. **Plane irradiance is computed by us.** A pure transposition (solar position + isotropic sky
    model with ground albedo 0.2) turns CAMS GHI/DHI/BNI into the same hourly GTI the Open-Meteo
    path already gives the daylight summary. Hours are re-labelled to the site's local time.
