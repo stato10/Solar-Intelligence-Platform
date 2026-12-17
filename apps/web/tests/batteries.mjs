@@ -151,6 +151,8 @@ assert.match(head.scenario, /^If the pending rules pass/);
 assert.equal(display.roiHeadline({...view, differs: false}, 'ILS', 10).scenario, null);
 const cheap = {...view, binding: {...view.binding, paybackYears: 4.2, horizonNet: 1000}};
 assert.match(display.roiHeadline(cheap, 'ILS', 10).certain, /pays for itself in about 4.2 years/);
+const losing = {...view, binding: {...view.binding, annualNet: -120, paybackYears: null}};
+assert.match(display.roiHeadline(losing, 'ILS', 10).certain, /costs about ₪120 a year more than it brings in/);
 assert.equal(view.rules[0].effect, 'Not enacted yet');
 assert.deepEqual([...view.assumed], ['yearly degradation']);
 assert.equal(view.countryUnknown, true);
@@ -170,6 +172,8 @@ assert.equal(display.formatMoney(1234, 'bad'), '1,234');
 assert.equal(display.formatMoney(null, 'ILS'), '—');
 assert.equal(display.formatYears(null, 10), 'More than 10 years', 'X33');
 assert.equal(display.formatYears(62.66, 10), '62.7 years');
+assert.equal(display.formatYears(null, 10, -120), 'Does not pay back', 'a loss every year never pays back');
+assert.equal(display.formatYears(null, 10, 399), 'More than 10 years');
 const ruleBase = {code: 'X', jurisdiction: 'IL', category: 'premium', title: 't', summary: null, effectiveDate: null, expiresAt: null,
   sourceUrl: 'https://example.test', lastReviewedAt: '2026-12-15T00:00:00Z'};
 const pending = display.ruleRowView({...ruleBase, status: 'pending_decision', inForce: false, inForceReason: 'not_enacted'});

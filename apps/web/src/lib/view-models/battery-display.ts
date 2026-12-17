@@ -48,9 +48,15 @@ export function formatMoney(value: number | null, currency: string | null): stri
   return new Intl.NumberFormat("en", { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value);
 }
 
-/** Payback time; `horizon` is the compared period, used when there is no payback in it. */
-export function formatYears(value: number | null, horizon: number): string {
-  if (value === null || !Number.isFinite(value)) return `More than ${horizon} years`;
+/**
+ * Payback time. Without a payback in the compared period (`horizon`), a
+ * battery that earns something pays back later; one that loses money each
+ * year (`annualNet` <= 0) never does.
+ */
+export function formatYears(value: number | null, horizon: number, annualNet: number | null = null): string {
+  if (value === null || !Number.isFinite(value)) {
+    return annualNet !== null && annualNet <= 0 ? "Does not pay back" : `More than ${horizon} years`;
+  }
   return `${value.toFixed(1)} years`;
 }
 
@@ -62,6 +68,9 @@ export function roiHeadline(
 ): { certain: string; scenario: string | null } {
   const sentence = (c: RoiCaseView, prefix: string) => {
     if (!c.available || c.annualNet === null) return `${prefix}: no result, see below.`;
+    if (c.annualNet <= 0) {
+      return `${prefix}, the battery costs about ${formatMoney(-c.annualNet, currency)} a year more than it brings in, so it does not pay back.`;
+    }
     const perYear = `${prefix}, the battery earns or saves about ${formatMoney(c.annualNet, currency)} a year`;
     if (c.paybackYears !== null && Number.isFinite(c.paybackYears) && c.paybackYears <= years) {
       return `${perYear} and pays for itself in about ${c.paybackYears.toFixed(1)} years.`;
