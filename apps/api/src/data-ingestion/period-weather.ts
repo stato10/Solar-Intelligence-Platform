@@ -1,4 +1,4 @@
-import type { PeriodWeatherHour } from "../integrations/providers/contracts/period-weather-provider.interface";
+import type { IrradianceSource, PeriodWeatherHour } from "../integrations/providers/contracts/period-weather-provider.interface";
 
 /** Daylight weather of one day, in the units the loss model already uses. */
 export interface DaylightWeatherSummary {
@@ -13,6 +13,8 @@ export interface DaylightWeatherSummary {
    * panel orientation was unknown or an hour had no plane irradiance.
    */
   effectiveIrradiationKwhM2: number | null;
+  /** Source of the irradiance when the hours name one (ADR-0013); shown as attribution. */
+  irradianceSource?: IrradianceSource;
 }
 
 /** Fewer complete daylight hours than this and the day has no period weather. */
@@ -56,11 +58,13 @@ export function summarizeDaylightWeather(hours: PeriodWeatherHour[]): DaylightWe
     irradiation =
       irradiation === null || h.gti === null || h.gti < 0 ? null : irradiation + effectiveHourKwhM2(h.gti, h.temperatureC as number);
   }
+  const source = daylight[0].irradianceSource;
   return {
     cloudCoverPercent: Math.min(Math.max(cloud / weight, 0), 100),
     maxTemperatureC: maxTemperature,
     daylightHours: daylight.length,
-    effectiveIrradiationKwhM2: irradiation === null ? null : Math.max(irradiation, 0)
+    effectiveIrradiationKwhM2: irradiation === null ? null : Math.max(irradiation, 0),
+    ...(source && daylight.every((h) => h.irradianceSource === source) ? { irradianceSource: source } : {})
   };
 }
 

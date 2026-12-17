@@ -44,6 +44,30 @@ describe("IntelligenceEvaluatorService with a measured day (ADR-0011)", () => {
     expect(result.periodDate).toBeUndefined();
   });
 
+  it("names CAMS as the irradiance source so the card can credit Copernicus (ADR-0013)", () => {
+    const expected = base.benchmark.expectedProductionKwh;
+    const result = loss({
+      ...base,
+      engineContext: {
+        cloudCover: 0,
+        temperature: 25,
+        lossPeriod: {
+          date: "2026-12-13",
+          actualKwh: expected * 0.6,
+          weather: {
+            cloudCoverPercent: 10,
+            maxTemperatureC: 22,
+            daylightHours: 10,
+            effectiveIrradiationKwhM2: 3,
+            irradianceSource: "cams"
+          },
+          weatherAdjustedKwh: expected * 0.7
+        }
+      }
+    });
+    expect(result.irradianceSource).toBe("cams");
+  });
+
   it("uses yesterday's measured production and weather and reports the split", () => {
     const expected = base.benchmark.expectedProductionKwh;
     const result = loss({
@@ -62,6 +86,7 @@ describe("IntelligenceEvaluatorService with a measured day (ADR-0011)", () => {
     });
     expect(result.mode).toBe("real");
     expect(result.periodDate).toBe("2026-12-13");
+    expect(result.irradianceSource).toBe("open_meteo");
     expect(result.attribution).toMatchObject({ available: true, weatherBasis: "period" });
     if (!result.attribution.available) throw new Error("expected a split");
     // The measured day's baseline (70 % of typical) explains 30 points of the 50 % gap.

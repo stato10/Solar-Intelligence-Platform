@@ -158,6 +158,9 @@ export function LossIntelligenceCard({ lossBreakdown, className = "" }: LossInte
         ) : view.splitUnavailableNote ? (
           <p className="mt-6 border-t border-border pt-4 text-xs text-muted-foreground">{view.splitUnavailableNote}</p>
         ) : null}
+        {view.irradianceCredit && (
+          <p className="mt-4 text-sm text-muted-foreground" data-testid="irradiance-credit">{view.irradianceCredit}</p>
+        )}
       </CardContent>
     </Card>
   );
