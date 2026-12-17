@@ -1,7 +1,17 @@
 import { Injectable, Logger, OnModuleDestroy } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { describeError } from "../../../common/describe-error";
-import { CAMS_DATASET, CamsHour, camsRequestInputs, parseCamsCsv, round4, utcDatesForLocalDay } from "./cams-irradiance";
+import {
+  CAMS_DATASET,
+  CamsHour,
+  camsRequestInputs,
+  hasDaylightGap,
+  insideCamsCoverage,
+  parseCamsCsv,
+  round4,
+  utcDatesForLocalDay,
+  wholeHourOffset
+} from "./cams-irradiance";
 
 /** One location and local day, as the period-weather orchestrator asks for it. */
 export interface CamsDayRequest {
@@ -24,6 +34,12 @@ const FIRST_POLL_MS = 5_000;
 const MAX_POLL_MS = 60_000;
 /** A failed day is not asked again for this long. */
 const FAILED_RETRY_MS = 60 * 60_000;
+/** CAMS had not processed the whole day yet: ask again a little later. */
+const INCOMPLETE_RETRY_MS = 2 * 60 * 60_000;
+/** ADS refused this one request (location, date): do not resend it today. */
+const REJECTED_RETRY_MS = 24 * 60 * 60_000;
+/** This many rejected requests in a row and the service stops (ECMWF suspends such accounts). */
+const MAX_CONSECUTIVE_REJECTIONS = 3;
 /** Result files are a few kB for two days of hourly values. */
 const MAX_RESULT_BYTES = 1_000_000;
 const JOB_ID = /^[A-Za-z0-9-]{1,128}$/;
@@ -56,9 +72,11 @@ export class CamsIrradianceService implements OnModuleDestroy {
   private readonly cache = new Map<string, CacheEntry>();
   private readonly queue = new Map<string, CamsDayRequest>();
   private draining: Promise<void> | null = null;
+  private inFlight: string | null = null;
   private stopped = false;
   private budgetDay = "";
   private budgetUsed = 0;
+  private consecutiveRejections = 0;
   /** Seams for tests; Nest injects only the ConfigService. */
   fetchFn: typeof fetch = (...args) => fetch(...args);
   sleep: Sleep = defaultSleep;
@@ -86,15 +104,27 @@ export class CamsIrradianceService implements OnModuleDestroy {
     return entry?.status === "ready" ? entry.hours : null;
   }
 
-  /** Queue a background fetch unless it is cached, queued, recently failed or the service is off. */
-  request(request: CamsDayRequest): void {
-    if (!this.enabled) return;
+  /** Whether CAMS can serve this location and day at all (coverage, time zone). */
+  supports(request: CamsDayRequest): boolean {
+    return insideCamsCoverage(request.latitude, request.longitude) && wholeHourOffset(request.date, request.timezone);
+  }
+
+  /**
+   * Queue a background fetch. Returns true when a job for the day is queued
+   * or running (an answer may come), false when none will: cached, recently
+   * failed, unsupported, out of budget or the service is off.
+   */
+  request(request: CamsDayRequest): boolean {
+    if (!this.enabled || !this.supports(request)) return false;
     const key = cacheKey(request);
+    if (this.queue.has(key) || this.inFlight === key) return true;
     const entry = this.cache.get(key);
-    if (entry?.status === "ready" || this.queue.has(key)) return;
-    if (entry?.status === "failed" && entry.retryAfter > this.now()) return;
+    if (entry?.status === "ready") return false;
+    if (entry?.status === "failed" && entry.retryAfter > this.now()) return false;
+    if (!this.hasBudget()) return false;
     this.queue.set(key, request);
     void this.drain();
+    return true;
   }
 
   /** Works through the queue; resolves when it is empty. One worker at a time. */
@@ -118,23 +148,37 @@ export class CamsIrradianceService implements OnModuleDestroy {
         this.queue.clear();
         break;
       }
+      this.inFlight = key;
       try {
         const hours = await this.fetchDay(request);
-        this.store(key, { status: "ready", hours });
+        if (hasDaylightGap(hours)) {
+          this.logger.warn(`CAMS has not processed all of ${request.date} yet; asking again later.`);
+          this.store(key, { status: "failed", retryAfter: this.now() + INCOMPLETE_RETRY_MS });
+        } else {
+          this.store(key, { status: "ready", hours });
+        }
       } catch (error) {
+        const rejected = error instanceof CamsRequestRejected;
         this.logger.warn(`CAMS irradiance unavailable for ${request.date}: ${describeError(error)}`);
-        this.store(key, { status: "failed", retryAfter: this.now() + FAILED_RETRY_MS });
+        this.store(key, { status: "failed", retryAfter: this.now() + (rejected ? REJECTED_RETRY_MS : FAILED_RETRY_MS) });
+      } finally {
+        this.inFlight = null;
       }
     }
   }
 
-  private takeBudget(): boolean {
+  private hasBudget(): boolean {
     const day = new Date(this.now()).toISOString().slice(0, 10);
     if (day !== this.budgetDay) {
       this.budgetDay = day;
       this.budgetUsed = 0;
     }
-    if (this.budgetUsed >= this.dailyBudget) return false;
+    return this.budgetUsed + this.queue.size < this.dailyBudget;
+  }
+
+  /** Called after the job left the queue, so the queue no longer counts it. */
+  private takeBudget(): boolean {
+    if (!this.hasBudget()) return false;
     this.budgetUsed += 1;
     return true;
   }
@@ -154,12 +198,20 @@ export class CamsIrradianceService implements OnModuleDestroy {
       headers: { ...this.authHeaders(), "Content-Type": "application/json" },
       body: JSON.stringify({ inputs })
     });
-    if (submitted.status >= 400 && submitted.status < 500 && submitted.status !== 429) {
-      // Invalid request, missing licence or bad token: never repeat it automatically.
+    if (submitted.status === 401 || submitted.status === 403) {
+      // Bad token or licence not accepted: every request would fail the same way.
       this.stopped = true;
-      throw new Error(`ADS rejected the CAMS request (HTTP ${submitted.status}); CAMS is off until restart.`);
+      throw new Error(`ADS refused the token (HTTP ${submitted.status}); CAMS is off until restart.`);
+    }
+    if (submitted.status >= 400 && submitted.status < 500 && submitted.status !== 429) {
+      // This request was invalid (location, date). Do not resend it, and stop
+      // if it keeps happening: ECMWF disables accounts that send invalid requests.
+      this.consecutiveRejections += 1;
+      if (this.consecutiveRejections >= MAX_CONSECUTIVE_REJECTIONS) this.stopped = true;
+      throw new CamsRequestRejected(`ADS rejected the CAMS request (HTTP ${submitted.status}).`);
     }
     if (!submitted.ok) throw new Error(`ADS submit failed (HTTP ${submitted.status}).`);
+    this.consecutiveRejections = 0;
     const jobId = readJobId(await submitted.json());
 
     const jobUrl = `${this.baseUrl}/retrieve/v1/jobs/${jobId}`;
@@ -187,9 +239,7 @@ export class CamsIrradianceService implements OnModuleDestroy {
     const sameHost = href.origin === new URL(this.baseUrl).origin;
     const file = await this.call(href.toString(), { method: "GET", headers: sameHost ? this.authHeaders() : {} });
     if (!file.ok) throw new Error(`CAMS result download failed (HTTP ${file.status}).`);
-    const text = await file.text();
-    if (text.length > MAX_RESULT_BYTES) throw new Error("CAMS result file is unexpectedly large.");
-    return parseCamsCsv(text);
+    return parseCamsCsv(await readLimited(file, MAX_RESULT_BYTES));
   }
 
   private authHeaders(): Record<string, string> {
@@ -205,6 +255,29 @@ export class CamsIrradianceService implements OnModuleDestroy {
       clearTimeout(timer);
     }
   }
+}
+
+class CamsRequestRejected extends Error {}
+
+/** Read a body as text, refusing more than `maxBytes` without buffering it all. */
+async function readLimited(response: Response, maxBytes: number): Promise<string> {
+  const declared = Number(response.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > maxBytes) throw new Error("CAMS result file is unexpectedly large.");
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      throw new Error("CAMS result file is unexpectedly large.");
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString("utf8");
 }
 
 /** Same location (about 10 m), same local day. The plane is applied later, so it is not part of the key. */

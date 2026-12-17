@@ -40,6 +40,7 @@ function camsHours(skipUtcHour?: number): CamsHour[] {
     return {
       start: s,
       end: new Date(s.getTime() + 3_600_000),
+      toa: day ? 700 : 0,
       ghi: missing ? null : day ? 350 : 0,
       dhi: missing ? null : day ? 100 : 0,
       bni: missing ? null : day ? 450 : 0
@@ -47,12 +48,21 @@ function camsHours(skipUtcHour?: number): CamsHour[] {
   });
 }
 
-function setup(options: { source?: string; cached?: CamsHour[] | null; enabled?: boolean; hours?: PeriodWeatherHour[] }) {
+function setup(options: {
+  source?: string;
+  cached?: CamsHour[] | null;
+  enabled?: boolean;
+  hours?: PeriodWeatherHour[];
+  pending?: boolean;
+}) {
   const requested: unknown[] = [];
   const cams = {
     enabled: options.enabled ?? true,
     cached: () => options.cached ?? null,
-    request: (r: unknown) => requested.push(r)
+    request: (r: unknown) => {
+      requested.push(r);
+      return options.pending ?? true;
+    }
   } as unknown as CamsIrradianceService;
   const openMeteo = { getDay: async () => options.hours ?? openMeteoHours() } as unknown as OpenMeteoPeriodWeatherProvider;
   const config = { get: (key: string) => (key === "app.periodIrradianceSource" ? options.source : undefined) } as unknown as ConfigService;
@@ -94,6 +104,11 @@ describe("PeriodWeatherOrchestratorService (ADR-0013)", () => {
     const hours = await orchestrator.getDay(INPUT);
     expect(requested).toHaveLength(1);
     expect(hours.every((h) => h.provisional)).toBe(true);
+  });
+
+  it("cams mode: a day with no pending job (failed, out of budget) is final, not provisional", async () => {
+    const { orchestrator } = setup({ source: "cams", pending: false });
+    expect((await orchestrator.getDay(INPUT)).some((h) => h.provisional)).toBe(false);
   });
 
   it("falls back to Open-Meteo when CAMS misses a daylight hour", async () => {

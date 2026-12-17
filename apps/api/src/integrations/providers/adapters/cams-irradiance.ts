@@ -13,6 +13,8 @@ export interface CamsHour {
   /** Start and end of the hour, UTC. */
   start: Date;
   end: Date;
+  /** Top-of-atmosphere irradiance: above 0 means the sun was up. */
+  toa: number | null;
   ghi: number | null;
   dhi: number | null;
   bni: number | null;
@@ -56,6 +58,31 @@ export function camsRequestInputs(input: { latitude: number; longitude: number; 
   };
 }
 
+/** Whether a sunlit hour lacks a value (CAMS not processed yet, or a satellite gap). */
+export function hasDaylightGap(hours: CamsHour[]): boolean {
+  return hours.length === 0 || hours.some((h) => (h.toa ?? 0) > 0 && (h.ghi === null || h.dhi === null || h.bni === null));
+}
+
+/**
+ * Roughly the Meteosat (MSG 0°) field of view where CAMS has all-sky values
+ * (Europe, Africa, the Middle East, the Atlantic, eastern South America).
+ * Outside it the request would fail, so it is never sent.
+ */
+export function insideCamsCoverage(latitude: number, longitude: number): boolean {
+  return Number.isFinite(latitude) && Number.isFinite(longitude) && Math.abs(latitude) <= 65 && Math.abs(longitude) <= 65;
+}
+
+/**
+ * Whether the zone's offset on that day is a whole number of hours. CAMS
+ * hours are UTC hours, so in a :30 or :45 zone their local labels never
+ * match the local hourly Open-Meteo labels; such sites keep Open-Meteo.
+ */
+export function wholeHourOffset(date: string, timeZone: string): boolean {
+  if (!DATE.test(date)) return false;
+  const start = startOfLocalDay(date, timeZone);
+  return start.getUTCMinutes() === 0 && localDayOf(start, timeZone).end.getUTCMinutes() === 0;
+}
+
 export const round4 = (value: number): number => Math.round(value * 10_000) / 10_000;
 
 const numberOrNull = (raw: string | undefined): number | null => {
@@ -91,7 +118,14 @@ export function parseCamsCsv(text: string): CamsHour[] {
     const start = parseUtc(startRaw);
     const end = parseUtc(endRaw);
     if (!start || !end || end.getTime() - start.getTime() !== 3_600_000) continue;
-    hours.push({ start, end, ghi: numberOrNull(at("GHI")), dhi: numberOrNull(at("DHI")), bni: numberOrNull(at("BNI")) });
+    hours.push({
+      start,
+      end,
+      toa: numberOrNull(at("TOA")),
+      ghi: numberOrNull(at("GHI")),
+      dhi: numberOrNull(at("DHI")),
+      bni: numberOrNull(at("BNI"))
+    });
   }
   if (!columns) throw new Error("CAMS response has no column header.");
   return hours;

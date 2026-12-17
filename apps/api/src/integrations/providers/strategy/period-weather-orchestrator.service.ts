@@ -82,7 +82,8 @@ export class PeriodWeatherOrchestratorService implements PeriodWeatherProvider {
       // CAMS answered but left a daylight gap: Open-Meteo is all there is for this day.
       return hours;
     }
-    this.cams.request(request);
-    return this.preferred === "cams" ? hours.map((h) => ({ ...h, provisional: true })) : hours;
+    // Provisional only while a job is really pending; otherwise the day is final as it is.
+    const pending = this.cams.request(request);
+    return this.preferred === "cams" && pending ? hours.map((h) => ({ ...h, provisional: true })) : hours;
   }
 }
