@@ -89,6 +89,8 @@ in the PRs linked from those ADRs.
 | 14 | X17 | Engine | Decline rule mixes seasonal model error with soiling | `recurring-fault.engine.ts` | 2 | 2 | 3 | **10** | After a year of a site's history, calibrate per month (seasonal profile) instead of the trailing 90 days; re-run the PVDAQ backtest |
 | 15 | X10 | Engine | No correction model on top of the PVGIS/weather baseline | `apps/engine` | 3 | 2 | 4 | **10** | Train on `equipmentCorrectionKwh` (module temperature, actual power, clear-sky index, clipping, recent error); shadow mode first |
 | 16 | X29 | Web | Loss card: one-day headline and the self-consumption/export rows round to whole units ("₪0 / typical day" while the split shows ₪0.80), and the `> 50` action threshold was set for the old monthly figure | `LossIntelligenceCard.tsx` | 2 | 1 | 1 | **15** | Two decimals for one-day amounts; daily threshold (e.g. monthly leakage > 50) |
+| 17 | X32 | Product | Battery ROI says "does not pay back" with no hint of what would change that; Israeli sites start from the flat import-export spread, the most conservative case | `battery-roi.ts`, `[id]/page.tsx` | 3 | 2 | 3 | **15** | Show the break-even battery price, spread or premium for the chosen period; for an `IL` site prefill a time-of-use (תעו"ז) line |
+| 18 | X33 | Web | Battery screens copy: "Not within the period" should read "More than N years"; source line needs a colon ("Health: your own estimate") | `battery-display.ts`, `battery-form.ts` | 1 | 1 | 1 | **10** | Wording only, with the test update |
 
 **Watch** (no work until something changes; re-check weekly):
 - Final Israeli decision on the urban premium and on low-voltage PV regulation → update the
