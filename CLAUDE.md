@@ -46,7 +46,7 @@ npm run dev                              # web :3001, api :API_PORT, engine :800
 Checks (what CI runs, plus the smoke scripts):
 
 ```bash
-npm run lint:web && npm run build:web && node apps/web/tests/card-grid.mjs && node apps/web/tests/inverter-vendors.mjs && node apps/web/tests/site-selector.mjs && node apps/web/tests/loss-card.mjs && node apps/web/tests/batteries.mjs
+npm run lint:web && npm run build:web && node apps/web/tests/card-grid.mjs && node apps/web/tests/inverter-vendors.mjs && node apps/web/tests/site-selector.mjs && node apps/web/tests/loss-card.mjs && node apps/web/tests/batteries.mjs && node apps/web/tests/text-size.mjs
 npm --workspace @sip/api run prisma:generate && npm run lint:api && npm run build:api   # lint:api = tsc --noEmit
 python -m py_compile apps/engine/src/main.py && python apps/engine/tests/run_golden.py
 # Need a running API + engine:
@@ -113,6 +113,13 @@ PVOutput simulator (`npm run sim:pvoutput`, `PVOUTPUT_API_BASE_URL=http://127.0.
   give a flex child that holds text `min-w-0`. Check with
   `BASE_URL=http://localhost:3001 node apps/web/tests/responsive-check.mjs` (needs Playwright and
   the running stack; fails on sideways scroll at 360-1920 px).
+- Text is readable by default: any sentence an owner reads (explanation, note, warning, form helper,
+  label of 5+ words) is at least `text-sm` (14 px); `text-xs` (12 px) only for short labels, badges and
+  dates; nothing under 12 px (no `text-[10px]`/`text-[11px]`). Show a few key numbers and put the rest
+  under a "More details" `<details>`. Technical metadata for support (site id, generated-at, providers)
+  goes in a container with `data-readability="meta"`. `tests/text-size.mjs` (CI) guards the source;
+  `node apps/web/tests/readability-check.mjs` (running stack, also with `WIDTH=360`) measures the
+  rendered pages.
 - Client state seeded from server props for the active site (`useState(initial)`) must be keyed by
   site (`settingsFormKey(siteId)`), because switching site refreshes the server props without
   remounting the component. Dropdowns and popovers use Radix (`radix-ui`), not a hand-made overlay.

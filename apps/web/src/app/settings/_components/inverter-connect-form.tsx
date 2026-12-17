@@ -50,7 +50,7 @@ export function InverterConnectForm({
 
   return (
     <div className="mt-3 space-y-3 rounded-xl border border-primary/25 bg-primary/5 p-4">
-      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+      <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
         Connect inverter
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -98,7 +98,7 @@ export function InverterConnectForm({
           </label>
         ) : null}
       </div>
-      {error ? <p className="text-xs text-rose-500">{error}</p> : null}
+      {error ? <p className="text-sm text-rose-500">{error}</p> : null}
       <div className="flex gap-2">
         <button
           type="button"
@@ -117,7 +117,7 @@ export function InverterConnectForm({
           Cancel
         </button>
       </div>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Read-only access. Your key is encrypted at rest and never shown again.
       </p>
     </div>

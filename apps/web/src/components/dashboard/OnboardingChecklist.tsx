@@ -72,7 +72,7 @@ export function OnboardingChecklist({
               >
                 {step.label}
               </p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
+              <p className="mt-0.5 text-sm text-muted-foreground">
                 {step.sublabel}
               </p>
             </div>
@@ -119,7 +119,7 @@ function StepIndicator({ state, index }: StepIndicatorProps) {
       aria-hidden
       className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-slate-700 bg-transparent text-slate-500"
     >
-      <span className="text-[10px] font-semibold">{index + 1}</span>
+      <span className="text-xs font-semibold">{index + 1}</span>
     </span>
   );
 }

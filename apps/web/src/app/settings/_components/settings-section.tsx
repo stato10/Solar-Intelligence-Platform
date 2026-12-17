@@ -101,7 +101,7 @@ export function SettingsSection({
         <h2 id={headingId} className="text-base md:text-lg font-semibold tracking-tight">
           {title}
         </h2>
-        <p className="mt-1 text-xs md:text-sm text-muted-foreground">
+        <p className="mt-1 text-sm md:text-sm text-muted-foreground">
           {description}
         </p>
       </header>
@@ -123,7 +123,7 @@ export function SettingsSection({
           {success ? (
             <span
               role="status"
-              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-500"
+              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-500"
             >
               <CheckCircle2 className="h-3 w-3" aria-hidden />
               Saved
@@ -132,7 +132,7 @@ export function SettingsSection({
           {error ? (
             <span
               role="alert"
-              className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-semibold text-rose-500"
+              className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-500"
             >
               <AlertCircle className="h-3 w-3" aria-hidden />
               {error}

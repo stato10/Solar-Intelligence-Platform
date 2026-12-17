@@ -28,7 +28,7 @@ export function LiveDataStatusBadge({ providers, className }: LiveDataStatusBadg
   return (
     <div
       className={cn(
-        "flex items-center gap-2 rounded-lg border px-3 py-2 text-xs",
+        "flex items-center gap-2 rounded-lg border px-3 py-2 text-sm",
         live
           ? "border-emerald-500/30 bg-emerald-500/8 text-emerald-700 dark:text-emerald-400"
           : "border-amber-500/30 bg-amber-500/8 text-amber-700 dark:text-amber-400",

@@ -170,7 +170,7 @@ export function HeroInsightCard({ hero, opportunities = [], siteId, siteName }: 
         {copy.showLossBlock && (
           <div className="mt-4 flex flex-wrap items-end gap-6">
             <div>
-              <p className="text-[12px] font-medium uppercase tracking-wider text-slate-400">
+              <p className="text-sm font-medium uppercase tracking-wider text-slate-400">
                 AI Detected Financial Leakage
               </p>
               <p className={cn("mt-1 text-4xl font-black tracking-tight tabular-nums", config.accentClass)}>
@@ -184,7 +184,7 @@ export function HeroInsightCard({ hero, opportunities = [], siteId, siteName }: 
         {copy.showHeadroomBlock && (
           <div className="mt-4 flex flex-wrap items-end gap-6">
             <div>
-              <p className="text-[12px] font-medium uppercase tracking-wider text-slate-400">
+              <p className="text-sm font-medium uppercase tracking-wider text-slate-400">
                 Monthly optimization potential
               </p>
               <p className={cn("mt-1 text-4xl font-black tracking-tight tabular-nums", config.accentClass)}>

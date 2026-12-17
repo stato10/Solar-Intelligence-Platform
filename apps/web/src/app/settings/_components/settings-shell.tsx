@@ -348,7 +348,7 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
     <div className="grid gap-6 xl:grid-cols-[240px_minmax(0,1fr)] xl:items-start">
       <aside className="hidden xl:block xl:sticky xl:top-20">
         <div className="rounded-2xl border border-border/60 bg-card/60 p-3">
-          <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className="px-3 pb-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
             Settings
           </p>
           {anchorNav}

@@ -22,7 +22,7 @@ export function UsageWindowCard({ usageWindow, opportunities = [], siteId }: Usa
           right-rail and in the wide single-column below xl. */}
       <div className="space-y-4">
         <div>
-          <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+          <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
             Smart Usage Optimization
           </p>
           <h3 className="mt-1 flex items-center gap-2 text-lg font-semibold tracking-tight sm:text-xl">
@@ -47,13 +47,13 @@ export function UsageWindowCard({ usageWindow, opportunities = [], siteId }: Usa
             second column on narrow containers. */}
         {usageWindow.actions.length > 0 && (
           <div className="rounded-xl border border-border/80 bg-card/60 p-3">
-            <h4 className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <h4 className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               <ListChecks className="h-3.5 w-3.5" />
               Recommended actions
             </h4>
             <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
               {usageWindow.actions.map((action, i) => (
-                <li key={i} className="flex items-center gap-2 text-xs">
+                <li key={i} className="flex items-center gap-2 text-sm">
                   <div className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-primary" />
                   <span>{action}</span>
                 </li>
@@ -86,7 +86,7 @@ export function UsageWindowCard({ usageWindow, opportunities = [], siteId }: Usa
                 {isActive && (
                   <div className="absolute top-0 left-0 right-0 h-0.5 bg-amber-500" />
                 )}
-                <span className="px-2 text-[10px] text-muted-foreground font-medium">
+                <span className="px-2 text-xs text-muted-foreground font-medium">
                   {hour}:00
                 </span>
               </div>
@@ -115,7 +115,7 @@ export function UsageWindowCard({ usageWindow, opportunities = [], siteId }: Usa
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-xl border border-border/50 bg-card/40 p-4">
             <div>
               <h4 className="font-semibold text-sm text-foreground/90">Automate your usage</h4>
-              <p className="text-xs text-muted-foreground mt-1">
+              <p className="text-sm text-muted-foreground mt-1">
                 You can save more by setting timers or using smart plugs for your heavy appliances.
               </p>
             </div>

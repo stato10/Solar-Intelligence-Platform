@@ -195,7 +195,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span className="font-plus-jakarta text-sm font-semibold tracking-tight text-white">
                 Solar Intelligence
               </span>
-              <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-slate-500">
+              <span className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">
                 Control Center
               </span>
             </div>
@@ -220,7 +220,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             The nav region scrolls if it overflows; the utility zone
             below stays pinned. */}
         <nav className="flex flex-1 flex-col overflow-y-auto px-3">
-          <div className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+          <div className="mb-2 px-3 text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
             Main menu
           </div>
           <div className="space-y-1">
@@ -274,7 +274,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           {/* Secondary nav — Support & Learning */}
           <div className="mt-auto pb-4 pt-6">
-            <div className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.1em] text-slate-600">
+            <div className="mb-2 px-3 text-xs font-bold uppercase tracking-[0.1em] text-slate-600">
               Support &amp; Learning
             </div>
 
@@ -328,7 +328,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Menu className="size-6" />
             </button>
             <div className="flex flex-col leading-tight">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 Currently viewing
               </span>
               <span className="text-sm font-bold text-slate-200">

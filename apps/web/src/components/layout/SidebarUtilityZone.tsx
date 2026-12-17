@@ -127,7 +127,7 @@ export function SidebarUtilityZone() {
       <Link
         href="/settings#integrations"
         className={cn(
-          "flex items-center gap-2 rounded-lg border border-border/60 bg-card/60 px-3 py-1.5 text-[11px] transition-colors hover:bg-muted/60",
+          "flex items-center gap-2 rounded-lg border border-border/60 bg-card/60 px-3 py-1.5 text-xs transition-colors hover:bg-muted/60",
           integrationTone,
         )}
         aria-label={`Integration status: ${integrationLabel}`}
@@ -141,7 +141,7 @@ export function SidebarUtilityZone() {
         <Sparkles className="size-3.5 shrink-0 text-amber-400" aria-hidden />
         <div className="flex min-w-0 flex-col">
           <span className="text-xs font-semibold leading-tight text-white">Premium</span>
-          <span className="truncate text-[10px] leading-tight text-slate-400">
+          <span className="truncate text-xs leading-tight text-slate-400">
             View account
           </span>
         </div>
@@ -151,7 +151,7 @@ export function SidebarUtilityZone() {
       <Link
         href="/onboarding"
         onClick={() => track("sidebar_support_click", {}, { surface: "sidebar" })}
-        className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-[11px] text-slate-400 transition-colors hover:bg-slate-900/50 hover:text-slate-200"
+        className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs text-slate-400 transition-colors hover:bg-slate-900/50 hover:text-slate-200"
       >
         <LifeBuoy className="size-3 shrink-0" aria-hidden />
         <span>Support &amp; docs</span>
@@ -163,7 +163,7 @@ export function SidebarUtilityZone() {
           type="button"
           onClick={handleSignOut}
           disabled={signingOut}
-          className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-[11px] text-slate-400 transition-colors hover:bg-slate-900/50 hover:text-slate-200 disabled:opacity-60"
+          className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs text-slate-400 transition-colors hover:bg-slate-900/50 hover:text-slate-200 disabled:opacity-60"
         >
           <LogOut className="size-3 shrink-0" aria-hidden />
           <span>{signingOut ? "Signing out…" : "Sign out"}</span>

@@ -254,10 +254,10 @@ const SOURCE_PLAIN: Record<string, string> = {
 const toneOf = (reliability: string): SourceTone =>
   reliability === "measured" || reliability === "verified" ? "trusted" : reliability === "reported" ? "reported" : "estimate";
 
-/** One line per group ("Specs from the battery passport") instead of a tag on every value. */
+/** One line per group ("Specs: battery passport") instead of a tag on every value. */
 export function batterySources(battery: Battery): SourceLine[] {
   const lines: SourceLine[] = [];
-  const describe = (source: string) => (source === "user_input" ? SOURCE_PLAIN.user_input : `from the ${SOURCE_PLAIN[source] ?? source}`);
+  const describe = (source: string) => SOURCE_PLAIN[source] ?? source.replace(/_/g, " ");
   const spec = battery.provenance.nominalCapacityKwh;
   if (spec) lines.push({ label: "Specs", text: describe(spec.source), tone: toneOf(spec.reliability) });
   const health = battery.stateOfHealthPercent !== null ? battery.provenance.stateOfHealthPercent : undefined;
