@@ -137,6 +137,8 @@ export interface IntelligenceLossBreakdown {
    * values describe one typical day of the benchmark, never a month.
    */
   periodDate?: string;
+  /** Source of the measured day's irradiance (ADR-0013); "cams" needs the Copernicus credit. */
+  irradianceSource?: "open_meteo" | "cams";
   /** Weather error vs equipment correction (ADR-0010), shown on the loss card. */
   attribution?:
     | {

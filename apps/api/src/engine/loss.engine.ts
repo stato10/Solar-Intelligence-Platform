@@ -55,6 +55,11 @@ export interface LossBreakdown {
    * day of the benchmark, not a month.
    */
   periodDate?: string;
+  /**
+   * Source of the measured day's irradiance (ADR-0013). "cams" must be shown
+   * with the Copernicus attribution (CC-BY licence).
+   */
+  irradianceSource?: "open_meteo" | "cams";
 }
 
 /** Returned instead of a split when it would not be meaningful. */

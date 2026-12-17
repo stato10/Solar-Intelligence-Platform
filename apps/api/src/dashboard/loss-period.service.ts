@@ -103,8 +103,11 @@ export class LossPeriodService {
       if (this.weatherCache.size >= WEATHER_CACHE_LIMIT) {
         this.weatherCache.delete(this.weatherCache.keys().next().value as string);
       }
-      // Only a complete answer is cached; an incomplete day may be filled in later.
-      if (summary && summary.effectiveIrradiationKwhM2 !== null) this.weatherCache.set(key, summary);
+      // Only a complete, final answer is cached; an incomplete or provisional
+      // day (a CAMS job still queued, ADR-0013) may be improved later.
+      if (summary && summary.effectiveIrradiationKwhM2 !== null && !hours.some((h) => h.provisional)) {
+        this.weatherCache.set(key, summary);
+      }
       return summary;
     } catch (error) {
       // No period weather: no measured day, the split stays unavailable.

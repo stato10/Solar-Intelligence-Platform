@@ -89,3 +89,11 @@ for (const file of ['src/components/dashboard/LossIntelligenceCard.tsx', 'src/co
     `${file} uses text-white outside the filled connect button`);
 }
 console.log('loss-card tokens: ok');
+
+// ADR-0013: CAMS data is CC-BY, so a CAMS-based day credits Copernicus; Open-Meteo needs no line.
+const cams = lossCardView({...base, mode: 'real', periodDate: '2026-12-14', irradianceSource: 'cams', attribution: split});
+assert.equal(cams.irradianceCredit, 'Irradiance: contains modified Copernicus Atmosphere Monitoring Service information 2026.');
+const openMeteo = lossCardView({...base, mode: 'real', periodDate: '2026-12-14', irradianceSource: 'open_meteo', attribution: split});
+assert.equal(openMeteo.irradianceCredit, null);
+assert.equal(typical.irradianceCredit, null);
+console.log('loss-card irradiance credit ok');

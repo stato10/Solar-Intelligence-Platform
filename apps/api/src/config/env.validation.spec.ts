@@ -25,3 +25,22 @@ describe("validateEnv vendor base URLs", () => {
     ).not.toThrow();
   });
 });
+
+describe("validateEnv CAMS irradiance (ADR-0013)", () => {
+  const dev = { NODE_ENV: "development", JWT_SECRET: "j".repeat(40) };
+
+  it("checks the budget and the source", () => {
+    expect(() => validateEnv({ ...dev, CAMS_DAILY_REQUEST_BUDGET: "600" })).toThrow("CAMS_DAILY_REQUEST_BUDGET");
+    expect(() => validateEnv({ ...dev, CAMS_DAILY_REQUEST_BUDGET: "400" })).not.toThrow();
+    expect(() => validateEnv({ ...dev, PERIOD_IRRADIANCE_SOURCE: "nasa" })).toThrow("PERIOD_IRRADIANCE_SOURCE");
+  });
+
+  it("cams as the source needs a key", () => {
+    expect(() => validateEnv({ ...dev, PERIOD_IRRADIANCE_SOURCE: "cams" })).toThrow("CAMS_ADS_API_KEY");
+    expect(() => validateEnv({ ...dev, PERIOD_IRRADIANCE_SOURCE: "cams", CAMS_ADS_API_KEY: "token" })).not.toThrow();
+  });
+
+  it("the ADS URL receives the token, so it must be https in production", () => {
+    expect(() => validateEnv({ ...production, CAMS_ADS_BASE_URL: "http://ads.example" })).toThrow("CAMS_ADS_BASE_URL");
+  });
+});

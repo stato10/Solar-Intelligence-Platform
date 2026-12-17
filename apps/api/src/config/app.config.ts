@@ -21,6 +21,13 @@ export default registerAs("app", () => ({
     forecastDays: Number(process.env.OPEN_METEO_FORECAST_DAYS ?? 7),
     timezone: process.env.OPEN_METEO_TIMEZONE ?? "auto"
   },
+  // Second irradiance source for the loss split (ADR-0013). Off without a key.
+  cams: {
+    adsBaseUrl: process.env.CAMS_ADS_BASE_URL ?? "https://ads.atmosphere.copernicus.eu/api",
+    apiKey: process.env.CAMS_ADS_API_KEY ?? "",
+    dailyRequestBudget: Number(process.env.CAMS_DAILY_REQUEST_BUDGET ?? 400)
+  },
+  periodIrradianceSource: process.env.PERIOD_IRRADIANCE_SOURCE ?? "open_meteo",
   pvoutput: {
     baseUrl: process.env.PVOUTPUT_API_BASE_URL ?? "https://pvoutput.org"
   },
