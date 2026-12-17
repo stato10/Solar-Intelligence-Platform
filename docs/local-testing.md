@@ -96,3 +96,15 @@ The simulator loads the repo-root `.env` like the API (shell variables win), so 
 `OPEN_METEO_BASE_URL` / `OPEN_METEO_ARCHIVE_BASE_URL`. In
 a sandbox without internet, point both (and `PVGIS_BASE_URL`) at a local stub that serves the same
 JSON shape; the PR that added the simulator was checked end to end that way.
+
+## CAMS satellite irradiance (optional, ADR-0013)
+
+1. Register at [ads.atmosphere.copernicus.eu](https://ads.atmosphere.copernicus.eu), open the
+   dataset "CAMS solar radiation time-series", tab *Download*, and accept the CC-BY licence at the
+   bottom of the form (the API refuses requests until this is done once in the web form).
+2. Copy your personal access token (the `key:` line on the site's *API how-to* page) into `.env`
+   as `CAMS_ADS_API_KEY=…`. Never commit it or paste it in chat.
+3. Restart the API. With `PERIOD_IRRADIANCE_SOURCE=cams` the first dashboard load of a day queues
+   an ADS job (minutes) and shows Open-Meteo's irradiance; a later load uses CAMS and the loss card
+   shows the Copernicus credit line. The API log says why when CAMS is unavailable; after an ADS
+   4xx (bad token, licence not accepted) CAMS stays off until the API restarts.

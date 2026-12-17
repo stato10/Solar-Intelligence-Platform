@@ -11,7 +11,7 @@ forecasts, scores and recommended actions for a solar site owner.
 ```
 Browser ──► apps/web (Next.js 16, App Router) ──REST/JWT──► apps/api (NestJS 11)
                                                               │  ├─ PostgreSQL 16 via Prisma 7
-                                                              │  ├─ External providers (PVGIS, Open-Meteo, OpenWeather, OpenCage, SolarEdge)
+                                                              │  ├─ External providers (PVGIS, Open-Meteo, CAMS, OpenWeather, OpenCage, SolarEdge, PVOutput)
                                                               │  └─ OpenAI (explanations only, deterministic fallback)
                                                               └──HTTP──► apps/engine (FastAPI, deterministic calculations, no network)
 ```

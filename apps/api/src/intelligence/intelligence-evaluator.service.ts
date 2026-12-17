@@ -115,7 +115,13 @@ export class IntelligenceEvaluatorService {
         weather: lossWeather,
         ...(period ? { weatherAdjustedExpectedKwh: period.weatherAdjustedKwh } : {})
       });
-      lossBreakdown = period && calculated ? { ...calculated, periodDate: period.date } : calculated;
+      lossBreakdown = period && calculated
+        ? {
+            ...calculated,
+            periodDate: period.date,
+            irradianceSource: period.weather.irradianceSource ?? "open_meteo"
+          }
+        : calculated;
     } catch (e) {
       this.logger.error("Calculation failed for explicit loss breakdown", e instanceof Error ? e.stack : e);
       lossBreakdown = {

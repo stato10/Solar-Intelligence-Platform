@@ -29,6 +29,8 @@ export interface LossCardView {
   split: LossSplitView | null;
   /** Why there is no split, when the card shows measured data without one. */
   splitUnavailableNote: string | null;
+  /** Data credit the licence requires (CAMS is CC-BY, ADR-0013), or null. */
+  irradianceCredit: string | null;
 }
 
 /**
@@ -59,6 +61,13 @@ const UNAVAILABLE_NOTES: Record<string, string> = {
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
 
+/** Copernicus' required wording for modified CAMS data, with the data year. */
+export function irradianceCredit(loss: Pick<IntelligenceLossBreakdown, "irradianceSource" | "periodDate">): string | null {
+  if (loss.irradianceSource !== "cams") return null;
+  const year = /^(\d{4})-\d{2}-\d{2}$/.exec(loss.periodDate ?? "")?.[1];
+  return `Irradiance: contains modified Copernicus Atmosphere Monitoring Service information${year ? ` ${year}` : ""}.`;
+}
+
 export function lossCardView(loss: IntelligenceLossBreakdown): LossCardView {
   // The date, not "yesterday": a cached snapshot can be served days later.
   const date = shortDate(loss.periodDate);
@@ -72,7 +81,7 @@ export function lossCardView(loss: IntelligenceLossBreakdown): LossCardView {
   const attribution = loss.attribution;
   if (!attribution || !attribution.available) {
     const note = attribution && loss.mode === "real" ? UNAVAILABLE_NOTES[attribution.reason] ?? null : null;
-    return { periodLabel, periodDescription, split: null, splitUnavailableNote: note };
+    return { periodLabel, periodDescription, split: null, splitUnavailableNote: note, irradianceCredit: irradianceCredit(loss) };
   }
 
   const weatherKwh = attribution.weatherErrorKwh;
@@ -90,6 +99,7 @@ export function lossCardView(loss: IntelligenceLossBreakdown): LossCardView {
     periodLabel,
     periodDescription,
     splitUnavailableNote: null,
+    irradianceCredit: irradianceCredit(loss),
     split: {
       weatherAdjustedExpectedKwh: round1(attribution.weatherAdjustedExpectedKwh),
       actualKwh: round1(attribution.weatherAdjustedExpectedKwh - equipmentKwh),

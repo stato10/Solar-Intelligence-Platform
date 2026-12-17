@@ -62,6 +62,8 @@ don't fix it), Effort 1–5 (5 = hardest). **Priority = (Impact + Risk) × (6 �
 | 29 | L6 | Deps | `jsonwebtoken` in the root `package.json` | `package.json` | 1 | 1 | 1 | **10** | Remove from root |
 | 30 | D8 | Data | `RecommendationLink` has no timestamps; no audit log for sensitive changes | `schema.prisma` | 1 | 2 | 3 | **9** | Uniform timestamps; audit for User and InverterConnection |
 | 31 | X2 | Deps/Sec | Dev-only moderates in `glob`/`minimatch` via jest and `@nestjs/cli` (`npm audit` without `--omit=dev`) | `package-lock.json` | 1 | 2 | 2 | **12** | Bump jest/`@nestjs/cli`. Remove the root `effect` override once `prisma` pins `effect` ≥ 3.22.1 itself |
+| 32 | X30 | Product/Licence | Period temperature and cloud cover still come only from Open-Meteo, whose free API is non-commercial; `PERIOD_IRRADIANCE_SOURCE=cams` moves only irradiance ([ADR-0013](adr/0013-cams-satellite-irradiance-second-source.md)) | `period-weather-orchestrator.service.ts` | 3 | 3 | 2 | **15** | Commercial temperature source (paid Open-Meteo, ERA5 via CDS, or NASA POWER as fallback) before charging customers |
+| 33 | X31 | Arch | CAMS days are cached in memory per process: lost on restart, repeated per replica, ADS budget counted per process | `cams-irradiance.service.ts` | 2 | 2 | 2 | **12** | Persist per site and day in Postgres once more sites connect; shared budget counter |
 
 ## Product follow-ups (brief 1–7.12.2026)
 

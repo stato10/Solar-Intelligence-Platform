@@ -15,7 +15,8 @@ function ensureNumber(name: string, value: unknown) {
 }
 
 /** Vendor APIs that receive an owner's API key on every sync. */
-const VENDOR_BASE_URL_NAMES = ["PVOUTPUT_API_BASE_URL", "SOLAREDGE_API_BASE_URL"] as const;
+/** Plus the ADS API, which receives the platform's CAMS token (ADR-0013). */
+const VENDOR_BASE_URL_NAMES = ["PVOUTPUT_API_BASE_URL", "SOLAREDGE_API_BASE_URL", "CAMS_ADS_BASE_URL"] as const;
 
 function isHttpsUrl(value: unknown): boolean {
   if (typeof value !== "string") return false;
@@ -73,6 +74,22 @@ export function validateEnv(config: EnvInput) {
   ensureNumber("TRUST_PROXY_HOPS", config.TRUST_PROXY_HOPS);
   ensureNumber("DB_PORT", config.DB_PORT);
   ensureNumber("OPENCAGE_DEFAULT_LIMIT", config.OPENCAGE_DEFAULT_LIMIT);
+
+  const camsBudget = config.CAMS_DAILY_REQUEST_BUDGET;
+  if (camsBudget !== undefined && camsBudget !== "") {
+    const parsed = Number(camsBudget);
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > 500) {
+      throw new Error("CAMS_DAILY_REQUEST_BUDGET must be an integer from 1 to 500 (ADS allows 500 a day)");
+    }
+  }
+
+  const irradianceSource = config.PERIOD_IRRADIANCE_SOURCE;
+  if (irradianceSource !== undefined && irradianceSource !== "" && irradianceSource !== "open_meteo" && irradianceSource !== "cams") {
+    throw new Error("PERIOD_IRRADIANCE_SOURCE must be open_meteo or cams");
+  }
+  if (irradianceSource === "cams" && (typeof config.CAMS_ADS_API_KEY !== "string" || config.CAMS_ADS_API_KEY.trim() === "")) {
+    throw new Error("PERIOD_IRRADIANCE_SOURCE=cams needs CAMS_ADS_API_KEY");
+  }
 
   if (
     config.SOLAR_PROVIDER_MODE !== undefined &&
