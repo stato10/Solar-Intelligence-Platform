@@ -4,6 +4,7 @@ import {
   formatDate,
   resolveAggregateCurrency,
 } from "@/lib/utils/formatters";
+import { productionAlertView, productionMonitoringNote, type ProductionAlertViewModel, type ProductionMonitoringNote } from "./production-alert";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -32,6 +33,9 @@ export interface AlertsPageViewModel {
     siteId: string;
     generatedAt: string;
   };
+  /** Measured production drop (ADR-0014), shown above the list. */
+  productionAlert: ProductionAlertViewModel | null;
+  productionNote: ProductionMonitoringNote | null;
   alerts: AlertItemVm[];
   categoryCounts: Record<AlertCategory, number>;
 }
@@ -89,11 +93,15 @@ export function toAlertsPageViewModel(data: DashboardAggregateData): AlertsPageV
     financial: alerts.filter((a) => a.category === "financial").length,
   };
 
-  const highCount = alerts.filter((a) => a.severity === "high").length;
+  const production = data.productionMonitoring?.alert ?? null;
+  const totalCount = alerts.length + (production ? 1 : 0);
+  const highCount = alerts.filter((a) => a.severity === "high").length + (production?.severity === "high" ? 1 : 0);
 
   const subtitle = highCount > 0
     ? `${highCount} high-severity alert${highCount > 1 ? "s" : ""} require your attention.`
-    : alerts.length > 0
+    : production
+      ? "Your system is making less than it should."
+      : alerts.length > 0
       ? "All current alerts are within manageable range."
       : "No active alerts — your system is running smoothly.";
 
@@ -101,13 +109,15 @@ export function toAlertsPageViewModel(data: DashboardAggregateData): AlertsPageV
     header: {
       title: "Alerts Center",
       subtitle,
-      totalCount: alerts.length,
+      totalCount,
       highCount,
     },
     context: {
       siteId: data.siteId,
       generatedAt: formatDate(data.generatedAt),
     },
+    productionAlert: production ? productionAlertView(production) : null,
+    productionNote: productionMonitoringNote(data.productionMonitoring),
     alerts,
     categoryCounts,
   };

@@ -73,7 +73,8 @@ export class LossPeriodService {
     if (weatherAdjustedKwh === null) return null;
 
     const totals = await this.prisma.telemetryReading.aggregate({
-      where: { siteId, timestamp: { gte: day.start, lt: day.end } },
+      // This inverter's readings only: a site may still hold those of an earlier or simulated one.
+      where: { siteId, source: connection.vendor, timestamp: { gte: day.start, lt: day.end } },
       _sum: { productionWh: true, intervalMinutes: true }
     });
     const actualKwh = measuredDayKwh({
@@ -105,7 +106,7 @@ export class LossPeriodService {
       }
       // Only a complete, final answer is cached; an incomplete or provisional
       // day (a CAMS job still queued, ADR-0013) may be improved later.
-      if (summary && summary.effectiveIrradiationKwhM2 !== null && !hours.some((h) => h.provisional)) {
+      if (summary && summary.effectiveIrradiationKwhM2 !== null && !summary.provisional) {
         this.weatherCache.set(key, summary);
       }
       return summary;

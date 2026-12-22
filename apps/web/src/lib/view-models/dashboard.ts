@@ -12,6 +12,7 @@ import {
   type CurrencyFormatOptions,
   type SemanticStatus,
 } from "@/lib/utils/formatters";
+import { withProductionAlert } from "./production-alert";
 
 /**
  * A loss breakdown that can be displayed, or null for a missing one or for the
@@ -335,9 +336,10 @@ export function toDashboardPageViewModel(
   const fmt = resolveAggregateCurrency(data);
 
   // Prefer backend intelligence for hero; fall back to client-side derivation
-  const hero = intel
+  const modelledHero = intel
     ? deriveHeroFromIntelligence(intel, fmt, forceNoData)
     : deriveHeroFallback(data, fmt, forceNoData);
+  const hero = withProductionAlert(modelledHero, data.productionMonitoring?.alert);
 
   // Build intelligence-enriched alerts for the maintenance summary
   const intelligenceAlerts = intel?.alerts ?? [];

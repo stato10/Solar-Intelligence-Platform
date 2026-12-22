@@ -11,9 +11,9 @@ export function deriveNavBadgeCounts(
   dashboard: DashboardAggregateData | null | undefined,
 ): NavBadgeCounts {
   const riskAlerts = dashboard?.risks?.alerts ?? [];
-  const alertCount = riskAlerts.filter(
-    (a) => a.severity === "high" || a.severity === "moderate",
-  ).length;
+  const alertCount =
+    riskAlerts.filter((a) => a.severity === "high" || a.severity === "moderate").length +
+    (dashboard?.productionMonitoring?.alert ? 1 : 0);
   const maintenanceCount =
     (dashboard?.soiling?.cleaningRecommended ? 1 : 0) +
     ((dashboard?.heat?.estimatedLossPercent ?? 0) >= 5 ? 1 : 0);

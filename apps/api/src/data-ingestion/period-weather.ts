@@ -15,6 +15,8 @@ export interface DaylightWeatherSummary {
   effectiveIrradiationKwhM2: number | null;
   /** Source of the irradiance when the hours name one (ADR-0013); shown as attribution. */
   irradianceSource?: IrradianceSource;
+  /** Set while a better irradiance answer is still pending (ADR-0013). */
+  provisional?: true;
 }
 
 /** Fewer complete daylight hours than this and the day has no period weather. */
@@ -64,7 +66,8 @@ export function summarizeDaylightWeather(hours: PeriodWeatherHour[]): DaylightWe
     maxTemperatureC: maxTemperature,
     daylightHours: daylight.length,
     effectiveIrradiationKwhM2: irradiation === null ? null : Math.max(irradiation, 0),
-    ...(source && daylight.every((h) => h.irradianceSource === source) ? { irradianceSource: source } : {})
+    ...(source && daylight.every((h) => h.irradianceSource === source) ? { irradianceSource: source } : {}),
+    ...(hours.some((h) => h.provisional) ? { provisional: true as const } : {})
   };
 }
 

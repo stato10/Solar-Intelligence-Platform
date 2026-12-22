@@ -71,9 +71,9 @@ export const MIN_DECLINE_DAYS = 8;
 export const MIN_DECLINE_SHARE = 0.05;
 
 const DAY_MS = 86_400_000;
-const dayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / DAY_MS;
+export const dayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / DAY_MS;
 
-function median(values: number[]): number {
+export function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
@@ -97,6 +97,28 @@ const isUsable = (d: LossDay) =>
   Number.isFinite(d.actualKwh) && d.actualKwh >= 0 &&
   Number.isFinite(d.baselineKwh) && d.baselineKwh > 0 &&
   Number.isFinite(d.cloudCoverPercent);
+
+/** Valid days, oldest first, one per date (the last one wins, so a re-sent day cannot count twice). */
+export function usableLossDays(input: LossDay[]): LossDay[] {
+  const byDate = new Map<string, LossDay>();
+  for (const d of input) if (isUsable(d)) byDate.set(d.date, d);
+  return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export interface ClearDayLevel {
+  date: string;
+  /** Days since the epoch, for window arithmetic. */
+  n: number;
+  /** Actual / weather-adjusted baseline, before calibration. */
+  ratio: number;
+}
+
+/** The days clear enough to judge the equipment on (see the header). */
+export function clearDayLevels(days: LossDay[]): ClearDayLevel[] {
+  return days
+    .filter((d) => d.cloudCoverPercent < CLEAR_DAY_MAX_CLOUD_PERCENT)
+    .map((d) => ({ date: d.date, n: dayNumber(d.date), ratio: d.actualKwh / d.baselineKwh }));
+}
 
 /**
  * True when the points are better described by one jump between two levels
@@ -130,14 +152,9 @@ export interface FaultDetectorOptions {
 }
 
 export function detectRecurringFaults(input: LossDay[], options: FaultDetectorOptions = {}): FaultReport {
-  // One record per date (the last one wins), so a re-sent day cannot count twice.
-  const byDate = new Map<string, LossDay>();
-  for (const d of input) if (isUsable(d)) byDate.set(d.date, d);
-  const days = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+  const days = usableLossDays(input);
   if (days.length === 0) return { status: "insufficient_history", clearDays: 0 };
-  const clear = days
-    .filter((d) => d.cloudCoverPercent < CLEAR_DAY_MAX_CLOUD_PERCENT)
-    .map((d) => ({ date: d.date, n: dayNumber(d.date), ratio: d.actualKwh / d.baselineKwh }));
+  const clear = clearDayLevels(days);
   if (clear.length === 0) return { status: "insufficient_history", clearDays: 0 };
   const reference = options.reference;
   const hasReference = typeof reference === "number" && Number.isFinite(reference) && reference > 0;

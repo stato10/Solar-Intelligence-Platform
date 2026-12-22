@@ -123,8 +123,14 @@ export function clampRatio(ratio: number): number {
   return Number.isFinite(ratio) ? clampUnit(ratio) : 0;
 }
 
+/**
+ * Share of production used on site when nothing better is known. One value for
+ * the loss card and the production alert, so their money figures agree.
+ */
+export const DEFAULT_SELF_CONSUMPTION_RATIO = 0.7;
+
 /** Signed money value of a kWh gap, with the same tariff blend as the totals. */
-function gapMoney(kwh: number, ratio: number, tariff: SystemTariff): number {
+export function gapMoney(kwh: number, ratio: number, tariff: Pick<SystemTariff, "importRate" | "exportRate">): number {
   return kwh * ratio * tariff.importRate + kwh * (1 - ratio) * tariff.exportRate;
 }
 

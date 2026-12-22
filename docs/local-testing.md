@@ -70,6 +70,11 @@ weather part and an equipment part.
 | `gap` | Logger offline from 12:00 to the end of the day | Split unavailable (`no_telemetry`): the day covers under 80 % of daylight |
 | `no-data` | Nothing uploaded | Split unavailable (`no_telemetry`) |
 
+**Production alert (ADR-0014).** With `--yesterday soiling` and a week of history the 15 % drop is
+under the 20 % one-day limit used until the site has about four weeks of history, so no alert opens;
+`string-fault` and `outage` open one. The check runs at 5, 20, 35 and 50 minutes past the hour and
+shows on the dashboard and on Alerts.
+
 The weather part compares the typical-day expectation (PVGIS) with what that day's weather
 allowed, so it is large on cloudy days and negative on clear winter days; that is correct.
 
