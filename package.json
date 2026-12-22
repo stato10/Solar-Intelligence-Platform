@@ -32,6 +32,10 @@
   },
   "overrides": {
     "effect": "3.22.6",
-    "mysql2": "3.27.0"
+    "glob": "14.0.9",
+    "mysql2": "3.26.1",
+    "test-exclude": {
+      "minimatch": "11.0.13"
+    }
   }
 }
