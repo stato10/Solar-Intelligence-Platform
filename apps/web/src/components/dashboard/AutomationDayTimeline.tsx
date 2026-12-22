@@ -117,7 +117,7 @@ export function AutomationDayTimeline({ devices, siteId }: AutomationDayTimeline
           return (
             <div
               key={band.label}
-              className={`absolute inset-y-0 rounded-md border text-[10px] font-medium uppercase tracking-wider text-foreground/70 flex items-center justify-center ${band.tone}`}
+              className={`absolute inset-y-0 rounded-md border text-xs font-medium uppercase tracking-wider text-foreground/70 flex items-center justify-center ${band.tone}`}
               style={{ left: `${left}%`, width: `${width}%` }}
             >
               <span className="px-2 truncate">{band.label}</span>
@@ -187,7 +187,7 @@ export function AutomationDayTimeline({ devices, siteId }: AutomationDayTimeline
                 className={`absolute top-0 block w-px -translate-x-1/2 ${labeled ? "h-2 bg-border" : "h-1.5 bg-border/60"}`}
               />
               {labeled ? (
-                <span className="absolute top-2 -translate-x-1/2 text-[10px] tabular-nums text-muted-foreground">
+                <span className="absolute top-2 -translate-x-1/2 text-xs tabular-nums text-muted-foreground">
                   {String(h).padStart(2, "0")}:00
                 </span>
               ) : null}

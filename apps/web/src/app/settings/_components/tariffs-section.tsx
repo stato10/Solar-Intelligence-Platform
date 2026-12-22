@@ -111,7 +111,7 @@ export function TariffsSection({ initial, suggestedCountryCode, onSave }: Tariff
                 Apply {suggestion.currency} {suggestion.importRate.toFixed(2)} import /{" "}
                 {suggestion.exportRate.toFixed(2)} export as a starting point — edit afterwards.
               </p>
-              <p className="mt-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">
+              <p className="mt-0.5 text-sm uppercase tracking-wider text-muted-foreground">
                 {suggestion.source}
               </p>
             </div>
@@ -169,7 +169,7 @@ export function TariffsSection({ initial, suggestedCountryCode, onSave }: Tariff
           </Button>
         </div>
         {currentDefaults ? (
-          <p className="mt-1.5 text-[11px] text-muted-foreground">
+          <p className="mt-1.5 text-sm text-muted-foreground">
             Typical: {currentDefaults.currency} {currentDefaults.importRate.toFixed(2)} import ·{" "}
             {currentDefaults.exportRate.toFixed(2)} export · {currentDefaults.source}
           </p>

@@ -71,7 +71,7 @@ export function PageHeader({
             </div>
           ) : null}
           <div className="min-w-0 space-y-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               {eyebrow}
             </p>
             <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">

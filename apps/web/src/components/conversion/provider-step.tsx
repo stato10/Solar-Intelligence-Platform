@@ -75,18 +75,18 @@ function ProviderRow({
         <div className="flex items-center gap-2">
           <h4 className="text-sm font-semibold">{provider.title}</h4>
           {provider.verified ? (
-            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-500">
+            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-xs font-semibold text-emerald-500">
               <BadgeCheck className="h-3 w-3" aria-hidden />
               Verified
             </span>
           ) : null}
         </div>
-        <p className="text-xs text-muted-foreground">{provider.brand}</p>
-        <p className="flex items-center gap-1 text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">{provider.brand}</p>
+        <p className="flex items-center gap-1 text-sm text-muted-foreground">
           <MapPin className="h-3 w-3" aria-hidden />
           {provider.serviceArea}
         </p>
-        <p className="font-mono text-xs tabular-nums text-muted-foreground">
+        <p className="font-mono text-sm tabular-nums text-muted-foreground">
           {provider.priceRange}
         </p>
       </div>

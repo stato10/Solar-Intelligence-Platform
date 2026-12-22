@@ -169,7 +169,7 @@ function ToggleRow({ active, icon, title, desc, onToggle }: { active: boolean, i
         </div>
         <div>
           <div className={`font-semibold ${active ? 'text-white' : 'text-slate-300'}`}>{title}</div>
-          <div className="text-xs text-slate-500">{desc}</div>
+          <div className="text-sm text-muted-foreground">{desc}</div>
         </div>
       </div>
       

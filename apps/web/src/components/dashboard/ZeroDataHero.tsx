@@ -128,7 +128,7 @@ export function ZeroDataHero({
               "never-synced" substate where the next click is literally the
               hardware handshake. For earlier substates it would be noise. */}
           {substate === "never-synced" ? (
-            <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
               <ArrowDown className="h-3 w-3" aria-hidden />
               Supported: SolarEdge · Enphase · SMA · Fronius
             </span>

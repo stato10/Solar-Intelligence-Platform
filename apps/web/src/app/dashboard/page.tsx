@@ -410,7 +410,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
       {/* Subtle data provenance — demoted so it doesn't compete with the product UI */}
       <p
-        className="mt-10 text-center text-[11px] text-muted-foreground/60"
+        className="mt-10 text-center text-sm text-muted-foreground/60"
         title={`Weather: ${dashboardVm.providers.weather} · Solar: ${dashboardVm.providers.solar} · Engine: ${dashboardVm.providers.engine}`}
       >
         Live data · {dashboardVm.generatedAt}

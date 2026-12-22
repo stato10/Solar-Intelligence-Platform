@@ -66,11 +66,11 @@ export function FormGroup({ title, description, children }: FormGroupProps) {
   return (
     <div className="pt-4 first:pt-0">
       <div className="flex items-baseline justify-between border-b border-border/40 pb-1.5">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+        <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
           {title}
         </h3>
         {description ? (
-          <p className="hidden text-[11px] text-muted-foreground/80 md:block">{description}</p>
+          <p className="hidden text-sm text-muted-foreground/80 md:block">{description}</p>
         ) : null}
       </div>
       <div>{children}</div>

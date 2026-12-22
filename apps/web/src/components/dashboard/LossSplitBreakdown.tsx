@@ -52,7 +52,7 @@ function PartRow({
           />
         </div>
       ) : null}
-      <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{hint}</p>
     </div>
   );
 }
@@ -63,7 +63,7 @@ export function LossSplitBreakdown({ split, money }: LossSplitBreakdownProps) {
     <section aria-label="Weather and equipment split" className="space-y-4 border-t border-border pt-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-sm font-medium uppercase tracking-widest text-muted-foreground">Why the gap</p>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Made {split.actualKwh} kWh · should have made {split.weatherAdjustedExpectedKwh} kWh in that weather
         </p>
       </div>

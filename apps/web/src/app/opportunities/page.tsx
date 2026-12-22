@@ -78,7 +78,7 @@ export default async function OpportunitiesPage() {
       <article className="glass-card relative overflow-hidden rounded-3xl p-8 md:p-10">
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-blue-500/15 via-blue-400/5 to-transparent" />
         <div className="relative max-w-3xl">
-          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             <ShoppingBag className="h-4 w-4 text-blue-500" aria-hidden />
             Marketplace & Upgrades
           </p>
@@ -88,7 +88,7 @@ export default async function OpportunitiesPage() {
           <p className="mt-3 text-sm text-muted-foreground md:text-base">
             Selected based on your system profile, usage pattern, and estimated ROI.
           </p>
-          <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-border/60 bg-muted/30 px-3 py-1 text-xs text-muted-foreground">
+          <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-border/60 bg-muted/30 px-3 py-1 text-sm text-muted-foreground">
             <Sparkles className="h-3.5 w-3.5 text-blue-500" aria-hidden />
             {summaryCounts}
           </p>
@@ -112,11 +112,11 @@ export default async function OpportunitiesPage() {
       )}
 
       {/* ─── Footer ────────────────────────────────────────────────── */}
-      <footer className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-border/50 pt-6 text-xs text-muted-foreground">
+      <footer className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-border/50 pt-6 text-xs text-muted-foreground" data-readability="meta">
         <p>
           Site: {aggregate.siteId} · Generated: {aggregate.generatedAt}
         </p>
-        <p>Confirm availability, credentials, compatibility, and final pricing with the provider.</p>
+        <p className="text-sm">Confirm availability, credentials, compatibility, and final pricing with the provider.</p>
       </footer>
     </section>
   );

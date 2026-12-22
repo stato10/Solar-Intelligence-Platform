@@ -11,7 +11,7 @@ export function MaintenancePanel({ maintenance }: MaintenancePanelProps) {
   return (
     <article id="maintenance-panel" className="glass-card rounded-2xl p-5 md:p-6">
       <div className="flex items-center justify-between">
-        <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+        <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
           Maintenance & Risks
         </p>
         {maintenance.alertCount > 0 && (
@@ -41,20 +41,20 @@ export function MaintenancePanel({ maintenance }: MaintenancePanelProps) {
               <p className="text-sm font-semibold">Soiling</p>
               <span className="text-xs text-muted-foreground">{maintenance.soilingScore}</span>
             </div>
-            <p className="text-xs text-muted-foreground">Loss: {maintenance.soilingLoss}</p>
+            <p className="text-sm text-muted-foreground">Loss: {maintenance.soilingLoss}</p>
             {maintenance.cleaningRecommended && (
               <div className="mt-2 flex items-center gap-2 rounded-lg state-warning px-3 py-2">
                 <CalendarCheck className="h-3.5 w-3.5 shrink-0" />
-                <p className="text-xs font-medium">
+                <p className="text-sm font-medium">
                   Cleaning recommended {maintenance.cleaningDate !== "--" ? `by ${maintenance.cleaningDate}` : ""}
                 </p>
               </div>
             )}
             {!maintenance.cleaningRecommended && (
-              <p className="mt-1 text-xs text-muted-foreground">Soiling is under control</p>
+              <p className="mt-1 text-sm text-muted-foreground">Soiling is under control</p>
             )}
             {maintenance.soilingExplanation && (
-              <p className="mt-2 text-xs text-muted-foreground opacity-85 border-l-2 border-primary/20 pl-2">
+              <p className="mt-2 text-sm text-muted-foreground opacity-85 border-l-2 border-primary/20 pl-2">
                 {maintenance.soilingExplanation}
               </p>
             )}
@@ -71,8 +71,8 @@ export function MaintenancePanel({ maintenance }: MaintenancePanelProps) {
               <p className="text-sm font-semibold">Heat Impact</p>
               <span className="text-xs text-muted-foreground">{maintenance.heatScore}</span>
             </div>
-            <p className="text-xs text-muted-foreground">Loss: {maintenance.heatLoss}</p>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">Loss: {maintenance.heatLoss}</p>
+            <p className="mt-1 text-sm text-muted-foreground">
               Peak window: {maintenance.heatWindow}
             </p>
           </div>
@@ -85,7 +85,7 @@ export function MaintenancePanel({ maintenance }: MaintenancePanelProps) {
               <div
                 key={alert.id}
                 className={cn(
-                  "flex items-start gap-2.5 rounded-lg border px-3 py-2 text-xs",
+                  "flex items-start gap-2.5 rounded-lg border px-3 py-2 text-sm",
                   alert.severity === "high" ? "state-danger" :
                   alert.severity === "moderate" ? "state-warning" : "state-good"
                 )}

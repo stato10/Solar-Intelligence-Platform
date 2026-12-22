@@ -67,7 +67,7 @@ export function ContextStep() {
         className="rounded-xl border border-border/60 bg-muted/20 p-4"
       >
         {context.priceRange ? (
-          <p className="font-mono text-xs tabular-nums text-muted-foreground">
+          <p className="font-mono text-sm tabular-nums text-muted-foreground">
             {context.priceRange}
           </p>
         ) : null}

@@ -14,7 +14,7 @@ interface AiStateCardProps {
 export function AiStateCard({ title, children }: AiStateCardProps) {
   return (
     <article className="glass-card rounded-2xl p-5">
-      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{title}</p>
+      <p className="text-sm font-medium tracking-wide text-muted-foreground uppercase">{title}</p>
       <div className="mt-2">{children}</div>
     </article>
   );
