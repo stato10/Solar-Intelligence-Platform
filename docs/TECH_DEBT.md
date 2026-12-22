@@ -94,6 +94,7 @@ in the PRs linked from those ADRs.
 | 20 | X35 | Product | Production alerts are only visible inside the app; the notification settings are not saved on the server | `performance/`, `notifications-section.tsx` | 4 | 2 | 3 | **18** | Email first, then web push; one message per opened alert (`ProductionAlert.createdAt`), quiet hours from the stored settings |
 | 21 | X36 | Product | An owner cannot accept a permanent change (new building shade), so its alert stays open | `ProductionAlert` | 2 | 2 | 2 | **16** | "This is the new normal" action that resolves the alert and restarts the calibration from that date |
 | 22 | X37 | Data | Connecting a different system of the same vendor keeps the old system's readings, which then count for the new one | `telemetry.service.ts` | 2 | 3 | 2 | **20** | Store `externalSystemId` on `TelemetryReading`, or delete that vendor's readings when the id changes, and reset `lastSyncAt` |
+| 23 | X38 | Web | The dashboard's "Production today" panel shows modelled production as "You" and can say "On Track" next to a measured drop | `DashboardCockpit`, `dashboard.ts` | 3 | 3 | 2 | **24** | Show measured production when an inverter is connected; otherwise label it as an estimate |
 
 **Watch** (no work until something changes; re-check weekly):
 - Final Israeli decision on the urban premium and on low-voltage PV regulation → update the
