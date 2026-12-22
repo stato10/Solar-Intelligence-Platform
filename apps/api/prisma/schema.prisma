@@ -35,8 +35,9 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  sites       Site[]
-  leadIntents LeadIntent[]
+  sites                Site[]
+  leadIntents          LeadIntent[]
+  notificationSettings NotificationSettings?
 }
 
 // -------------------------------------------------------------
@@ -536,5 +537,52 @@ model ProductionAlert {
   createdAt            DateTime            @default(now())
   updatedAt            DateTime            @updatedAt
 
+  deliveries AlertDelivery[]
+
   @@index([siteId, createdAt])
+}
+
+// -------------------------------------------------------------
+// 12. Alerts outside the app (ADR-0015)
+// -------------------------------------------------------------
+
+// Off until the owner proves the address is theirs with an emailed code.
+model NotificationSettings {
+  userId               String    @id
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productionAlertEmail Boolean   @default(false)
+  // The address the owner confirmed. Nothing is sent when it differs from
+  // User.email, so changing the account's address needs a new confirmation.
+  verifiedEmail        String?
+  // Pending code: HMAC, never the code itself, and the address it was sent to.
+  codeHash             String?
+  codeEmail            String?
+  codeExpiresAt        DateTime?
+  codeAttempts         Int       @default(0)
+  // Limits on sending codes: a pause between two, and a number per day.
+  codeSentAt           DateTime?
+  codeWindowStart      DateTime?
+  codesInWindow        Int       @default(0)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+}
+
+enum AlertChannel {
+  email
+}
+
+// One message per alert and channel; the unique key keeps replicas from sending twice.
+model AlertDelivery {
+  id            String          @id @default(uuid())
+  alertId       String
+  alert         ProductionAlert @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  channel       AlertChannel
+  attempts      Int             @default(0)
+  // Claimed or failed: not tried again before this time.
+  nextAttemptAt DateTime
+  sentAt        DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@unique([alertId, channel])
 }

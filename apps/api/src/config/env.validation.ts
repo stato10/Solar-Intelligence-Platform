@@ -27,6 +27,30 @@ function isHttpsUrl(value: unknown): boolean {
   }
 }
 
+const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
+
+/** Email is optional, but a half-configured server must not start and then drop alerts (ADR-0015). */
+function validateEmail(config: EnvInput, isProduction: boolean) {
+  const webAppUrl = text(config.WEB_APP_URL);
+  if (webAppUrl !== "" && !/^https?:\/\/[^\s"<>]+$/.test(webAppUrl)) {
+    throw new Error("WEB_APP_URL must be an http(s) URL");
+  }
+  if (text(config.SMTP_HOST) === "") return;
+  const port = Number(config.SMTP_PORT || 587);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error("SMTP_PORT must be a port number");
+  }
+  if (!/^[^\r\n]*[^\s@<]+@[^\s@>]+>?$/.test(text(config.EMAIL_FROM))) {
+    throw new Error("SMTP_HOST needs EMAIL_FROM, an address or \"Name <address>\"");
+  }
+  if ((text(config.SMTP_USER) === "") !== (text(config.SMTP_PASSWORD) === "")) {
+    throw new Error("Set both SMTP_USER and SMTP_PASSWORD, or neither");
+  }
+  if (isProduction && !isHttpsUrl(webAppUrl)) {
+    throw new Error("SMTP_HOST needs WEB_APP_URL, an https URL, in production");
+  }
+}
+
 export function validateEnv(config: EnvInput) {
   if (typeof config.JWT_SECRET !== "string" || config.JWT_SECRET.trim().length < 32) {
     throw new Error("JWT_SECRET must be set and at least 32 characters long");
@@ -69,6 +93,8 @@ export function validateEnv(config: EnvInput) {
       throw new Error(`${flag} must be true or false`);
     }
   }
+
+  validateEmail(config, isProduction);
 
   ensureNumber("API_PORT", config.API_PORT);
   ensureNumber("TRUST_PROXY_HOPS", config.TRUST_PROXY_HOPS);

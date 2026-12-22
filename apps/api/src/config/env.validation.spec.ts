@@ -44,3 +44,22 @@ describe("validateEnv CAMS irradiance (ADR-0013)", () => {
     expect(() => validateEnv({ ...production, CAMS_ADS_BASE_URL: "http://ads.example" })).toThrow("CAMS_ADS_BASE_URL");
   });
 });
+
+describe("validateEnv email (ADR-0015)", () => {
+  const smtp = { SMTP_HOST: "smtp.example.com", EMAIL_FROM: "Solar <alerts@example.com>", SMTP_USER: "u", SMTP_PASSWORD: "p" };
+  const dev = { NODE_ENV: "development", JWT_SECRET: "j".repeat(40) };
+
+  it("is optional, but not half configured", () => {
+    expect(() => validateEnv(production)).not.toThrow();
+    expect(() => validateEnv({ ...dev, ...smtp })).not.toThrow();
+    expect(() => validateEnv({ ...dev, ...smtp, EMAIL_FROM: "" })).toThrow("EMAIL_FROM");
+    expect(() => validateEnv({ ...dev, ...smtp, EMAIL_FROM: "a@b.com\r\nBcc: x@y.com" })).toThrow("EMAIL_FROM");
+    expect(() => validateEnv({ ...dev, ...smtp, SMTP_PASSWORD: "" })).toThrow("SMTP_USER and SMTP_PASSWORD");
+    expect(() => validateEnv({ ...dev, ...smtp, SMTP_PORT: "abc" })).toThrow("SMTP_PORT");
+  });
+
+  it("needs an https link target in production", () => {
+    expect(() => validateEnv({ ...production, ...smtp })).toThrow("WEB_APP_URL");
+    expect(() => validateEnv({ ...production, ...smtp, WEB_APP_URL: "https://app.example.com" })).not.toThrow();
+  });
+});

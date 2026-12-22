@@ -39,6 +39,16 @@ export default registerAs("app", () => ({
     exclude: process.env.OPENWEATHER_EXCLUDE ?? "minutely",
     oneCallPath: process.env.OPENWEATHER_ONECALL_PATH ?? "/data/3.0/onecall"
   },
+  // Outgoing email (ADR-0015). Off without SMTP_HOST.
+  email: {
+    host: process.env.SMTP_HOST?.trim() ?? "",
+    port: Number(process.env.SMTP_PORT || 587),
+    user: process.env.SMTP_USER ?? "",
+    password: process.env.SMTP_PASSWORD ?? "",
+    from: process.env.EMAIL_FROM ?? ""
+  },
+  // Links in emails open the web app here.
+  webAppUrl: (process.env.WEB_APP_URL || "http://localhost:3001").replace(/\/+$/, ""),
   geolocationProviderMode: process.env.GEOLOCATION_PROVIDER_MODE ?? "auto",
   openCage: {
     baseUrl: process.env.OPENCAGE_BASE_URL ?? "https://api.opencagedata.com",
