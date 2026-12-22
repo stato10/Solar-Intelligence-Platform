@@ -113,7 +113,7 @@ Works from your own computer: the email reaches your phone, as long as the API i
 
 3. Settings → Notifications → **Turn on email alerts**, and enter the code from the email. The code
    arriving proves that sending works.
-4. Messages go out every five minutes, outside quiet hours. To see an alert, run the simulator with
+4. Messages go out at 12, 27, 42 and 57 minutes past the hour, outside quiet hours. To see an alert, run the simulator with
    `--yesterday string-fault`, wait for the check (5, 20, 35 or 50 past the hour) and the next message
    run. Turn quiet hours off if you test in the evening.
 

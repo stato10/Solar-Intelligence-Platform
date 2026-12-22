@@ -58,11 +58,11 @@ describe("SmtpEmailSender", () => {
     expect(received()).toContain("<p>Rich</p>");
   });
 
-  it("reports a refused recipient as permanent, without the address", async () => {
+  it("reports a refused recipient without the address", async () => {
     const { server, port } = await smtpServer("550 no such user owner@example.com");
     const error = await senderFor(local(port)).send(message).catch((e: unknown) => e);
     server.close();
-    expect(error).toMatchObject({ permanent: true, message: "SMTP EENVELOPE 550" });
+    expect(error).toMatchObject({ failure: "recipient_refused", message: "SMTP EENVELOPE 550" });
   });
 
   it("never sends unencrypted to another machine", async () => {
@@ -73,9 +73,12 @@ describe("SmtpEmailSender", () => {
     expect(received()).not.toContain("MAIL FROM");
   });
 
-  it("treats login and network failures as temporary", () => {
-    expect(toSendError({ code: "EAUTH", responseCode: 535 }).permanent).toBe(false);
-    expect(toSendError({ code: "ECONNECTION" }).permanent).toBe(false);
-    expect(toSendError({ code: "EENVELOPE", responseCode: 451 }).permanent).toBe(false);
+  it("blames the recipient only for an answer to RCPT TO", () => {
+    const failure = (error: object) => toSendError(error).failure;
+    expect(failure({ code: "EENVELOPE", command: "RCPT TO", responseCode: 451 })).toBe("recipient_later");
+    expect(failure({ code: "EENVELOPE", command: "MAIL FROM", responseCode: 553 })).toBe("server");
+    expect(failure({ code: "EMESSAGE", command: "DATA", responseCode: 550 })).toBe("server");
+    expect(failure({ code: "EAUTH", command: "AUTH PLAIN", responseCode: 535 })).toBe("server");
+    expect(failure({ code: "ETIMEDOUT", command: "CONN", timeoutType: "SOCKET_TIMEOUT" })).toBe("timeout");
   });
 });

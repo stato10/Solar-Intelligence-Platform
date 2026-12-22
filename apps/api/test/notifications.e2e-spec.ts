@@ -15,6 +15,8 @@ const DAY = new Date("2026-12-21T00:00:00Z");
 const MORNING = new Date("2026-12-22T08:00:00Z");
 const NIGHT = new Date("2026-12-22T21:00:00Z");
 const MINUTE = 60_000;
+/** Later than every run below, so readings count as current. */
+const SYNCED = new Date("2026-12-23T06:00:00Z");
 const later = (minutes: number) => new Date(MORNING.getTime() + minutes * MINUTE);
 
 describe("Notifications (e2e)", () => {
@@ -22,7 +24,7 @@ describe("Notifications (e2e)", () => {
   let prisma: PrismaService;
   let deliveries: AlertDeliveryService;
   const sent: EmailMessage[] = [];
-  const mail = { enabled: true, failWith: null as Error | null };
+  const mail = { enabled: true, failWith: null as Error | null, beforeSend: null as (() => Promise<void>) | null };
 
   interface Owner { token: string; email: string; userId: string; siteId: string }
 
@@ -32,6 +34,8 @@ describe("Notifications (e2e)", () => {
   };
   const inbox = (owner: Owner) => sent.filter((m) => m.to === owner.email);
   const lastCode = (owner: Owner) => /\b(\d{6})\b/.exec(inbox(owner).at(-1)!.text)![1];
+
+  const deliver = (now: Date) => deliveries.deliverDue(() => now);
 
   let count = 0;
   async function createOwner(): Promise<Owner> {
@@ -43,7 +47,7 @@ describe("Notifications (e2e)", () => {
       data: { userId: user.id, siteName: "Roof", address: "1 Test St", latitude: 32, longitude: 34.8, timezone: "Asia/Jerusalem" }
     });
     await prisma.inverterConnection.create({
-      data: { siteId: site.id, vendor: "solaredge", externalSystemId: "1", apiKeyEncrypted: "x", status: "active" }
+      data: { siteId: site.id, vendor: "solaredge", externalSystemId: "1", apiKeyEncrypted: "x", status: "active", lastSyncAt: SYNCED }
     });
     return { token, email, userId: user.id, siteId: site.id };
   }
@@ -69,6 +73,7 @@ describe("Notifications (e2e)", () => {
       .useValue({
         get enabled() { return mail.enabled; },
         send: async (message: EmailMessage) => {
+          await mail.beforeSend?.();
           if (mail.failWith) throw mail.failWith;
           sent.push(message);
         }
@@ -85,6 +90,7 @@ describe("Notifications (e2e)", () => {
     sent.length = 0;
     mail.enabled = true;
     mail.failWith = null;
+    mail.beforeSend = null;
   });
 
   afterEach(async () => {
@@ -106,7 +112,7 @@ describe("Notifications (e2e)", () => {
       const owner = await createOwner();
       const { body } = await api("get", "/notifications/settings", owner.token).expect(200);
       expect(body.data).toEqual({
-        email: owner.email, emailAvailable: true, emailVerified: false, emailAlerts: false,
+        email: owner.email, emailAvailable: true, emailVerified: false, codePending: false, emailAlerts: false,
         quietHoursEnabled: true, quietStart: "21:00", quietEnd: "07:00"
       });
     });
@@ -117,6 +123,7 @@ describe("Notifications (e2e)", () => {
       await api("post", "/notifications/email/code", owner.token).send({}).expect(200);
       await api("post", "/notifications/email/code", owner.token).send({}).expect(429); // one a minute
       const code = lastCode(owner);
+      expect((await api("get", "/notifications/settings", owner.token)).body.data.codePending).toBe(true);
       const stored = await prisma.notificationSettings.findUniqueOrThrow({ where: { userId: owner.userId } });
       expect(JSON.stringify(stored)).not.toContain(code);
 
@@ -152,7 +159,7 @@ describe("Notifications (e2e)", () => {
 
     it("limit codes to five a day, and do not count one that was not sent", async () => {
       const owner = await createOwner();
-      mail.failWith = new EmailSendError("SMTP EAUTH 535", false);
+      mail.failWith = new EmailSendError("SMTP EAUTH 535", "server");
       await api("post", "/notifications/email/code", owner.token).send({}).expect(502);
       mail.failWith = null;
       const allowRetry = () =>
@@ -163,6 +170,22 @@ describe("Notifications (e2e)", () => {
       }
       await api("post", "/notifications/email/code", owner.token).send({}).expect(429);
       expect(inbox(owner)).toHaveLength(5);
+    });
+
+    it("keep a code that may have arrived, or that a newer request sent", async () => {
+      const owner = await createOwner();
+      const pending = async () => (await api("get", "/notifications/settings", owner.token)).body.data.codePending;
+      mail.failWith = new EmailSendError("SMTP ETIMEDOUT", "timeout");
+      await api("post", "/notifications/email/code", owner.token).send({}).expect(502);
+      expect(await pending()).toBe(true);
+
+      await prisma.notificationSettings.update({ where: { userId: owner.userId }, data: { codeSentAt: new Date(0) } });
+      mail.beforeSend = async () => {
+        await prisma.notificationSettings.update({ where: { userId: owner.userId }, data: { codeHash: "newer" } });
+      };
+      mail.failWith = new EmailSendError("SMTP ECONNECTION", "server");
+      await api("post", "/notifications/email/code", owner.token).send({}).expect(502);
+      expect(await pending()).toBe(true);
     });
 
     it("validate quiet hours, and say when the server has no email", async () => {
@@ -182,18 +205,18 @@ describe("Notifications (e2e)", () => {
       const owner = await createOwner();
       await confirm(owner);
       const alert = await openAlert(owner);
-      await deliveries.deliverDue(MORNING);
-      await deliveries.deliverDue(later(5));
+      await deliver(MORNING);
+      await deliver(later(5));
       expect(inbox(owner)).toHaveLength(1);
       expect(inbox(owner)[0].text).toContain("39.4 kWh");
 
       await prisma.productionAlert.update({ where: { id: alert.id }, data: { kind: "persistent_underperformance", evidenceDays: 5 } });
-      await deliveries.deliverDue(later(10));
+      await deliver(later(10));
       expect(inbox(owner)).toHaveLength(2);
       expect(inbox(owner)[1].subject).toMatch(/lasting/);
 
       await prisma.productionAlert.update({ where: { id: alert.id }, data: { kind: "single_day_drop" } });
-      await deliveries.deliverDue(later(15));
+      await deliver(later(15));
       expect(inbox(owner)).toHaveLength(2);
     });
 
@@ -201,7 +224,7 @@ describe("Notifications (e2e)", () => {
       const owner = await createOwner();
       await confirm(owner);
       await openAlert(owner);
-      await Promise.all([deliveries.deliverDue(MORNING), deliveries.deliverDue(MORNING), deliveries.deliverDue(MORNING)]);
+      await Promise.all([deliver(MORNING), deliver(MORNING), deliver(MORNING)]);
       expect(inbox(owner)).toHaveLength(1);
     });
 
@@ -209,9 +232,9 @@ describe("Notifications (e2e)", () => {
       const owner = await createOwner();
       await confirm(owner);
       await openAlert(owner);
-      await deliveries.deliverDue(NIGHT);
+      await deliver(NIGHT);
       expect(inbox(owner)).toHaveLength(0);
-      await deliveries.deliverDue(new Date("2026-12-23T05:00:00Z")); // 07:00
+      await deliver(new Date("2026-12-23T05:00:00Z")); // 07:00
       expect(inbox(owner)).toHaveLength(1);
     });
 
@@ -225,7 +248,7 @@ describe("Notifications (e2e)", () => {
       await prisma.productionAlert.updateMany({ where: { siteId: closed.siteId }, data: { openKey: null, resolvedAt: MORNING } });
       await prisma.inverterConnection.deleteMany({ where: { siteId: disconnected.siteId } });
       await prisma.user.update({ where: { id: moved.userId }, data: { email: `new.${moved.email}` } });
-      await deliveries.deliverDue(MORNING);
+      await deliver(MORNING);
       expect(sent).toHaveLength(0);
     });
 
@@ -233,21 +256,59 @@ describe("Notifications (e2e)", () => {
       const owner = await createOwner();
       await confirm(owner);
       const alert = await openAlert(owner);
-      mail.failWith = new EmailSendError("SMTP ECONNECTION", false);
-      await deliveries.deliverDue(MORNING);
+      mail.failWith = new EmailSendError("SMTP ECONNECTION", "server");
+      await deliver(MORNING);
       mail.failWith = null;
-      await deliveries.deliverDue(later(5));
+      await deliver(later(5));
       expect(inbox(owner)).toHaveLength(0);
-      await deliveries.deliverDue(later(10));
+      await deliver(later(20));
       expect(inbox(owner)).toHaveLength(1);
       expect(await prisma.alertDelivery.findFirstOrThrow({ where: { alertId: alert.id } })).toMatchObject({ status: "sent", attempts: 2 });
 
       const refused = await createOwner();
       await confirm(refused);
       const lost = await openAlert(refused);
-      mail.failWith = new EmailSendError("SMTP EENVELOPE 550", true);
-      await deliveries.deliverDue(MORNING);
+      mail.failWith = new EmailSendError("SMTP EENVELOPE 550", "recipient_refused");
+      await deliver(MORNING);
       expect(await prisma.alertDelivery.findFirstOrThrow({ where: { alertId: lost.id } })).toMatchObject({ status: "failed" });
+    });
+
+    it("continues after one full mailbox, but stops when the mail server fails", async () => {
+      for (let i = 0; i < 3; i += 1) {
+        const owner = await createOwner();
+        await confirm(owner);
+        await openAlert(owner);
+      }
+      let tried = 0;
+      mail.beforeSend = async () => {
+        tried += 1;
+        throw new EmailSendError("SMTP EAUTH 535", "server");
+      };
+      await deliver(MORNING);
+      expect(tried).toBe(1);
+
+      tried = 0;
+      mail.beforeSend = async () => {
+        tried += 1;
+        if (tried === 1) throw new EmailSendError("SMTP EENVELOPE 452", "recipient_later");
+      };
+      await deliver(later(20));
+      expect(tried).toBe(3);
+      expect(sent).toHaveLength(2);
+    });
+
+    it("waits for current readings, so a drop that ended while the server was off is not sent", async () => {
+      const owner = await createOwner();
+      await confirm(owner);
+      await openAlert(owner);
+      const syncedAt = (lastSyncAt: Date) =>
+        prisma.inverterConnection.update({ where: { siteId: owner.siteId }, data: { lastSyncAt } });
+      await syncedAt(new Date(MORNING.getTime() - 60 * MINUTE));
+      await deliver(MORNING);
+      expect(inbox(owner)).toHaveLength(0);
+      await syncedAt(MORNING);
+      await deliver(later(5));
+      expect(inbox(owner)).toHaveLength(1);
     });
   });
 });

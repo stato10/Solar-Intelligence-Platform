@@ -169,7 +169,7 @@ match the asset (`applicability_unknown` never binds). `IL-URBAN-PREMIUM-2026` i
 - Evaluated in the background every 15 minutes for the last complete local day; never from estimated or mock production.
 
 ### Notifications **[JWT, the caller's own account]** (ADR-0015)
-- `GET /api/v1/notifications/settings` — `{ email, emailAvailable, emailVerified, emailAlerts, quietHoursEnabled, quietStart, quietEnd }`. `emailAvailable` is false when the server has no `SMTP_HOST`. Times are `HH:MM` in the site's time zone.
+- `GET /api/v1/notifications/settings` — `{ email, emailAvailable, emailVerified, codePending, emailAlerts, quietHoursEnabled, quietStart, quietEnd }`. `codePending`: a code was sent and can still be entered. `emailAvailable` is false when the server has no `SMTP_HOST`. Times are `HH:MM` in the site's time zone.
 - `PATCH /api/v1/notifications/settings` — any of `emailAlerts`, `quietHoursEnabled`, `quietStart`, `quietEnd`; returns the settings. `409` when turning email on before the address is confirmed.
 - `POST /api/v1/notifications/email/code` — sends a six-digit code to the account's address; `{ sent, validMinutes }`. `429` within a minute of the last one or after 5 in a day, `502` when the mail server fails, `503` when email is not set up.
 - `POST /api/v1/notifications/email/confirm` — `{ code }`; confirms the address, turns email alerts on and returns the settings. `400` for a wrong, used or expired code (5 attempts each).

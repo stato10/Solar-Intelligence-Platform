@@ -38,11 +38,12 @@ export function NotificationsSection({
     );
   }
 
-  const update = (changes: Partial<NotificationSettings>) => setValues({ ...values, ...changes });
+  const update = (changes: Partial<NotificationSettings>) =>
+    setValues((current) => (current ? { ...current, ...changes } : current));
 
   const save = async () => {
     const { emailAlerts, quietHoursEnabled, quietStart, quietEnd } = values;
-    setValues(await patchNotificationSettings({ emailAlerts, quietHoursEnabled, quietStart, quietEnd }));
+    await patchNotificationSettings({ emailAlerts, quietHoursEnabled, quietStart, quietEnd });
     onSaved();
   };
 
@@ -64,6 +65,7 @@ export function NotificationsSection({
         ) : (
           <EmailConfirm
             email={values.email}
+            codePending={values.codePending}
             onConfirmed={(saved) => {
               // Keep quiet hours the owner changed but has not saved yet.
               update({ emailVerified: saved.emailVerified, emailAlerts: saved.emailAlerts });

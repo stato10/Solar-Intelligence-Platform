@@ -8,9 +8,14 @@ import { productionAlertEmail } from "./email/production-alert.email";
 import { isQuietTime } from "./quiet-hours";
 
 const MINUTE_MS = 60_000;
-/** Wait after the n-th attempt. The first wait is also how long one replica holds the claim. */
-const RETRY_AFTER_MS = [10, 60, 240, 720, 1440].map((minutes) => minutes * MINUTE_MS);
+/** Wait after the n-th attempt. The first wait is also how long one replica holds the claim, so it is longer than a send. */
+const RETRY_AFTER_MS = [20, 60, 240, 720, 1440].map((minutes) => minutes * MINUTE_MS);
 const MAX_ATTEMPTS = RETRY_AFTER_MS.length + 1;
+/**
+ * Readings sync every 15 minutes. An older sync means the server was off or
+ * the inverter's service is down, so a drop may be over without us knowing.
+ */
+const MAX_SYNC_AGE_MS = 45 * MINUTE_MS;
 const PAGE_SIZE = 100;
 
 const alertSelect = {
@@ -44,12 +49,13 @@ export class AlertDeliveryService {
     @Inject(EMAIL_SENDER) private readonly emailSender: EmailSender
   ) {}
 
-  async deliverDue(now: Date = new Date()): Promise<void> {
+  /** `clock` is read again for every message: a long run must not work with an old time. */
+  async deliverDue(clock: () => Date = () => new Date()): Promise<void> {
     if (!this.emailSender.enabled) return;
     let cursor: string | undefined;
     for (;;) {
       const page: DueAlert[] = await this.prisma.productionAlert.findMany({
-        where: this.dueWhere(now),
+        where: this.dueWhere(clock()),
         select: alertSelect,
         orderBy: { id: "asc" },
         take: PAGE_SIZE,
@@ -57,11 +63,11 @@ export class AlertDeliveryService {
       });
       for (const alert of page) {
         try {
-          await this.deliver(alert, now);
+          await this.deliver(alert, clock());
         } catch (error) {
           this.logger.warn(`Alert ${alert.id} was not emailed: ${describeError(error)}`);
-          // The mail server is down or refuses our login: the rest would fail too.
-          if (error instanceof EmailSendError && !error.permanent) return;
+          // The rest would fail too, and use up their attempts.
+          if (error instanceof EmailSendError && (error.failure === "server" || error.failure === "timeout")) return;
         }
       }
       if (page.length < PAGE_SIZE) return;
@@ -74,7 +80,10 @@ export class AlertDeliveryService {
     const handled: Prisma.AlertDeliveryWhereInput[] = [{ status: { not: "pending" } }, { nextAttemptAt: { gt: now } }];
     return {
       openKey: { not: null },
-      site: { user: { notificationSettings: { emailAlerts: true, verifiedEmail: { not: null } } } },
+      site: {
+        user: { notificationSettings: { emailAlerts: true, verifiedEmail: { not: null } } },
+        inverterConnection: { lastSyncAt: { gte: new Date(now.getTime() - MAX_SYNC_AGE_MS) } }
+      },
       OR: [
         // After a "lasting" message, "one day so far" would be a step back.
         { kind: "single_day_drop", deliveries: { none: { channel: "email", OR: [...handled, { stage: "lasting" }] } } },
@@ -106,7 +115,7 @@ export class AlertDeliveryService {
         ...productionAlertEmail(site.siteName, current, this.config.get<string>("app.webAppUrl") ?? "")
       });
     } catch (error) {
-      if (attempt >= MAX_ATTEMPTS || (error instanceof EmailSendError && error.permanent)) {
+      if (attempt >= MAX_ATTEMPTS || (error instanceof EmailSendError && error.failure === "recipient_refused")) {
         await this.prisma.alertDelivery.update({ where, data: { status: "failed" } });
       }
       throw error;

@@ -11,12 +11,15 @@ const BUTTON_CLASS =
 /** Turns email alerts on: send a code to the account's address, then type it here. */
 export function EmailConfirm({
   email,
+  codePending,
   onConfirmed,
 }: {
   email: string;
+  /** A code sent before this page was loaded: show its field right away. */
+  codePending: boolean;
   onConfirmed: (settings: NotificationSettings) => void;
 }) {
-  const [codeSent, setCodeSent] = useState(false);
+  const [codeSent, setCodeSent] = useState(codePending);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

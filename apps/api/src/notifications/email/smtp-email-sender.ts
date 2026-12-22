@@ -1,11 +1,12 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { createTransport, type Transporter } from "nodemailer";
-import { EmailSendError, type EmailMessage, type EmailSender } from "./email-sender.interface";
+import { EmailSendError, type EmailFailure, type EmailMessage, type EmailSender } from "./email-sender.interface";
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 const CONNECT_TIMEOUT_MS = 10_000;
-const SOCKET_TIMEOUT_MS = 20_000;
+/** Long, because some servers scan a message before they accept it, and giving up early sends it twice. */
+const SOCKET_TIMEOUT_MS = 5 * 60_000;
 const IMPLICIT_TLS_PORT = 465;
 
 interface EmailConfig {
@@ -47,7 +48,7 @@ export class SmtpEmailSender implements EmailSender {
   }
 
   async send(message: EmailMessage): Promise<void> {
-    if (!this.transport) throw new EmailSendError("email is not configured", false);
+    if (!this.transport) throw new EmailSendError("email is not configured", "server");
     try {
       await this.transport.sendMail({ from: this.from, ...message });
     } catch (error) {
@@ -58,9 +59,12 @@ export class SmtpEmailSender implements EmailSender {
 
 /** The error's own text can hold the recipient's address, so only its codes are kept. */
 export function toSendError(error: unknown): EmailSendError {
-  const { code, responseCode } = (error ?? {}) as { code?: unknown; responseCode?: unknown };
+  const { code, responseCode, command, timeoutType } = (error ?? {}) as Record<string, unknown>;
   const status = typeof responseCode === "number" ? responseCode : null;
-  // 5xx on login is our configuration, not this message.
-  const permanent = status !== null && status >= 500 && (code === "EENVELOPE" || code === "EMESSAGE");
-  return new EmailSendError(`SMTP ${typeof code === "string" ? code : "error"}${status ? ` ${status}` : ""}`, permanent);
+  let failure: EmailFailure = "server";
+  if (timeoutType === "SOCKET_TIMEOUT") failure = "timeout";
+  // Only an answer to RCPT TO is about the recipient. The same error code also
+  // covers a refused sender address and a used-up sending quota.
+  else if (command === "RCPT TO" && status !== null) failure = status >= 500 ? "recipient_refused" : "recipient_later";
+  return new EmailSendError(`SMTP ${typeof code === "string" ? code : "error"}${status ? ` ${status}` : ""}`, failure);
 }

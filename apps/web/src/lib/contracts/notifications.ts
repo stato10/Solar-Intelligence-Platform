@@ -4,6 +4,8 @@ export interface NotificationSettings {
   /** False when the server has no email configured. */
   emailAvailable: boolean;
   emailVerified: boolean;
+  /** A code was sent and can still be entered. */
+  codePending: boolean;
   emailAlerts: boolean;
   quietHoursEnabled: boolean;
   /** HH:MM in the site's time zone. */

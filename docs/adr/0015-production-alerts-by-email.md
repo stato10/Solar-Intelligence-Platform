@@ -26,7 +26,8 @@ email address.
    shortly after midnight, so without them the email would come at night. Messages wait, never drop.
 6. **`AlertDelivery` records each message.** Unique per alert, channel and stage, and claimed by an
    update that only one process can win. Failures are retried for about 40 hours; an address the mail
-   server refuses is not retried. A crash between sending and recording can repeat one email.
+   server refuses is not retried. A message goes out only while the inverter's readings are current
+   (synced in the last 45 minutes), so a drop that ended while the server was off is not sent. A crash between sending and recording can repeat one email.
 7. **The email holds the whole alert** (figures, money, advice), so it is useful when the app cannot
    be reached. It is English like the UI. Its advice sentences are a copy of the web's; a test fails
    when the two differ.
@@ -43,7 +44,8 @@ email address.
 
 ## Consequences
 - **On the PC:** alerts go out only while the PC, Postgres and the API are running. After a sleep or
-  shutdown the next run catches up on open alerts, so an email is late, not lost. A drop that opens
+  shutdown the readings are synced and checked first, then alerts that are still open go out: late,
+  not lost. A drop that opens
   and closes entirely while the PC is off is never emailed.
 - **Hosted:** works around the clock. Check the host's SMTP rule first: Render's free web services
   [block ports 25, 465 and 587](https://render.com/changelog/free-web-services-will-no-longer-allow-outbound-traffic-to-smtp-ports),

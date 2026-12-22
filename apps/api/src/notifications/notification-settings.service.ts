@@ -15,7 +15,7 @@ import { createHmac, randomInt } from "node:crypto";
 import { describeError } from "../common/describe-error";
 import { PrismaService } from "../prisma/prisma.service";
 import type { UpdateNotificationSettingsDto } from "./dto/update-notification-settings.dto";
-import { EMAIL_SENDER, type EmailSender } from "./email/email-sender.interface";
+import { EMAIL_SENDER, EmailSendError, type EmailSender } from "./email/email-sender.interface";
 import { verificationEmail } from "./email/verification.email";
 
 const CODE_VALID_MINUTES = 15;
@@ -31,6 +31,8 @@ export interface NotificationSettingsView {
   /** False when this server cannot send email at all. */
   emailAvailable: boolean;
   emailVerified: boolean;
+  /** A code was sent and can still be entered. */
+  codePending: boolean;
   emailAlerts: boolean;
   quietHoursEnabled: boolean;
   quietStart: string;
@@ -52,7 +54,7 @@ export class NotificationSettingsService {
     @Inject(EMAIL_SENDER) private readonly emailSender: EmailSender
   ) {}
 
-  async get(userId: string): Promise<NotificationSettingsView> {
+  async get(userId: string, now: Date = new Date()): Promise<NotificationSettingsView> {
     const user = await this.loadUser(userId);
     const stored = user.notificationSettings;
     const emailVerified = stored?.verifiedEmail === user.email;
@@ -60,6 +62,8 @@ export class NotificationSettingsService {
       email: user.email,
       emailAvailable: this.emailSender.enabled,
       emailVerified,
+      codePending:
+        !!stored?.codeHash && !!stored.codeExpiresAt && stored.codeExpiresAt > now && stored.codeAttempts < MAX_CODE_ATTEMPTS,
       emailAlerts: emailVerified && stored?.emailAlerts === true,
       quietHoursEnabled: stored?.quietHoursEnabled ?? DEFAULTS.quietHoursEnabled,
       quietStart: stored?.quietStart ?? DEFAULTS.quietStart,
@@ -87,16 +91,20 @@ export class NotificationSettingsService {
     }
     const { email } = await this.loadUser(userId);
     const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
-    await this.reserveCode(userId, this.hashCode(userId, email, code), now);
+    const codeHash = this.hashCode(userId, email, code);
+    await this.reserveCode(userId, codeHash, now);
     try {
       await this.emailSender.send({ to: email, ...verificationEmail(code, CODE_VALID_MINUTES) });
     } catch (error) {
       this.logger.warn(`Confirmation email failed: ${describeError(error)}`);
-      // Nothing went out, so the owner may try again at once.
-      await this.prisma.notificationSettings.update({
-        where: { userId },
-        data: { codeHash: null, codeSentAt: null, codesInWindow: { decrement: 1 } }
-      });
+      // Nothing went out, so the owner may try again at once. After a timeout it
+      // may have, so that code stays. A newer request's code is never touched.
+      if (!(error instanceof EmailSendError && error.failure === "timeout")) {
+        await this.prisma.notificationSettings.updateMany({
+          where: { userId, codeHash },
+          data: { codeHash: null, codeSentAt: null, codesInWindow: { decrement: 1 } }
+        });
+      }
       throw new BadGatewayException("The email could not be sent. Try again later.");
     }
     return { sent: true, validMinutes: CODE_VALID_MINUTES };

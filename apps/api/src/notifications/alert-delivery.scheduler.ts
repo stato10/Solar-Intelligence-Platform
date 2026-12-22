@@ -3,7 +3,10 @@ import { Cron } from "@nestjs/schedule";
 import { describeError } from "../common/describe-error";
 import { AlertDeliveryService } from "./alert-delivery.service";
 
-/** Every five minutes, so an alert follows its check closely and quiet hours end on time. */
+/**
+ * Seven minutes after each production check (SitePerformanceScheduler), which
+ * itself follows a telemetry sync: a drop that is over is closed before this runs.
+ */
 @Injectable()
 export class AlertDeliveryScheduler {
   private readonly logger = new Logger(AlertDeliveryScheduler.name);
@@ -11,7 +14,7 @@ export class AlertDeliveryScheduler {
 
   constructor(private readonly deliveries: AlertDeliveryService) {}
 
-  @Cron("30 */5 * * * *")
+  @Cron("0 12-59/15 * * * *")
   async deliver(): Promise<void> {
     if (this.running) return; // skip overlapping runs
     this.running = true;
