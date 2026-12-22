@@ -132,7 +132,7 @@ function MutedInsightRow({
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-foreground">{issue}</p>
         {impact ? (
-          <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{impact}</p>
+          <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{impact}</p>
         ) : null}
       </div>
     </div>
@@ -244,7 +244,7 @@ export function AiInsightCard({
             {severityChip ? (
               <Badge
                 variant="outline"
-                className={cn("border px-2 py-0.5 text-[10px] uppercase tracking-wider", severityChip.className)}
+                className={cn("border px-2 py-0.5 text-xs uppercase tracking-wider", severityChip.className)}
                 aria-label={`Severity: ${severityChip.label}`}
               >
                 {severityChip.label}
@@ -274,7 +274,7 @@ export function AiInsightCard({
               {whyTags.map((tag) => (
                 <span
                   key={tag}
-                  className="rounded-full border border-border/60 bg-muted/30 px-2 py-0.5 text-[10px] text-muted-foreground"
+                  className="rounded-full border border-border/60 bg-muted/30 px-2 py-0.5 text-xs text-muted-foreground"
                 >
                   {tag}
                 </span>
@@ -289,7 +289,7 @@ export function AiInsightCard({
               <div className="min-w-0">{cta.element}</div>
               <Badge
                 variant="outline"
-                className={cn("border px-2 py-0.5 text-[10px] uppercase tracking-wider", confidenceChip.className)}
+                className={cn("border px-2 py-0.5 text-xs uppercase tracking-wider", confidenceChip.className)}
                 aria-label={confidenceChip.label}
               >
                 {confidenceChip.label.replace(" confidence", "")}
@@ -299,7 +299,7 @@ export function AiInsightCard({
             <div className="flex justify-end pt-1">
               <Badge
                 variant="outline"
-                className={cn("border px-2 py-0.5 text-[10px] uppercase tracking-wider", confidenceChip.className)}
+                className={cn("border px-2 py-0.5 text-xs uppercase tracking-wider", confidenceChip.className)}
                 aria-label={confidenceChip.label}
               >
                 {confidenceChip.label.replace(" confidence", "")}

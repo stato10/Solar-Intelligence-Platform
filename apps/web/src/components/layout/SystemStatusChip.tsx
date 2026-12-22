@@ -75,7 +75,7 @@ export function SystemStatusChip({ substate, detail, className }: SystemStatusCh
       data-substate={substate}
       className={cn(
         "flex items-center gap-2 rounded-full border border-slate-800 bg-slate-900/40",
-        "px-3 py-1 text-[10px] font-medium",
+        "px-3 py-1 text-xs font-medium",
         className,
       )}
     >

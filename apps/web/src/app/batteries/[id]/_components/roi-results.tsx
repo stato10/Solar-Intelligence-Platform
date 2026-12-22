@@ -27,7 +27,7 @@ function CaseCard({ title, view, currency, years, tone }: { title: string; view:
             </div>
             <div className="min-w-0">
               <dt className="text-sm text-muted-foreground">Pays for itself in</dt>
-              <dd className="text-2xl font-semibold tabular-nums">{view.horizonNet === null ? "—" : formatYears(view.paybackYears)}</dd>
+              <dd className="text-2xl font-semibold tabular-nums">{view.horizonNet === null ? "—" : formatYears(view.paybackYears, years, view.annualNet)}</dd>
             </div>
           </dl>
           <details className="group text-sm">

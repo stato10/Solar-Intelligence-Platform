@@ -21,7 +21,7 @@ function ExplanationBlock({
 }) {
   return (
     <article className="glass-card rounded-2xl p-6">
-      <p className="text-xs font-bold tracking-wide text-muted-foreground uppercase">{title}</p>
+      <p className="text-sm font-bold tracking-wide text-muted-foreground uppercase">{title}</p>
       <p className="mt-2 text-sm text-foreground/80">{summary}</p>
       {items.length ? (
         <div className="mt-5 space-y-4">
@@ -78,7 +78,7 @@ export function SavingsAiInsightsSection({ data, errorMessage }: SavingsAiInsigh
 
   return (
     <div className="space-y-4">
-      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+      <p className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
         AI savings explanation
       </p>
       {hasSavingsContent ? (
@@ -98,7 +98,7 @@ export function SavingsAiInsightsSection({ data, errorMessage }: SavingsAiInsigh
 
       {products.length ? (
         <article className="glass-card rounded-2xl p-5">
-          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          <p className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
             AI product ideas (informational)
           </p>
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">

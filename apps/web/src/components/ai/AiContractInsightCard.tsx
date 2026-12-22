@@ -97,7 +97,7 @@ export function AiContractInsightCard({
       ) : null}
       {extraWhy ? <p>{extraWhy}</p> : null}
       {sources ? (
-        <p className="text-[10px] opacity-80">Sources: {sources}</p>
+        <p className="text-sm opacity-80">Sources: {sources}</p>
       ) : null}
     </div>
   );

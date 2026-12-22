@@ -39,7 +39,7 @@ export function BatteryCard({ battery, today }: { battery: Battery; today: strin
           {sources.map((line) => (
             <li key={line.label} className="flex items-center gap-2">
               <span className={cn("size-2 shrink-0 rounded-full", DOT[line.tone])} aria-hidden />
-              <span><span className="font-medium">{line.label}</span> {line.text}</span>
+              <span><span className="font-medium">{line.label}:</span> {line.text}</span>
             </li>
           ))}
         </ul>

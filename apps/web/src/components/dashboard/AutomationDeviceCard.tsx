@@ -114,11 +114,11 @@ export function AutomationDeviceCard({ device, siteId }: AutomationDeviceCardPro
           </div>
           <div className="min-w-0">
             <h3 className="font-semibold truncate">{device.deviceName}</h3>
-            <p className="text-xs text-muted-foreground truncate">{device.why}</p>
+            <p className="text-sm text-muted-foreground truncate">{device.why}</p>
           </div>
         </div>
         <span
-          className={`shrink-0 inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${CONFIDENCE_STYLE[device.confidence]}`}
+          className={`shrink-0 inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold uppercase tracking-wider ${CONFIDENCE_STYLE[device.confidence]}`}
         >
           {CONFIDENCE_LABEL[device.confidence]}
         </span>

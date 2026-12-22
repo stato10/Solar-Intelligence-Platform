@@ -194,13 +194,13 @@ export function LeadFormStep() {
         </span>
       </label>
       {errors.consent ? (
-        <p className="text-xs text-rose-500">{errors.consent}</p>
+        <p className="text-sm text-rose-500">{errors.consent}</p>
       ) : null}
 
       {submitError ? (
         <p
           role="alert"
-          className="rounded-lg border border-rose-500/30 bg-rose-500/5 px-3 py-2 text-xs text-rose-500"
+          className="rounded-lg border border-rose-500/30 bg-rose-500/5 px-3 py-2 text-sm text-rose-500"
         >
           {submitError}
         </p>
@@ -256,9 +256,9 @@ function Field({
       </Label>
       {children}
       {error ? (
-        <p className="text-xs text-rose-500">{error}</p>
+        <p className="text-sm text-rose-500">{error}</p>
       ) : helperText ? (
-        <p className="text-xs text-muted-foreground">{helperText}</p>
+        <p className="text-sm text-muted-foreground">{helperText}</p>
       ) : null}
     </div>
   );

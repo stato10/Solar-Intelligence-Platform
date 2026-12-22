@@ -156,7 +156,7 @@ export default async function SettingsPage() {
       <SettingsShell key={settingsFormKey(initial.ids.siteId)} initial={initial} />
 
       {providers ? (
-        <footer className="mt-4 flex flex-col gap-1 border-t border-border/50 pt-4 text-xs text-muted-foreground">
+        <footer className="mt-4 flex flex-col gap-1 border-t border-border/50 pt-4 text-xs text-muted-foreground" data-readability="meta">
           <p>
             Providers: {providers.weather} (Weather) · {providers.solar} (Solar) · {providers.engine} (Engine)
           </p>

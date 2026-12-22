@@ -115,7 +115,7 @@ export function OpportunityActionCard({
           </h4>
           <p className="mt-1 text-sm opacity-90">{message}</p>
           {estimatedValue && (
-            <p className="mt-2 text-xs font-medium uppercase tracking-wider opacity-80">
+            <p className="mt-2 text-sm font-medium uppercase tracking-wider opacity-80">
               Est. Value: {estimatedValue}
             </p>
           )}

@@ -73,7 +73,7 @@ export function AiInsightsPanel({ data, errorMessage }: AiInsightsPanelProps) {
           <Terminal className="h-5 w-5" />
           <p className="font-semibold text-sm">AI insights unavailable</p>
         </div>
-        <p className="mt-2 text-xs opacity-80">{errorMessage}</p>
+        <p className="mt-2 text-sm opacity-80">{errorMessage}</p>
       </div>
     );
   }
@@ -89,7 +89,7 @@ export function AiInsightsPanel({ data, errorMessage }: AiInsightsPanelProps) {
           </div>
           <div className="text-left">
             <p className="font-semibold">AI Explanations & Deep Dive</p>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Expand to read the full context behind the dashboard recommendations
             </p>
           </div>
@@ -134,7 +134,7 @@ export function AiInsightsPanel({ data, errorMessage }: AiInsightsPanelProps) {
         </AccordionItem>
       </Accordion>
       
-      <div className="px-5 pb-4 pt-2 text-[10px] text-muted-foreground border-t border-border/50">
+      <div className="px-5 pb-4 pt-2 text-sm text-muted-foreground border-t border-border/50">
         AI Generated at {data.meta.generatedAt} based on {data.meta.basedOnSource}
       </div>
     </article>

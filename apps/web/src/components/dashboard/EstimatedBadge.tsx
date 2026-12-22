@@ -35,7 +35,7 @@ export function EstimatedChip({ label = "Estimated", className }: EstimatedChipP
       aria-label="Estimated data — not based on live telemetry"
       className={cn(
         "inline-flex items-center gap-1 rounded-full border border-amber-500/30",
-        "bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider",
+        "bg-amber-500/10 px-2 py-0.5 text-xs font-medium uppercase tracking-wider",
         "text-amber-500 dark:text-amber-400",
         className,
       )}

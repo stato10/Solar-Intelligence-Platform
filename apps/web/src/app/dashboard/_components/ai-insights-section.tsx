@@ -44,8 +44,8 @@ export function DashboardAiInsightsSection({ data, errorMessage, currency, local
 
   return (
     <article className="glass-card rounded-2xl p-5">
-      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">AI insights</p>
-      <p className="mt-1 text-xs text-muted-foreground">
+      <p className="text-sm font-medium tracking-wide text-muted-foreground uppercase">AI insights</p>
+      <p className="mt-1 text-sm text-muted-foreground">
         Based on dashboard aggregate ({data.meta.basedOnSource}). Generated {data.meta.generatedAt}.
       </p>
 
@@ -54,9 +54,9 @@ export function DashboardAiInsightsSection({ data, errorMessage, currency, local
           {stateItems.map((item) => (
             <li key={item.id} className="rounded-xl border border-border/80 bg-card/60 px-3 py-2.5">
               <p className="font-medium">{item.title}</p>
-              <p className="text-xs text-muted-foreground">{item.message}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{item.reason.text}</p>
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="text-sm text-muted-foreground">{item.message}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.reason.text}</p>
+              <p className="mt-1 text-sm text-muted-foreground">
                 Sources: {formatSourceRefsForDisplay(item.reason.sourceRefs)}
               </p>
             </li>
@@ -66,7 +66,7 @@ export function DashboardAiInsightsSection({ data, errorMessage, currency, local
 
       {productPreview.length ? (
         <div className={stateItems.length ? "mt-4 border-t border-border pt-4" : "mt-3"}>
-          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          <p className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
             Suggested products (informational)
           </p>
           <ul className="mt-2 space-y-2 text-sm">
@@ -75,9 +75,9 @@ export function DashboardAiInsightsSection({ data, errorMessage, currency, local
               return (
                 <li key={p.id} className="rounded-xl border border-border/80 bg-card/60 px-3 py-2.5">
                   <p className="font-medium">{p.name}</p>
-                  <p className="text-xs text-muted-foreground">{p.useCase}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{p.whyRelevant.text}</p>
-                  {rangeText ? <p className="mt-1 text-xs text-muted-foreground">Estimated benefit: {rangeText}</p> : null}
+                  <p className="text-sm text-muted-foreground">{p.useCase}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{p.whyRelevant.text}</p>
+                  {rangeText ? <p className="mt-1 text-sm text-muted-foreground">Estimated benefit: {rangeText}</p> : null}
                 </li>
               );
             })}
