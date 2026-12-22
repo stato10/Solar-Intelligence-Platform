@@ -13,7 +13,7 @@
  *     success/error inline via SettingsSection's built-in footer.
  *
  * Sections WITHOUT a backend endpoint yet (Automation preferences,
- * Notifications, Integrations connect flow) still use stubs and log
+ * Integrations connect flow) still use stubs and log
  * analytics so the funnel doesn't go dark; the stubs are marked with
  * explicit `// pending-backend` comments.
  */
@@ -44,7 +44,8 @@ import {
   createInverterConnection,
   deleteInverterConnection,
 } from "@/lib/api/telemetry";
-import { NotificationsSection, type NotificationsFormValues } from "./notifications-section";
+import type { NotificationSettings } from "@/lib/contracts/notifications";
+import { NotificationsSection } from "./notifications-section";
 
 export interface SettingsResourceIds {
   siteId: string | null;
@@ -65,7 +66,7 @@ export interface SettingsShellInitialValues {
   automationPrefs: AutomationPrefsFormValues;
   hardware: IntegrationItem[];
   services: IntegrationItem[];
-  notifications: NotificationsFormValues;
+  notifications: NotificationSettings | null;
   /** True when the active site has an inverter connection (Phase 9). */
   inverterConnected: boolean;
 }
@@ -263,11 +264,10 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
     await new Promise((resolve) => setTimeout(resolve, 250));
   }, [logControlChange]);
 
-  const saveNotifications = useCallback(async () => {
+  const handleNotificationsSaved = useCallback(() => {
     logControlChange("notifications", "bulk-save");
-    // pending-backend: no PATCH /notifications endpoint yet.
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }, [logControlChange]);
+    router.refresh();
+  }, [logControlChange, router]);
 
   const handleConnect = useCallback(async (kind: IntegrationKind) => {
     logControlChange("integrations", `connect:${kind}`);
@@ -403,7 +403,7 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
           onConnectInverter={handleConnectInverter}
           onDisconnectInverter={initial.inverterConnected ? handleDisconnectInverter : undefined}
         />
-        <NotificationsSection initial={initial.notifications} onSave={saveNotifications} />
+        <NotificationsSection initial={initial.notifications} onSaved={handleNotificationsSaved} />
       </div>
     </div>
   );

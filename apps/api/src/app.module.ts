@@ -26,10 +26,11 @@ import { TelemetryModule } from "./telemetry/telemetry.module";
 import { UpgradesModule } from "./upgrades/upgrades.module";
 import { RegulationModule } from "./regulation/regulation.module";
 import { PerformanceModule } from "./performance/performance.module";
+import { NotificationsModule } from "./notifications/notifications.module";
 import { BatteryRoiModule } from "./battery-roi/battery-roi.module";
 
 @Module({
-  imports: [ScheduleModule.forRoot(), ThrottlerModule.forRoot(THROTTLER_OPTIONS), ConfigModule, PrismaModule, AuthModule, IntegrationsModule, DomainModule, DashboardModule, AiModule, LeadsModule, MarketplaceModule, ProvidersModule, ProductsModule, DataIngestionModule, TelemetryModule, UpgradesModule, RegulationModule, BatteryRoiModule, PerformanceModule],
+  imports: [ScheduleModule.forRoot(), ThrottlerModule.forRoot(THROTTLER_OPTIONS), ConfigModule, PrismaModule, AuthModule, IntegrationsModule, DomainModule, DashboardModule, AiModule, LeadsModule, MarketplaceModule, ProvidersModule, ProductsModule, DataIngestionModule, TelemetryModule, UpgradesModule, RegulationModule, BatteryRoiModule, PerformanceModule, NotificationsModule],
   controllers: [AppController],
   providers: [
     AppService,

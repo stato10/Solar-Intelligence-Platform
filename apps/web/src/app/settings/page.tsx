@@ -11,6 +11,8 @@ import {
   fetchSite,
   fetchSolarSystemBySite,
 } from "@/lib/api/settings-persist";
+import { fetchNotificationSettings } from "@/lib/api/notifications";
+import type { NotificationSettings } from "@/lib/contracts/notifications";
 import { fetchInverterConnection, type InverterConnection } from "@/lib/api/telemetry";
 import { settingsFormKey } from "@/lib/sites/active-site";
 import { SettingsShell, type SettingsShellInitialValues } from "./_components/settings-shell";
@@ -89,6 +91,7 @@ async function loadSettingsRecords(
 export default async function SettingsPage() {
   let aggregate: DashboardAggregateData | null = null;
   let errorMessage: string | null = null;
+  let notifications: NotificationSettings | null = null;
   let records: LoadedRecords = {
     site: null,
     solarSystem: null,
@@ -102,10 +105,12 @@ export default async function SettingsPage() {
 
     // Aggregate (for nav badges) and settings records in parallel —
     // settings no longer waits on the heavy dashboard round-trip.
-    const [aggregateResult, recordsResult] = await Promise.allSettled([
+    const [aggregateResult, recordsResult, notificationsResult] = await Promise.allSettled([
       getSessionDashboard(),
       loadSettingsRecords(activeSiteId, accessToken),
+      accessToken ? fetchNotificationSettings(accessToken) : null,
     ]);
+    if (notificationsResult.status === "fulfilled") notifications = notificationsResult.value;
 
     if (aggregateResult.status === "fulfilled") {
       aggregate = aggregateResult.value;
@@ -125,7 +130,7 @@ export default async function SettingsPage() {
     errorMessage = err instanceof Error ? err.message : "Failed to load settings";
   }
 
-  const initial: SettingsShellInitialValues = buildInitialValues(aggregate, records);
+  const initial: SettingsShellInitialValues = buildInitialValues(aggregate, records, notifications);
   const providers = aggregate?.providers;
 
   return (
@@ -198,6 +203,7 @@ function inverterConnectionDetail(connection: InverterConnection): string {
 function buildInitialValues(
   aggregate: DashboardAggregateData | null,
   records: LoadedRecords,
+  notifications: NotificationSettings | null,
 ): SettingsShellInitialValues {
   const { site, solarSystem, tariff, deviceProfile, inverterConnection } = records;
 
@@ -323,18 +329,6 @@ function buildInitialValues(
         status: tariff ? "connected" : "disconnected",
       },
     ],
-    notifications: {
-      channels: { "in-app": true, email: true, sms: false },
-      categories: {
-        critical: { "in-app": true, email: true, sms: false },
-        warning: { "in-app": true, email: false, sms: false },
-        informational: { "in-app": true, email: false, sms: false },
-      },
-      weeklyDigest: true,
-      digestDay: "Mon",
-      quietHoursEnabled: false,
-      quietStart: "22:00",
-      quietEnd: "07:00",
-    },
+    notifications,
   };
 }

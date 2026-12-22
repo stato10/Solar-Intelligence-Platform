@@ -22,6 +22,11 @@ export const API_ENDPOINTS = {
   integrations: {
     geolocationForward: "/integrations/providers/geolocation/forward"
   },
+  notifications: {
+    settings: "/notifications/settings",
+    emailCode: "/notifications/email/code",
+    emailConfirm: "/notifications/email/confirm"
+  },
   telemetry: {
     connections: "/telemetry/connections"
   }

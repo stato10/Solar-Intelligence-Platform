@@ -63,4 +63,17 @@ assert.equal(productionMonitoringNote(undefined), null, 'the demo dashboard has 
 
 assert.equal(deriveNavBadgeCounts({productionMonitoring: {...monitoring, alert}}).alertCount, 1);
 assert.equal(deriveNavBadgeCounts({productionMonitoring: monitoring}).alertCount, 0);
+
+// The alert email (apps/api) gives the same advice and data credit as the card.
+const email = load('../api/src/notifications/email/alert-wording.ts');
+for (const kind of ['single_day_drop', 'persistent_underperformance', 'gradual_decline', 'repeated_outages']) {
+  for (const dropPercent of [20, 49.9, 50, 90]) {
+    for (const irradianceSource of ['open_meteo', 'cams']) {
+      const sample = {...alert, kind, dropPercent, irradianceSource};
+      const card = productionAlertView(sample);
+      assert.equal(email.alertAdvice(sample), card.advice);
+      assert.equal(email.alertCredit(sample), card.credit);
+    }
+  }
+}
 console.log('production-alert: ok');
