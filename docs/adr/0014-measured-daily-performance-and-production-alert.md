@@ -58,9 +58,9 @@ it cannot raise an alert.
 - A fault present since installation is part of the normal level and stays invisible (ADR-0012).
 - The dashboard hero is modelled; a measured alert overrules it when it would say the system is fine.
 - With several API replicas each evaluates every site (M6). The result is the same, only repeated work.
-- Alerts are visible in the app only. Push and email are separate work (X36).
+- Alerts leave the app by email (ADR-0015); browser push is separate work (X36).
 
 ## Action Items
 1. [x] Tables, evaluation, owner-scoped route, dashboard block, alert card.
 2. [ ] X35: backtest the one-day rule on real production.
-3. [ ] X36: deliver alerts outside the app.
+3. [x] Deliver alerts outside the app by email (ADR-0015). Browser push: X36.

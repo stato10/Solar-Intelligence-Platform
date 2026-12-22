@@ -92,10 +92,12 @@ in the PRs linked from those ADRs.
 | 17 | X32 | Product | Battery ROI says "does not pay back" with no hint of what would change that; Israeli sites start from the flat import-export spread, the most conservative case | `battery-roi.ts`, `[id]/page.tsx` | 3 | 2 | 3 | **15** | Show the break-even battery price, spread or premium for the chosen period; for an `IL` site prefill a time-of-use (תעו"ז) line |
 | 18 | X33 | Web | Battery screens copy: "Not within the period" should read "More than N years"; source line needs a colon ("Health: your own estimate") | `battery-display.ts`, `battery-form.ts` | 1 | 1 | 1 | **10** | Wording only, with the test update |
 | 19 | X35 | Engine | The one-day drop limits (15 %, 20 % without history) are reasoned from ADR-0012's noise, not backtested | `production-alert.engine.ts` | 3 | 3 | 1 | **30** | Run `pvdaq-fault-backtest.ts` (reports one-day false alarms) with Open-Meteo archive access and adjust the limits in ADR-0014 |
-| 20 | X36 | Product | Production alerts are only visible inside the app; the notification settings are not saved on the server | `performance/`, `notifications-section.tsx` | 4 | 2 | 3 | **18** | Email first, then web push; one message per opened alert (`ProductionAlert.createdAt`), quiet hours from the stored settings |
+| 20 | X36 | Product | Production alerts leave the app by email only ([ADR-0015](adr/0015-production-alerts-by-email.md)) | `notifications/` | 3 | 1 | 3 | **12** | Browser push as a second `NotificationChannel`, once the web app has a public HTTPS address (a phone cannot subscribe without it) |
 | 21 | X37 | Product | An owner cannot accept a permanent change (new building shade), so its alert stays open | `ProductionAlert` | 2 | 2 | 2 | **16** | "This is the new normal" action that resolves the alert and restarts the calibration from that date |
 | 22 | X38 | Data | Connecting a different system of the same vendor keeps the old system's readings, which then count for the new one | `telemetry.service.ts` | 2 | 3 | 2 | **20** | Store `externalSystemId` on `TelemetryReading`, or delete that vendor's readings when the id changes, and reset `lastSyncAt` |
 | 23 | X39 | Web | The dashboard's "Production today" panel shows modelled production as "You" and can say "On Track" next to a measured drop | `DashboardCockpit`, `dashboard.ts` | 3 | 3 | 2 | **24** | Show measured production when an inverter is connected; otherwise label it as an estimate |
+| 24 | X40 | Product/Legal | Alert emails come from a personal mailbox and are turned off only inside the app | `notifications/email` | 3 | 3 | 2 | **24** | Before real customers: sender domain with SPF, DKIM and DMARC, a mail provider, a signed one-click unsubscribe link with the `List-Unsubscribe` headers |
+| 25 | X41 | Web | "Automation preferences" in Settings says "Saved" but nothing is stored (the notification switches had the same fault, now fixed) | `settings-shell.tsx` `saveAutomation` | 3 | 3 | 2 | **24** | Store them on the server, or remove the section until automation exists |
 
 **Watch** (no work until something changes; re-check weekly):
 - Final Israeli decision on the urban premium and on low-voltage PV regulation → update the
@@ -123,6 +125,7 @@ Small PRs that can run alongside feature work, in this order once #1–#3 merge:
 
 | ID | Item | PR |
 | --- | --- | --- |
+| X36 (email) | Production alerts were visible only inside the app and the notification settings were not saved: owners now confirm their address, get one email per alert and one more if it lasts, and set quiet hours ([ADR-0015](adr/0015-production-alerts-by-email.md)) | (this PR) |
 | X16 | Recurring-fault findings were computed nowhere: measured days are now stored and backfilled, assessed every 15 minutes, and an unusual drop shows on the dashboard and Alerts with its energy and money ([ADR-0014](adr/0014-measured-daily-performance-and-production-alert.md)) | (this PR) |
 | X11 (card) | The loss card shows a measured day's gap split into weather and equipment (kWh and money, shares, a one-line verdict with a noise band), or why it can't | (this PR) |
 | X28 (loss card) | The loss card hardcoded a dark palette: on a light background its amount was white on white; now theme tokens, stacked layout, amounts never wrap | (this PR) |
