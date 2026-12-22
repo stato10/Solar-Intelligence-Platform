@@ -78,7 +78,7 @@ PVOutput simulator (`npm run sim:pvoutput`, `PVOUTPUT_API_BASE_URL=http://127.0.
 - Every fix comes with a test that fails without it (see testing strategy). If no harness exists yet for that layer, add the smallest one that works or record why in the PR.
 - No secrets, tokens or real user data in code, fixtures, logs or commits. Placeholders in `.env.example` only.
 - New dependency only when needed; say why in the PR.
-- One lockfile: the root `package-lock.json` (npm workspaces). Never commit a `package-lock.json` under `apps/*` or `packages/*`; npm ignores it, but Dependabot still scans it. Fix a vulnerable transitive dependency in the root lockfile, with an `overrides` entry in the root `package.json` if a parent pins it.
+- One lockfile: the root `package-lock.json` (npm workspaces). Never commit a `package-lock.json` under `apps/*` or `packages/*`; npm ignores it, but Dependabot still scans it. Fix a vulnerable transitive dependency in the root lockfile, with an `overrides` entry in the root `package.json` if a parent pins it. `npm install` does not apply a new override to a package that is already locked: run `npm update <package>` and confirm with `npm audit`.
 - Conventional Commits (`feat(api): …`, `fix(web): …`, `docs: …`).
 
 ### API (`apps/api`)
