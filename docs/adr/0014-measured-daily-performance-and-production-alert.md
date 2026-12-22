@@ -52,15 +52,15 @@ it cannot raise an alert.
 
 ## Consequences
 - The 15 % and 20 % one-day limits come from the noise measured in ADR-0012, not from a backtest of
-  this rule. The backtest script now reports the rule's false alarms; run it and adjust (X34).
+  this rule. The backtest script now reports the rule's false alarms; run it and adjust (X35).
 - The causes (dirt, shade, inverter) are suggestions from the pattern's shape, not a diagnosis.
 - "x 30" is the loss of a clear day, so a cloudy month loses less. The card says "possible".
 - A fault present since installation is part of the normal level and stays invisible (ADR-0012).
 - The dashboard hero is modelled; a measured alert overrules it when it would say the system is fine.
 - With several API replicas each evaluates every site (M6). The result is the same, only repeated work.
-- Alerts are visible in the app only. Push and email are separate work (X35).
+- Alerts are visible in the app only. Push and email are separate work (X36).
 
 ## Action Items
 1. [x] Tables, evaluation, owner-scoped route, dashboard block, alert card.
-2. [ ] X34: backtest the one-day rule on real production.
-3. [ ] X35: deliver alerts outside the app.
+2. [ ] X35: backtest the one-day rule on real production.
+3. [ ] X36: deliver alerts outside the app.
