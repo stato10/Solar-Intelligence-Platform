@@ -36,10 +36,10 @@ export function MaintenanceAiInsightsSection({ data, errorMessage }: Maintenance
   return (
     <article className="space-y-3">
       <div>
-        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+        <p className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
           AI maintenance explanation
         </p>
-        <p className="mt-1 text-xs text-muted-foreground">Generated {data.meta.generatedAt}</p>
+        <p className="mt-1 text-sm text-muted-foreground">Generated {data.meta.generatedAt}</p>
       </div>
       <ul className="space-y-3">
         {items.map((item) => (

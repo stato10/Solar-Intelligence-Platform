@@ -174,7 +174,7 @@ export function MarketplaceActionCard({
           </div>
 
           <div className="px-1 mb-6">
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+            <p className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">
               Options available:
             </p>
             <ul className="space-y-1">

@@ -76,7 +76,7 @@ export function Toaster({ children }: { children?: React.ReactNode }) {
             </button>
             <p className="pr-5 text-sm font-semibold leading-tight">{t.title}</p>
             {t.description && (
-              <p className="text-xs opacity-80">{t.description}</p>
+              <p className="text-sm opacity-80">{t.description}</p>
             )}
           </div>
         ))}

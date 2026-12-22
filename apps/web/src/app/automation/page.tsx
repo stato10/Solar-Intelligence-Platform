@@ -51,7 +51,7 @@ export default async function AutomationPage() {
       <article className="glass-card relative overflow-hidden rounded-3xl p-8 md:p-10">
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-indigo-500/15 via-indigo-400/5 to-transparent" />
         <div className="relative">
-          <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase flex items-center gap-2">
+          <p className="text-sm font-semibold tracking-wide text-muted-foreground uppercase flex items-center gap-2">
             <Settings2 className="h-4 w-4 text-indigo-500" />
             Energy Automation
           </p>
@@ -69,14 +69,14 @@ export default async function AutomationPage() {
           <div className="mt-6 flex items-center gap-4">
             <div className="flex border border-indigo-500/20 bg-indigo-500/10 rounded-xl px-4 py-2.5 items-center gap-3">
               <div className="flex-1">
-                <p className="text-xs text-indigo-700 dark:text-indigo-400 font-medium">
+                <p className="text-sm text-indigo-700 dark:text-indigo-400 font-medium">
                   Self-Consumption
                 </p>
                 <p className="text-2xl font-bold">{vm.selfConsumption.scoreText}</p>
               </div>
               <div className="h-8 w-[1px] bg-indigo-500/20 mx-2" />
               <div className="flex-1">
-                <p className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">
+                <p className="text-sm text-emerald-700 dark:text-emerald-400 font-medium">
                   Potential Gain
                 </p>
                 <p className="text-2xl font-bold flex items-center text-emerald-600 dark:text-emerald-400">
@@ -135,7 +135,7 @@ export default async function AutomationPage() {
       <aside className="rounded-2xl border border-border/60 bg-muted/30 p-5 md:p-6">
         <header className="mb-3 flex items-center gap-2 text-muted-foreground">
           <Info className="h-4 w-4" aria-hidden />
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider">
+          <h3 className="text-xs font-semibold uppercase tracking-wider">
             How it works
           </h3>
         </header>
@@ -164,7 +164,7 @@ export default async function AutomationPage() {
       </aside>
 
       {/* ─── Footer ───────────────────────────────────────────────── */}
-      <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-border/50 pt-6 text-xs text-muted-foreground">
+      <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-border/50 pt-6 text-xs text-muted-foreground" data-readability="meta">
         <p>Site: {vm.context.siteId} | Generated: {vm.context.generatedAt}</p>
       </div>
     </section>

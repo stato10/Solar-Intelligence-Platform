@@ -118,7 +118,7 @@ export default async function MaintenancePage() {
             ) : null}
           </div>
 
-          <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          <p className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">
             Maintenance Control
           </p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">
@@ -131,7 +131,7 @@ export default async function MaintenancePage() {
           {/* Money impact */}
           <div className="mt-6 flex flex-wrap gap-6">
             <div>
-              <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
                 Monthly leakage
               </p>
               <p className="mt-1 text-3xl font-bold tracking-tight text-amber-600 dark:text-amber-400">
@@ -139,7 +139,7 @@ export default async function MaintenancePage() {
               </p>
             </div>
             <div>
-              <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
                 Recoverable value
               </p>
               <p className="mt-1 text-3xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
@@ -201,11 +201,11 @@ export default async function MaintenancePage() {
           <header className="mb-3 flex items-center justify-between">
             <h3
               id="maint-alerts-title"
-              className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+              className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
             >
               Alerts
             </h3>
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               {compactAlerts.length} active
             </span>
           </header>
@@ -213,7 +213,7 @@ export default async function MaintenancePage() {
             {compactAlerts.map((alert) => (
               <li
                 key={`${alert.kind}-${alert.id}`}
-                className={`flex items-start gap-2.5 rounded-lg border px-3 py-2 text-xs ${
+                className={`flex items-start gap-2.5 rounded-lg border px-3 py-2 text-sm ${
                   alert.severity === "high"
                     ? "border-rose-500/30 bg-rose-500/5"
                     : alert.severity === "moderate"
@@ -255,7 +255,7 @@ export default async function MaintenancePage() {
       ) : null}
 
       {/* ─── Footer ───────────────────────────────────────────────── */}
-      <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-border/50 pt-6 text-xs text-muted-foreground sm:flex-row">
+      <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-border/50 pt-6 text-xs text-muted-foreground sm:flex-row" data-readability="meta">
         <p>Site: {vm.context.siteId} | Generated: {vm.context.generatedAt}</p>
         <p>
           Providers: {vm.context.providers.weather} (Weather) · {vm.context.providers.solar} (Solar) · {vm.context.providers.engine} (Engine)

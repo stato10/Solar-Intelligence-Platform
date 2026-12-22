@@ -66,7 +66,7 @@ export function AlertsList({ alerts, categoryCounts }: AlertsListProps) {
               <FilterIcon className="h-3.5 w-3.5" />
               {config.label}
               {count > 0 && (
-                <span className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] ${
+                <span className={`ml-1 rounded-full px-1.5 py-0.5 text-xs ${
                   isActive ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground"
                 }`}>
                   {count}
@@ -100,16 +100,16 @@ export function AlertsList({ alerts, categoryCounts }: AlertsListProps) {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-sm font-semibold">{alert.title}</h3>
-                      <span className="rounded-full bg-muted/50 px-2 py-0.5 text-[10px] text-muted-foreground capitalize">
+                      <span className="rounded-full bg-muted/50 px-2 py-0.5 text-xs text-muted-foreground capitalize">
                         {alert.category}
                       </span>
-                      <span className="rounded-full bg-muted/50 px-2 py-0.5 text-[10px] text-muted-foreground capitalize">
+                      <span className="rounded-full bg-muted/50 px-2 py-0.5 text-xs text-muted-foreground capitalize">
                         {alert.severity}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-muted-foreground">{alert.message}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{alert.message}</p>
                     {alert.actionHint && (
-                      <p className="mt-2 text-xs font-medium text-primary flex items-center gap-1">
+                      <p className="mt-2 text-sm font-medium text-primary flex items-center gap-1">
                         <AlertTriangle className="h-3 w-3" />
                         {alert.actionHint}
                       </p>

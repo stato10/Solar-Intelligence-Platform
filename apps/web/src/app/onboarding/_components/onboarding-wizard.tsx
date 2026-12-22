@@ -91,7 +91,7 @@ function FieldGroup({ children }: { children: React.ReactNode }) {
 }
 
 function HelperText({ children }: { children: React.ReactNode }) {
-  return <p className="text-[11px] text-muted-foreground">{children}</p>;
+  return <p className="text-sm text-muted-foreground">{children}</p>;
 }
 
 function ErrorBanner({ message }: { message: string }) {
@@ -141,7 +141,7 @@ function DeviceCard({ keyName, label, description, emoji, checked, onChange, dis
       </div>
       <div>
         <p className="text-sm font-semibold">{label}</p>
-        <p className="text-xs text-muted-foreground">{description}</p>
+        <p className="text-sm text-muted-foreground">{description}</p>
       </div>
     </button>
   );
@@ -446,7 +446,7 @@ export function OnboardingWizard() {
               <div className="flex h-20 w-20 items-center justify-center rounded-full bg-primary/15 text-primary">
                 <Sun className="h-10 w-10" />
               </div>
-              <div className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-amber-400 text-[10px] font-bold text-white shadow">
+              <div className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-amber-400 text-xs font-bold text-white shadow">
                 AI
               </div>
             </div>
@@ -553,7 +553,7 @@ export function OnboardingWizard() {
               <div className="space-y-3 rounded-xl border border-primary/25 bg-primary/5 p-4">
                 <div>
                   <h3 className="text-sm font-semibold">Recommended setup for this location</h3>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
+                  <p className="mt-0.5 text-sm text-muted-foreground">
                     We detected your site location and suggested default solar settings.
                     Use real installer values when available.
                   </p>
@@ -587,13 +587,13 @@ export function OnboardingWizard() {
                     <strong>{setupRec.recommendedLossPercent}%</strong>
                   </div>
                 </div>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   We use this location to calculate your local sunlight hours, sunrise and sunset
                   times, weather impact, air quality, expected solar production, and production
                   windows. The suggested tilt, azimuth, and efficiency have been pre-filled in the
                   next step — you can edit them there.
                 </p>
-                <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                <p className="text-sm font-medium text-amber-600 dark:text-amber-400">
                   These are location-based estimates. Real installation data is always more accurate.
                   System size and panel wattage must come from your real installation — we never
                   guess them from the address.
@@ -612,7 +612,7 @@ export function OnboardingWizard() {
                 <h2 className="text-xl font-semibold tracking-tight">Your solar system specs</h2>
                 <p className="mt-1 text-sm text-muted-foreground">Used to calculate expected production and detect deviations.</p>
                 {setupRec && (
-                  <p className="mt-2 rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-xs text-muted-foreground">
+                  <p className="mt-2 rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-sm text-muted-foreground">
                     Tilt, azimuth, and efficiency below were pre-filled with location-based
                     estimates for your site. Replace them with real values from your installer,
                     roof plans, inverter app, or solar proposal if you know them.
@@ -731,7 +731,7 @@ export function OnboardingWizard() {
 
             <FieldGroup>
               <Label>How flexible is your daily schedule?</Label>
-              <p className="text-xs text-muted-foreground mb-3">
+              <p className="text-sm text-muted-foreground mb-3">
                 Can you shift appliance usage to match solar production? (1 = not at all, 5 = very flexible)
               </p>
               <div className="flex gap-2">
@@ -751,7 +751,7 @@ export function OnboardingWizard() {
                   </button>
                 ))}
               </div>
-              <div className="flex justify-between text-[10px] text-muted-foreground">
+              <div className="flex justify-between text-xs text-muted-foreground">
                 <span>Fixed routine</span>
                 <span>Very flexible</span>
               </div>
@@ -904,7 +904,7 @@ export function OnboardingWizard() {
       <div className="mb-6">
         <StepProgress current={step} />
         {!isWelcomeOrDone && (
-          <p className="mt-2 text-center text-xs text-muted-foreground">
+          <p className="mt-2 text-center text-sm text-muted-foreground">
             Step {step - 1} of {TOTAL_DATA_STEPS}
           </p>
         )}

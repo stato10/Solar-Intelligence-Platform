@@ -107,7 +107,7 @@ export function ActionLane({
     >
       <header className="flex items-end justify-between gap-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
             {meta.eyebrow}
           </p>
           <h2 className="text-xl font-semibold tracking-tight text-white">

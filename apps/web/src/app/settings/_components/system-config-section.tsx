@@ -139,7 +139,7 @@ export function SystemConfigSection({
       onSave={() => onSave(values)}
       banner={
         noData ? (
-          <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-700 dark:text-amber-400">
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-amber-700 dark:text-amber-400">
             <p className="font-medium">No system on file yet.</p>
             <p className="mt-0.5">
               Complete this section to unlock real recommendations. The rest of
@@ -147,9 +147,9 @@ export function SystemConfigSection({
             </p>
           </div>
         ) : (
-          <div className="flex flex-col gap-2 rounded-xl border border-border/50 bg-muted/20 p-3 text-xs md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-col gap-2 rounded-xl border border-border/50 bg-muted/20 p-3 text-sm md:flex-row md:items-center md:justify-between">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex h-5 items-center rounded-full bg-emerald-500/10 px-2 text-[10px] font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+              <span className="inline-flex h-5 items-center rounded-full bg-emerald-500/10 px-2 text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
                 Edit mode
               </span>
               <p className="text-muted-foreground">
@@ -221,10 +221,10 @@ export function SystemConfigSection({
             </Button>
           </div>
           {resolveError ? (
-            <p className="mt-2 text-xs text-rose-500">{resolveError}</p>
+            <p className="mt-2 text-sm text-rose-500">{resolveError}</p>
           ) : null}
           {resolvedLabel ? (
-            <p className="mt-2 text-xs text-emerald-600 dark:text-emerald-400">
+            <p className="mt-2 text-sm text-emerald-600 dark:text-emerald-400">
               Resolved: <span className="font-medium">{resolvedLabel}</span>
               {countryName ? ` · ${countryName}` : null}
             </p>
@@ -344,7 +344,7 @@ export function SystemConfigSection({
       {/* ── 5. Installation ─────────────────────────────────────────── */}
       <div className="rounded-xl border bg-muted/20 p-4 text-sm">
         <p className="font-medium">Next: compare upgrades for this system</p>
-        <p className="mt-2 text-xs leading-6 text-muted-foreground">Save your changes first. Upgrade Studio uses saved system details and tariffs, then asks you to import your production and consumption. Unsaved edits and example data are not personal measurements.</p>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">Save your changes first. Upgrade Studio uses saved system details and tariffs, then asks you to import your production and consumption. Unsaved edits and example data are not personal measurements.</p>
         <Button asChild variant="outline" className="mt-3 h-auto min-h-10 max-w-full whitespace-normal text-center"><Link href="/upgrades">Continue to data import and battery comparison</Link></Button>
       </div>
       <FormGroup

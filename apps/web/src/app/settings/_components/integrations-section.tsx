@@ -118,7 +118,7 @@ export function IntegrationsSection({
             <IntegrationRow key={item.id} item={item} />
           ))}
           {hardware.length === 0 ? (
-            <li className="py-2 text-xs text-muted-foreground">No hardware connected yet.</li>
+            <li className="py-2 text-sm text-muted-foreground">No hardware connected yet.</li>
           ) : null}
         </ul>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -152,7 +152,7 @@ export function IntegrationsSection({
             <IntegrationRow key={item.id} item={item} />
           ))}
           {services.length === 0 ? (
-            <li className="py-2 text-xs text-muted-foreground">No third-party services configured.</li>
+            <li className="py-2 text-sm text-muted-foreground">No third-party services configured.</li>
           ) : null}
         </ul>
       </FormRow>
@@ -173,12 +173,12 @@ function IntegrationRow({ item }: { item: IntegrationItem }) {
         <div className="min-w-0">
           <p className="text-sm font-medium truncate">{item.name}</p>
           {item.detail ? (
-            <p className="text-[11px] text-muted-foreground truncate">{item.detail}</p>
+            <p className="text-sm text-muted-foreground truncate">{item.detail}</p>
           ) : null}
         </div>
       </div>
       <span
-        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${style.chip}`}
+        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${style.chip}`}
       >
         <StatusIcon className="h-3 w-3" aria-hidden />
         {style.label}

@@ -51,7 +51,7 @@ export function MaintenanceAiAccordion({ statusLevel, siteId, children }: Props)
         <span className="flex items-center gap-2.5">
           <Sparkles className="h-4 w-4 text-primary" aria-hidden />
           <span className="text-sm font-semibold">AI deep-dive</span>
-          <span className="text-xs text-muted-foreground hidden sm:inline">
+          <span className="text-sm text-muted-foreground hidden sm:inline">
             Per-signal explanation from the engine
           </span>
         </span>

@@ -223,11 +223,11 @@ function CarouselCard({ item }: { item: CatalogItem }) {
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-muted-foreground/40">
           <Icon className="h-10 w-10" aria-hidden />
         </div>
-        <span className="absolute left-3 top-3 rounded-md bg-background/85 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-foreground backdrop-blur">
+        <span className="absolute left-3 top-3 rounded-md bg-background/85 px-2 py-1 text-xs font-bold uppercase tracking-wider text-foreground backdrop-blur">
           {item.category === "provider-service" ? "Service" : "Product"}
         </span>
         {item.verified ? (
-          <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-md bg-background/85 px-2 py-1 text-[10px] font-semibold text-foreground backdrop-blur">
+          <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-md bg-background/85 px-2 py-1 text-xs font-semibold text-foreground backdrop-blur">
             <BadgeCheck className="h-3 w-3 text-emerald-500" aria-hidden />
             Verified
           </span>
@@ -239,7 +239,7 @@ function CarouselCard({ item }: { item: CatalogItem }) {
           <h3 className="text-base font-semibold leading-snug">
             {item.title}
           </h3>
-          <p className="text-xs text-muted-foreground">{item.brand}</p>
+          <p className="text-sm text-muted-foreground">{item.brand}</p>
         </div>
 
         <div className="space-y-1">
@@ -249,7 +249,7 @@ function CarouselCard({ item }: { item: CatalogItem }) {
             </p>
           ) : null}
           {price ? (
-            <p className="font-mono text-xs tabular-nums text-muted-foreground">
+            <p className="font-mono text-sm tabular-nums text-muted-foreground">
               {price}
             </p>
           ) : null}

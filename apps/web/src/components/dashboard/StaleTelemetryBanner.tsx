@@ -59,7 +59,7 @@ export function StaleTelemetryBanner({
             We haven&apos;t heard from your system
             {lastSeenLabel ? ` since ${lastSeenLabel}` : ""}.
           </p>
-          <p className="mt-0.5 text-xs leading-relaxed text-amber-200/80">
+          <p className="mt-0.5 text-sm leading-relaxed text-amber-200/80">
             The numbers below show your last-known state. Reconnect to
             resume live monitoring.
           </p>
