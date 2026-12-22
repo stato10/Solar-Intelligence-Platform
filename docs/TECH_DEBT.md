@@ -18,6 +18,7 @@ don't fix it), Effort 1–5 (5 = hardest). **Priority = (Impact + Risk) × (6 �
 | ID | Item | PR |
 | --- | --- | --- |
 | X2 (part) | `effect` ≤ 3.22.0 ReDoS ([GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw)) via `prisma` → `@prisma/config`: root `overrides` to 3.22.6; CI now runs `npm audit --omit=dev --audit-level=high` (part of X1) | (this PR) |
+| X2 (part) | `mysql2` ≤ 3.24.6 SQL injection ([GHSA-f763-mv98-7rv9](https://github.com/advisories/GHSA-f763-mv98-7rv9), via the `prisma` CLI; not reachable, the app uses Postgres) and `glob`/`minimatch` moderates (via jest and `@nestjs/cli`): root `overrides`; `npm audit` is clean | (this PR) |
 | C1 | Public `POST /dashboard/aggregate` read/wrote any site's snapshot (IDOR + data poisoning) | [#1](https://github.com/stato10/Solar-Intelligence-Platform/pull/1) |
 | C2 | Known placeholder password hashes; demo seed open in production | [#1](https://github.com/stato10/Solar-Intelligence-Platform/pull/1) |
 | C3 | Three tables in the schema with no migration | [#1](https://github.com/stato10/Solar-Intelligence-Platform/pull/1) |
@@ -61,7 +62,7 @@ don't fix it), Effort 1–5 (5 = hardest). **Priority = (Impact + Risk) × (6 �
 | 28 | L2 | Infra | Redis configured but unused | `docker-compose.yml` | 1 | 1 | 1 | **10** | Use it (rate limit store, queue, cache) or remove it |
 | 29 | L6 | Deps | `jsonwebtoken` in the root `package.json` | `package.json` | 1 | 1 | 1 | **10** | Remove from root |
 | 30 | D8 | Data | `RecommendationLink` has no timestamps; no audit log for sensitive changes | `schema.prisma` | 1 | 2 | 3 | **9** | Uniform timestamps; audit for User and InverterConnection |
-| 31 | X2 | Deps/Sec | Dev-only moderates in `glob`/`minimatch` via jest and `@nestjs/cli` (`npm audit` without `--omit=dev`) | `package-lock.json` | 1 | 2 | 2 | **12** | Bump jest/`@nestjs/cli`. Remove the root `effect` override once `prisma` pins `effect` ≥ 3.22.1 itself |
+| 31 | X2 | Deps | Root `overrides` for `effect`, `glob`, `mysql2` and `test-exclude > minimatch` hold patched versions that the parents (`prisma`, jest, `@nestjs/cli`) do not pin yet | `package.json` | 1 | 1 | 2 | **8** | Remove each override once its parent resolves to a patched version on its own (`effect` ≥ 3.22.1, `glob` ≥ 14.0.6, `mysql2` ≥ 3.25.0, `minimatch` ≥ 11.0.8) |
 | 32 | X30 | Product/Licence | Period temperature and cloud cover still come only from Open-Meteo, whose free API is non-commercial; `PERIOD_IRRADIANCE_SOURCE=cams` moves only irradiance ([ADR-0013](adr/0013-cams-satellite-irradiance-second-source.md)) | `period-weather-orchestrator.service.ts` | 3 | 3 | 2 | **15** | Commercial temperature source (paid Open-Meteo, ERA5 via CDS, or NASA POWER as fallback) before charging customers |
 | 33 | X31 | Arch | CAMS days are cached in memory per process: lost on restart, repeated per replica, ADS budget counted per process | `cams-irradiance.service.ts` | 2 | 2 | 2 | **12** | Persist per site and day in Postgres once more sites connect; shared budget counter |
 
