@@ -1,171 +1,103 @@
 "use client";
 
 /**
- * Notifications section — doc 08 §5.6.
- *
- * Determines which alerts from doc 05 deliver off-app, and when.
+ * Notifications section: production alerts by email and quiet hours
+ * (ADR-0015). Only settings the server acts on are shown.
  */
 
 import { useState } from "react";
-import { FormRow, Select, TextInput, Toggle } from "./form-row";
+import { patchNotificationSettings } from "@/lib/api/notifications";
+import type { NotificationSettings } from "@/lib/contracts/notifications";
+import { EmailConfirm } from "./email-confirm";
+import { FormRow, TextInput, Toggle } from "./form-row";
 import { SettingsSection } from "./settings-section";
 
-export type NotificationChannel = "email" | "in-app" | "sms";
-export type NotificationCategory = "critical" | "warning" | "informational";
-
-export interface NotificationsFormValues {
-  channels: Record<NotificationChannel, boolean>;
-  categories: Record<NotificationCategory, Record<NotificationChannel, boolean>>;
-  weeklyDigest: boolean;
-  digestDay: "Sun" | "Mon" | "Tue" | "Wed" | "Thu" | "Fri" | "Sat";
-  quietHoursEnabled: boolean;
-  quietStart: string;
-  quietEnd: string;
-}
-
-export interface NotificationsSectionProps {
-  initial: NotificationsFormValues;
-  onSave: (values: NotificationsFormValues) => Promise<void>;
-  /** SMS channel is future — hide it until server support is live. */
-  smsEnabled?: boolean;
-}
-
-const CATEGORY_LABELS: Record<NotificationCategory, { label: string; helper: string }> = {
-  critical: {
-    label: "Critical alerts",
-    helper: "Safety, fault, or high-cost issues that need immediate attention.",
-  },
-  warning: {
-    label: "Warnings",
-    helper: "Signals that can wait but may worsen without action.",
-  },
-  informational: {
-    label: "Informational",
-    helper: "New opportunities, tips, and weekly context.",
-  },
+const SECTION = {
+  id: "notifications",
+  title: "Notifications",
+  description: "Get an email when your production drops, even when the app is closed.",
 };
 
 export function NotificationsSection({
   initial,
-  onSave,
-  smsEnabled = false,
-}: NotificationsSectionProps) {
-  const [values, setValues] = useState<NotificationsFormValues>(initial);
+  onSaved,
+}: {
+  /** Null when signed out, or when the settings could not be loaded. */
+  initial: NotificationSettings | null;
+  onSaved: () => void;
+}) {
+  const [values, setValues] = useState(initial);
 
-  const update = <K extends keyof NotificationsFormValues>(key: K, value: NotificationsFormValues[K]) => {
-    setValues((prev) => ({ ...prev, [key]: value }));
+  if (!values) {
+    return (
+      <SettingsSection {...SECTION} hideSave>
+        <p className="py-3 text-sm text-muted-foreground">
+          Your notification settings are not available. Sign in, or reload the page to try again.
+        </p>
+      </SettingsSection>
+    );
+  }
+
+  const update = (changes: Partial<NotificationSettings>) =>
+    setValues((current) => (current ? { ...current, ...changes } : current));
+
+  const save = async () => {
+    const { emailAlerts, quietHoursEnabled, quietStart, quietEnd } = values;
+    await patchNotificationSettings({ emailAlerts, quietHoursEnabled, quietStart, quietEnd });
+    onSaved();
   };
-
-  const setChannel = (channel: NotificationChannel, enabled: boolean) => {
-    setValues((prev) => ({
-      ...prev,
-      channels: { ...prev.channels, [channel]: enabled },
-    }));
-  };
-
-  const setCategoryChannel = (
-    category: NotificationCategory,
-    channel: NotificationChannel,
-    enabled: boolean,
-  ) => {
-    setValues((prev) => ({
-      ...prev,
-      categories: {
-        ...prev.categories,
-        [category]: { ...prev.categories[category], [channel]: enabled },
-      },
-    }));
-  };
-
-  const channels: Array<{ id: NotificationChannel; label: string }> = [
-    { id: "in-app", label: "In-app" },
-    { id: "email", label: "Email" },
-    ...(smsEnabled ? [{ id: "sms" as const, label: "SMS" }] : []),
-  ];
 
   return (
-    <SettingsSection
-      id="notifications"
-      title="Notifications"
-      description="Which alerts reach you off-app, on which channel, and when."
-      onSave={() => onSave(values)}
-    >
-      <FormRow label="Channels" helper="Turn on the channels you want to receive alerts on.">
-        <div className="flex flex-wrap gap-4">
-          {channels.map((c) => (
-            <Toggle
-              key={c.id}
-              id={`ch-${c.id}`}
-              checked={values.channels[c.id]}
-              onChange={(next) => setChannel(c.id, next)}
-              label={c.label}
-            />
-          ))}
-        </div>
-      </FormRow>
-
-      {(Object.keys(CATEGORY_LABELS) as NotificationCategory[]).map((cat) => (
-        <FormRow key={cat} label={CATEGORY_LABELS[cat].label} helper={CATEGORY_LABELS[cat].helper}>
-          <div className="flex flex-wrap gap-4">
-            {channels.map((c) => (
-              <Toggle
-                key={`${cat}-${c.id}`}
-                id={`cat-${cat}-${c.id}`}
-                checked={values.categories[cat]?.[c.id] ?? false}
-                onChange={(next) => setCategoryChannel(cat, c.id, next)}
-                label={c.label}
-                disabled={!values.channels[c.id]}
-              />
-            ))}
-          </div>
-        </FormRow>
-      ))}
-
-      <FormRow label="Weekly digest" helper="A short summary of your system's week every Monday morning.">
-        <div className="flex flex-wrap items-center gap-3">
+    <SettingsSection {...SECTION} onSave={save} saveDisabled={!values.quietStart || !values.quietEnd}>
+      <FormRow
+        label="Email alerts"
+        helper="One email when an unusual drop is measured, and one more if it lasts."
+      >
+        {!values.emailAvailable ? (
+          <p className="text-sm text-muted-foreground">Email is not set up on this server yet.</p>
+        ) : values.emailVerified ? (
           <Toggle
-            id="digest"
-            checked={values.weeklyDigest}
-            onChange={(next) => update("weeklyDigest", next)}
-            label={values.weeklyDigest ? "Enabled" : "Off"}
+            id="email-alerts"
+            checked={values.emailAlerts}
+            onChange={(emailAlerts) => update({ emailAlerts })}
+            label={values.emailAlerts ? `On, sent to ${values.email}` : "Off"}
           />
-          <Select
-            value={values.digestDay}
-            disabled={!values.weeklyDigest}
-            onChange={(e) => update("digestDay", e.target.value as NotificationsFormValues["digestDay"])}
-          >
-            <option value="Sun">Sunday</option>
-            <option value="Mon">Monday</option>
-            <option value="Tue">Tuesday</option>
-            <option value="Wed">Wednesday</option>
-            <option value="Thu">Thursday</option>
-            <option value="Fri">Friday</option>
-            <option value="Sat">Saturday</option>
-          </Select>
-        </div>
+        ) : (
+          <EmailConfirm
+            email={values.email}
+            codePending={values.codePending}
+            onConfirmed={(saved) => {
+              // Keep quiet hours the owner changed but has not saved yet.
+              update({ emailVerified: saved.emailVerified, emailAlerts: saved.emailAlerts });
+              onSaved();
+            }}
+          />
+        )}
       </FormRow>
 
-      <FormRow label="Quiet hours" helper="We won't send non-critical alerts during this window.">
+      <FormRow label="Quiet hours" helper="Emails wait until quiet hours end, in your site's local time.">
         <div className="flex flex-wrap items-center gap-3">
           <Toggle
             id="notif-quiet"
             checked={values.quietHoursEnabled}
-            onChange={(next) => update("quietHoursEnabled", next)}
+            onChange={(quietHoursEnabled) => update({ quietHoursEnabled })}
             label={values.quietHoursEnabled ? "On" : "Off"}
           />
           <div className="flex items-center gap-2">
             <TextInput
               type="time"
+              aria-label="Quiet hours start"
               value={values.quietStart}
               disabled={!values.quietHoursEnabled}
-              onChange={(e) => update("quietStart", e.target.value)}
+              onChange={(e) => update({ quietStart: e.target.value })}
             />
             <span className="text-sm text-muted-foreground">–</span>
             <TextInput
               type="time"
+              aria-label="Quiet hours end"
               value={values.quietEnd}
               disabled={!values.quietHoursEnabled}
-              onChange={(e) => update("quietEnd", e.target.value)}
+              onChange={(e) => update({ quietEnd: e.target.value })}
             />
           </div>
         </div>

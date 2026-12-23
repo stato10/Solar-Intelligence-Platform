@@ -1,4 +1,4 @@
-import { assertValidCorsOrigins, parseCorsOrigins } from "./cors";
+import { assertValidCorsOrigins, assertValidOrigin, parseCorsOrigins } from "./cors";
 import { BOOLEAN_FLAG_NAMES } from "./feature-flags";
 
 type EnvInput = Record<string, unknown>;
@@ -25,6 +25,28 @@ function isHttpsUrl(value: unknown): boolean {
   } catch {
     return false;
   }
+}
+
+const textOf = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
+
+/** Email alerts are optional, but half a configuration would fail silently at the first alert. */
+function validateEmail(config: EnvInput) {
+  const webAppUrl = textOf(config.WEB_APP_URL).replace(/\/+$/, "");
+  if (webAppUrl) assertValidOrigin("WEB_APP_URL", webAppUrl);
+
+  const user = textOf(config.SMTP_USER);
+  if (!textOf(config.SMTP_HOST)) {
+    if (user || textOf(config.SMTP_PASSWORD)) throw new Error("SMTP_USER and SMTP_PASSWORD need SMTP_HOST");
+    return;
+  }
+  if (Boolean(user) !== Boolean(textOf(config.SMTP_PASSWORD))) {
+    throw new Error("SMTP_USER and SMTP_PASSWORD must be set together");
+  }
+  if (!(textOf(config.EMAIL_FROM) || user).includes("@")) {
+    throw new Error("EMAIL_FROM must be an email address when SMTP_HOST is set");
+  }
+  const port = Number(textOf(config.SMTP_PORT) || 587);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("SMTP_PORT must be a valid port");
 }
 
 export function validateEnv(config: EnvInput) {
@@ -90,6 +112,8 @@ export function validateEnv(config: EnvInput) {
   if (irradianceSource === "cams" && (typeof config.CAMS_ADS_API_KEY !== "string" || config.CAMS_ADS_API_KEY.trim() === "")) {
     throw new Error("PERIOD_IRRADIANCE_SOURCE=cams needs CAMS_ADS_API_KEY");
   }
+
+  validateEmail(config);
 
   if (
     config.SOLAR_PROVIDER_MODE !== undefined &&

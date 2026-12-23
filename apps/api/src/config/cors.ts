@@ -20,20 +20,19 @@ export function parseCorsOrigins(raw: string | undefined, nodeEnv: string | unde
   return nodeEnv === "production" ? [] : DEV_DEFAULT_ORIGINS;
 }
 
-/** Throws if any configured origin is not a bare http(s) origin. */
-export function assertValidCorsOrigins(origins: string[]): void {
-  for (const origin of origins) {
-    let parsed: URL;
-    try {
-      parsed = new URL(origin);
-    } catch {
-      throw new Error(`CORS_ORIGINS entry "${origin}" is not a valid URL`);
-    }
-    if (
-      (parsed.protocol !== "http:" && parsed.protocol !== "https:") ||
-      parsed.origin !== origin
-    ) {
-      throw new Error(`CORS_ORIGINS entry "${origin}" must be a bare origin like https://app.example.com`);
-    }
+/** Throws if a configured origin is not a bare http(s) origin. */
+export function assertValidOrigin(name: string, origin: string): void {
+  let parsed: URL;
+  try {
+    parsed = new URL(origin);
+  } catch {
+    throw new Error(`${name} entry "${origin}" is not a valid URL`);
   }
+  if ((parsed.protocol !== "http:" && parsed.protocol !== "https:") || parsed.origin !== origin) {
+    throw new Error(`${name} entry "${origin}" must be a bare origin like https://app.example.com`);
+  }
+}
+
+export function assertValidCorsOrigins(origins: string[]): void {
+  for (const origin of origins) assertValidOrigin("CORS_ORIGINS", origin);
 }

@@ -74,18 +74,20 @@ function extractErrorMessage(payload: unknown, fallback: string): string {
   return fallback;
 }
 
-async function request<T>(
+/** One settings call: JSON in, `{ success, data }` out, SettingsApiError on failure. */
+export async function settingsRequest<T>(
   method: "GET" | "PATCH" | "POST",
   path: string,
   body?: unknown,
   accessToken?: string,
+  timeoutMs = 8000,
 ): Promise<T> {
   const response = await fetch(`${getApiBaseUrl()}${path}`, {
     method,
     headers: buildHeaders(accessToken),
     body: body ? JSON.stringify(body) : undefined,
     cache: "no-store",
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   const payload = await parseJsonSafe(response);
   if (!response.ok) {
@@ -127,7 +129,7 @@ async function fetchListBySiteId<T>(path: string, siteId: string, accessToken?: 
 }
 
 export async function fetchSite(siteId: string, accessToken?: string): Promise<Site> {
-  return request<Site>("GET", `${API_ENDPOINTS.onboarding.sites}/${siteId}`, undefined, accessToken);
+  return settingsRequest<Site>("GET", `${API_ENDPOINTS.onboarding.sites}/${siteId}`, undefined, accessToken);
 }
 
 export async function fetchSolarSystemBySite(
@@ -222,7 +224,7 @@ function stripUndefined<T extends object>(obj: T): Partial<T> {
 }
 
 export async function patchSite(id: string, payload: SitePatch, accessToken?: string): Promise<Site> {
-  return request<Site>(
+  return settingsRequest<Site>(
     "PATCH",
     `${API_ENDPOINTS.onboarding.sites}/${id}`,
     stripUndefined(payload),
@@ -235,7 +237,7 @@ export async function patchSolarSystem(
   payload: SolarSystemPatch,
   accessToken?: string,
 ): Promise<SolarSystem> {
-  return request<SolarSystem>(
+  return settingsRequest<SolarSystem>(
     "PATCH",
     `${API_ENDPOINTS.onboarding.solarSystems}/${id}`,
     stripUndefined(payload),
@@ -248,7 +250,7 @@ export async function createSolarSystemForSite(
   payload: NewSolarSystemPayload,
   accessToken?: string,
 ): Promise<SolarSystem> {
-  return request<SolarSystem>("POST", API_ENDPOINTS.onboarding.solarSystems, payload, accessToken);
+  return settingsRequest<SolarSystem>("POST", API_ENDPOINTS.onboarding.solarSystems, payload, accessToken);
 }
 
 export async function patchTariff(
@@ -256,7 +258,7 @@ export async function patchTariff(
   payload: TariffPatch,
   accessToken?: string,
 ): Promise<Tariff> {
-  return request<Tariff>(
+  return settingsRequest<Tariff>(
     "PATCH",
     `${API_ENDPOINTS.onboarding.tariffs}/${id}`,
     stripUndefined(payload),
@@ -269,7 +271,7 @@ export async function patchDeviceProfile(
   payload: DeviceProfilePatch,
   accessToken?: string,
 ): Promise<DeviceProfile> {
-  return request<DeviceProfile>(
+  return settingsRequest<DeviceProfile>(
     "PATCH",
     `${API_ENDPOINTS.onboarding.devices}/${id}`,
     stripUndefined(payload),

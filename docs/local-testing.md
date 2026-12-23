@@ -95,6 +95,30 @@ can take that long to appear. Older days only change after disconnecting and con
 - Batteries, Battery ROI and regulatory rules have no screens yet (TECH_DEBT X2); use the API
   routes in [`API_CONTRACTS.md`](../API_CONTRACTS.md).
 
+## Alerts by email (optional, ADR-0015)
+
+Works from your own computer: the email reaches your phone, as long as the API is running.
+
+1. In your Google account turn on 2-step verification, then create an app password at
+   [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords). It is a separate
+   16-letter password for this app that you can delete at any time; your normal password will not work.
+2. Set these in `.env` (never commit them or paste them in chat) and restart the API:
+
+   ```bash
+   SMTP_HOST=smtp.gmail.com
+   SMTP_PORT=587
+   SMTP_USER=you@gmail.com
+   SMTP_PASSWORD=the app password, without spaces
+   ```
+
+3. Settings → Notifications → **Turn on email alerts**, and enter the code from the email. The code
+   arriving proves that sending works.
+4. Messages go out at 12, 27, 42 and 57 minutes past the hour, outside quiet hours. To see an alert, run the simulator with
+   `--yesterday string-fault`, wait for the check (5, 20, 35 or 50 past the hour) and the next message
+   run. Turn quiet hours off if you test in the evening.
+
+If no code arrives, look in spam, then in the API log: `SMTP EAUTH 535` means a wrong app password.
+
 ## Without network access to Open-Meteo
 
 The simulator loads the repo-root `.env` like the API (shell variables win), so it reads the same

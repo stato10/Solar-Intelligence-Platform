@@ -35,8 +35,9 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  sites       Site[]
-  leadIntents LeadIntent[]
+  sites                Site[]
+  leadIntents          LeadIntent[]
+  notificationSettings NotificationSettings?
 }
 
 // -------------------------------------------------------------
@@ -537,6 +538,68 @@ model ProductionAlert {
   resolvedAt           DateTime?
   createdAt            DateTime            @default(now())
   updatedAt            DateTime            @updatedAt
+  deliveries           AlertDelivery[]
 
   @@index([siteId, createdAt])
+}
+
+// -------------------------------------------------------------
+// 12. Alerts outside the app (ADR-0015)
+// -------------------------------------------------------------
+
+model NotificationSettings {
+  userId            String    @id
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emailAlerts       Boolean   @default(false)
+  // The address the owner confirmed with a code. Emails go out only while it
+  // equals User.email, so changing the address needs a new confirmation.
+  verifiedEmail     String?
+  // Wall-clock times (HH:MM) in the site's time zone.
+  quietHoursEnabled Boolean   @default(true)
+  quietStart        String    @default("21:00")
+  quietEnd          String    @default("07:00")
+  // The pending confirmation code: keyed hash only, never the code.
+  codeHash          String?
+  codeExpiresAt     DateTime?
+  codeAttempts      Int       @default(0)
+  // Limits how many codes one account can have sent.
+  codeSentAt        DateTime?
+  codeWindowStart   DateTime?
+  codesInWindow     Int       @default(0)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+}
+
+enum NotificationChannel {
+  email
+}
+
+// first_day = "one day so far"; lasting = the drop became a pattern.
+enum AlertDeliveryStage {
+  first_day
+  lasting
+}
+
+enum AlertDeliveryStatus {
+  pending
+  sent
+  failed
+}
+
+// One message per alert, channel and stage. The unique key and the
+// nextAttemptAt claim keep two API replicas from sending it twice.
+model AlertDelivery {
+  id            String              @id @default(uuid())
+  alertId       String
+  alert         ProductionAlert     @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  channel       NotificationChannel
+  stage         AlertDeliveryStage
+  status        AlertDeliveryStatus @default(pending)
+  attempts      Int                 @default(0)
+  nextAttemptAt DateTime
+  sentAt        DateTime?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  @@unique([alertId, channel, stage])
 }

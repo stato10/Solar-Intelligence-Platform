@@ -44,3 +44,21 @@ describe("validateEnv CAMS irradiance (ADR-0013)", () => {
     expect(() => validateEnv({ ...production, CAMS_ADS_BASE_URL: "http://ads.example" })).toThrow("CAMS_ADS_BASE_URL");
   });
 });
+
+describe("validateEnv email alerts (ADR-0015)", () => {
+  const dev = { NODE_ENV: "development", JWT_SECRET: "j".repeat(40) };
+  const smtp = { ...dev, SMTP_HOST: "smtp.example.com", SMTP_USER: "me@example.com", SMTP_PASSWORD: "secret" };
+
+  it("is optional, and accepts a full configuration", () => {
+    expect(() => validateEnv({ ...dev, SMTP_HOST: "", SMTP_PORT: "587" })).not.toThrow();
+    expect(() => validateEnv({ ...smtp, WEB_APP_URL: "https://app.example.com/" })).not.toThrow();
+  });
+
+  it("rejects half a configuration", () => {
+    expect(() => validateEnv({ ...smtp, SMTP_PASSWORD: "" })).toThrow("set together");
+    expect(() => validateEnv({ ...smtp, SMTP_HOST: "" })).toThrow("SMTP_HOST");
+    expect(() => validateEnv({ ...smtp, SMTP_USER: "apikey" })).toThrow("EMAIL_FROM");
+    expect(() => validateEnv({ ...smtp, SMTP_PORT: "70000" })).toThrow("SMTP_PORT");
+    expect(() => validateEnv({ ...dev, WEB_APP_URL: "https://app.example.com/path" })).toThrow("WEB_APP_URL");
+  });
+});
