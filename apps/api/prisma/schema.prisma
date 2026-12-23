@@ -141,6 +141,9 @@ model Tariff {
   // floating-point error.
   selfConsumptionRate Decimal   @db.Decimal(12, 4)
   exportRate          Decimal   @db.Decimal(12, 4)
+  // Percent of the production used on site, entered by the owner. Null = the
+  // default share (ADR-0016). CHECK 0-100 in the migration.
+  selfUsePercent      Int?
   currency            String
   isActive            Boolean   @default(true)
   effectiveFrom       DateTime

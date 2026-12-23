@@ -30,6 +30,7 @@ import {
   patchTariff,
 } from "@/lib/api/settings-persist";
 import { localDateValue, validateLastCleaningDate } from "@/lib/utils/cleaning-date";
+import { selfUseError } from "@/lib/view-models/self-use";
 import { useCreateMissingSystem } from "./use-create-missing-system";
 import { SystemConfigSection, type SystemConfigFormValues } from "./system-config-section";
 import { EnergyBehaviorSection, type EnergyBehaviorFormValues } from "./energy-behavior-section";
@@ -249,12 +250,16 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
         );
       }
 
+      const selfUseProblem = selfUseError(values.selfUsePercent);
+      if (selfUseProblem) throw new Error(selfUseProblem);
+
       try {
         await patchTariff(
           tariffId,
           {
             selfConsumptionRate: valueOrUndefined(values.importRate),
             exportRate: valueOrUndefined(values.exportRate),
+            selfUsePercent: values.selfUsePercent === "" ? null : values.selfUsePercent,
             currency: values.currency,
           },
         );

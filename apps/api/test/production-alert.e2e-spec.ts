@@ -134,7 +134,7 @@ describe("Production alert (e2e)", () => {
     });
 
     await prisma.tariff.create({
-      data: { siteId, selfConsumptionRate: 0.6, exportRate: 0.2, currency: "ILS", effectiveFrom: NOW }
+      data: { siteId, selfConsumptionRate: 0.6, exportRate: 0.2, selfUsePercent: 70, currency: "ILS", effectiveFrom: NOW }
     });
     // 4 kWh x (0.7 x 0.6 + 0.3 x 0.2) = 1.92
     expect((await monitoring()).alert.money).toEqual({ currency: "ILS", perDay: 1.92, perMonth: 57.6 });

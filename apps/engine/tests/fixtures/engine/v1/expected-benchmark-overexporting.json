@@ -51,20 +51,20 @@
     "estimatedValue": 0.0
   },
   "financial": {
-    "dailyEstimatedSavings": 3.27,
-    "dailySelfConsumptionValue": 2.65,
-    "dailyExportValue": 0.62,
-    "monthlyEstimatedSavings": 98.1,
-    "yearlyOptimizationPotential": 100.06
+    "dailyEstimatedSavings": 2.76,
+    "dailySelfConsumptionValue": 1.51,
+    "dailyExportValue": 1.25,
+    "monthlyEstimatedSavings": 82.8,
+    "yearlyOptimizationPotential": 84.46
   },
   "benchmark": {
     "production_source": "estimated",
     "expected_production_kwh": 21.0,
     "actual_production_kwh": 21.0,
-    "expected_export_kwh": 4.62,
-    "actual_export_kwh": 6.55,
+    "expected_export_kwh": 12.6,
+    "actual_export_kwh": 17.86,
     "production_deviation_percent": 0.0,
-    "export_deviation_percent": 41.77,
+    "export_deviation_percent": 41.75,
     "performance_status": "overexporting",
     "insight": "Estimated from heat loss; dirt is not estimated; no inverter readings are used here."
   },

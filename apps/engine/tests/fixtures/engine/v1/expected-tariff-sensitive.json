@@ -42,29 +42,29 @@
         "message": "Panel thermal conditions indicate notable efficiency impact.",
         "severity": "moderate",
         "priority": 3,
-        "estimated_value": 6.38,
+        "estimated_value": 5.14,
         "valid_from": "2026-03-20T00:00:00Z",
         "valid_until": "2026-03-20T00:00:00Z",
         "source_module": "heat"
       }
     ],
-    "estimatedValue": 6.38
+    "estimatedValue": 5.14
   },
   "financial": {
-    "dailyEstimatedSavings": 4.01,
-    "dailySelfConsumptionValue": 3.35,
-    "dailyExportValue": 0.66,
-    "monthlyEstimatedSavings": 120.3,
-    "yearlyOptimizationPotential": 214.37
+    "dailyEstimatedSavings": 3.23,
+    "dailySelfConsumptionValue": 1.91,
+    "dailyExportValue": 1.32,
+    "monthlyEstimatedSavings": 96.9,
+    "yearlyOptimizationPotential": 172.68
   },
   "benchmark": {
     "production_source": "estimated",
     "expected_production_kwh": 21.0,
     "actual_production_kwh": 19.94,
-    "expected_export_kwh": 4.62,
-    "actual_export_kwh": 3.73,
+    "expected_export_kwh": 12.6,
+    "actual_export_kwh": 10.19,
     "production_deviation_percent": -5.05,
-    "export_deviation_percent": -19.26,
+    "export_deviation_percent": -19.13,
     "performance_status": "good",
     "insight": "Estimated from heat loss; dirt is not estimated; no inverter readings are used here."
   },

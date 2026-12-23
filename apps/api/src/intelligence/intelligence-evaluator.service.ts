@@ -12,7 +12,7 @@ import { OpportunityEngineService } from "./opportunity-engine.service";
 import { ProfitLossService } from "./profit-loss.service";
 import { WeatherRiskService } from "./weather-risk.service";
 import { EstimatedProductionEngine } from "../engine/estimated-production.engine";
-import { DEFAULT_SELF_CONSUMPTION_RATIO, LossEngine, type LossBreakdown, type WeatherBasis } from "../engine/loss.engine";
+import { LossEngine, selfUseRatio, type LossBreakdown, type WeatherBasis } from "../engine/loss.engine";
 import { FinancialEngine } from "../engine/financial.engine";
 import { RecommendationEngine } from "../engine/recommendation.engine";
 import { CalculationMode } from "../engine/calculation-mode";
@@ -103,7 +103,7 @@ export class IntelligenceEvaluatorService {
       }).factors;
     }
 
-    const tariffs = data.engineTariff ?? { importRate: 0.6, exportRate: 0.2 };
+    const tariffs: NonNullable<IntelligenceInput["engineTariff"]> = data.engineTariff ?? { importRate: 0.6, exportRate: 0.2 };
 
     let lossBreakdown: LossBreakdown | LossBreakdownFailure | null = null;
     try {
@@ -111,8 +111,8 @@ export class IntelligenceEvaluatorService {
         expectedKwh: expected,
         actualKwh: actualProduction,
         mode,
-        selfConsumptionRatio: DEFAULT_SELF_CONSUMPTION_RATIO,
-        tariff: { currency: "ILS", ...tariffs },
+        selfConsumptionRatio: selfUseRatio(tariffs.selfUsePercent),
+        tariff: { currency: "ILS", importRate: tariffs.importRate, exportRate: tariffs.exportRate },
         factors: lossFactors,
         weather: lossWeather,
         ...(period ? { weatherAdjustedExpectedKwh: period.weatherAdjustedKwh } : {})

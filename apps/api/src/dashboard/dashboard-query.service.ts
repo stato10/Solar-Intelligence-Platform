@@ -65,7 +65,8 @@ export class DashboardQueryService {
       payload.tariff = {
         currency: tariff.currency,
         importRate: tariff.selfConsumptionRate,
-        exportRate: tariff.exportRate
+        exportRate: tariff.exportRate,
+        ...(tariff.selfUsePercent !== null ? { selfUsePercent: tariff.selfUsePercent } : {})
       };
     }
 

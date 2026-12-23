@@ -13,6 +13,7 @@ function toTariffEntity(model: {
   siteId: string;
   selfConsumptionRate: Prisma.Decimal | number;
   exportRate: Prisma.Decimal | number;
+  selfUsePercent: number | null;
   currency: string;
   effectiveFrom: Date;
 }): TariffEntity {
@@ -21,6 +22,7 @@ function toTariffEntity(model: {
     siteId: model.siteId,
     selfConsumptionRate: decimalToNumber(model.selfConsumptionRate),
     exportRate: decimalToNumber(model.exportRate),
+    selfUsePercent: model.selfUsePercent,
     currency: model.currency,
     effectiveFrom: model.effectiveFrom.toISOString()
   };
@@ -88,6 +90,7 @@ export class PrismaTariffsRepository implements TariffsRepository {
           ? { selfConsumptionRate: payload.selfConsumptionRate }
           : {}),
         ...(payload.exportRate !== undefined ? { exportRate: payload.exportRate } : {}),
+        ...(payload.selfUsePercent !== undefined ? { selfUsePercent: payload.selfUsePercent } : {}),
         ...(payload.currency !== undefined ? { currency: payload.currency } : {}),
         ...(payload.effectiveFrom !== undefined
           ? { effectiveFrom: new Date(payload.effectiveFrom) }

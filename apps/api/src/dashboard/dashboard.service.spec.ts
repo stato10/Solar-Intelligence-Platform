@@ -1,16 +1,16 @@
 import { FreshnessPolicyService } from "../data-ingestion/freshness-policy.service";
-import { DashboardService } from "./dashboard.service";
+import { DashboardService, resolveTariff } from "./dashboard.service";
 
 describe("DashboardService cached snapshot", () => {
   const fetchedAt = new Date(Date.now() - 60_000);
   const payload = { siteId: "s1", latitude: 32, longitude: 35, systemSizeKw: 10, timezone: "Asia/Jerusalem" };
 
   /** Counts provider calls; they answer nothing, so a rebuild ends in the snapshot fallback. */
-  function setup() {
+  function setup(storedTariff: unknown = resolveTariff(undefined)) {
     const ingestWeather = jest.fn().mockResolvedValue(null);
     const service = new DashboardService(
       {} as never,
-      { getCurrentSnapshot: jest.fn().mockResolvedValue({ fetchedAt, aggregateJson: { siteId: "s1" } }) } as never,
+      { getCurrentSnapshot: jest.fn().mockResolvedValue({ fetchedAt, aggregateJson: { siteId: "s1", tariff: storedTariff } }) } as never,
       new FreshnessPolicyService(),
       { ingestWeather } as never,
       { ingestSolarBaseline: jest.fn().mockResolvedValue(null) } as never,
@@ -33,6 +33,21 @@ describe("DashboardService cached snapshot", () => {
 
   it("reuses a fresh snapshot of the current system", async () => {
     expect(await aggregate(-1000)).toBe(0);
+  });
+
+  it("rebuilds when the rates or the self-use share changed, or the snapshot has none (X50)", async () => {
+    const tariff = { currency: "ILS", importRate: 0.6, exportRate: 0.2, selfUsePercent: 40 };
+    const rebuilds = async (stored: unknown) => {
+      const { service, ingestWeather } = setup(stored);
+      await service.aggregate({ ...payload, tariff }, undefined, { persistence: "site" }).catch(() => undefined);
+      return ingestWeather.mock.calls.length;
+    };
+    expect(await rebuilds(resolveTariff(tariff))).toBe(0);
+    expect(await rebuilds(resolveTariff({ ...tariff, selfUsePercent: 55 }))).toBe(1);
+    expect(await rebuilds(resolveTariff({ ...tariff, importRate: 0.5 }))).toBe(1);
+    // The default is also 40, but it is a guess and the screen says so.
+    expect(await rebuilds(resolveTariff({ ...tariff, selfUsePercent: undefined }))).toBe(1);
+    expect(await rebuilds(undefined)).toBe(1);
   });
 
   it("rebuilds after the owner edits the system, such as the cleaning date (X46)", async () => {

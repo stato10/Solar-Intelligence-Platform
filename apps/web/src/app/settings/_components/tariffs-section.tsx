@@ -31,6 +31,8 @@ export interface TariffsFormValues {
   currency: "ILS" | "USD" | "EUR" | "GBP" | "CAD" | "AUD";
   importRate: number | "";
   exportRate: number | "";
+  /** Empty = the default share. */
+  selfUsePercent: number | "";
   touEnabled: boolean;
   peakStart: string;
   peakEnd: string;
@@ -215,6 +217,22 @@ export function TariffsSection({ initial, suggestedCountryCode, onSave }: Tariff
           step={0.01}
           value={values.exportRate === "" ? "" : values.exportRate}
           onChange={(e) => update("exportRate", e.target.value === "" ? "" : Number(e.target.value))}
+        />
+      </FormRow>
+
+      <FormRow
+        label="Solar used at home"
+        htmlFor="self-use-percent"
+        hint="%"
+        helper="How much of your solar production you use yourself. The rest is sold at the export rate. Leave empty if you don't know: we assume 40%, typical for a home without a battery."
+      >
+        <NumberInput
+          id="self-use-percent"
+          min={0}
+          max={100}
+          step={1}
+          value={values.selfUsePercent}
+          onChange={(e) => update("selfUsePercent", e.target.value === "" ? "" : Number(e.target.value))}
         />
       </FormRow>
 

@@ -61,6 +61,13 @@ export class EngineTariffInputDto {
   @IsNumber()
   @Min(0)
   exportRate?: number;
+
+  /** Percent of the production used on site. */
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  selfUsePercent?: number;
 }
 
 /** Server-computed maintenance facts (TECH_DEBT X22); the engine has no clock. */

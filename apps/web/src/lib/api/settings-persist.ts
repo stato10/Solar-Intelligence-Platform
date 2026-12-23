@@ -202,6 +202,8 @@ export interface SolarSystemPatch {
 export interface TariffPatch {
   selfConsumptionRate?: number;
   exportRate?: number;
+  /** Null returns to the default share. */
+  selfUsePercent?: number | null;
   currency?: string;
   effectiveFrom?: string;
 }

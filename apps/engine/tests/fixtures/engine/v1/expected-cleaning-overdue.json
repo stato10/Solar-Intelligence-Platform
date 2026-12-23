@@ -42,29 +42,29 @@
         "message": "Moderate to high soiling impact is expected.",
         "severity": "high",
         "priority": 2,
-        "estimated_value": 8.77,
+        "estimated_value": 7.4,
         "valid_from": "2026-03-20T00:00:00Z",
         "valid_until": "2026-03-20T00:00:00Z",
         "source_module": "soiling"
       }
     ],
-    "estimatedValue": 11.67
+    "estimatedValue": 9.85
   },
   "financial": {
-    "dailyEstimatedSavings": 2.73,
-    "dailySelfConsumptionValue": 2.21,
-    "dailyExportValue": 0.52,
-    "monthlyEstimatedSavings": 81.9,
-    "yearlyOptimizationPotential": 264.08
+    "dailyEstimatedSavings": 2.3,
+    "dailySelfConsumptionValue": 1.26,
+    "dailyExportValue": 1.04,
+    "monthlyEstimatedSavings": 69.0,
+    "yearlyOptimizationPotential": 222.48
   },
   "benchmark": {
     "production_source": "estimated",
     "expected_production_kwh": 20.0,
     "actual_production_kwh": 17.5,
-    "expected_export_kwh": 4.4,
-    "actual_export_kwh": 3.95,
+    "expected_export_kwh": 12.0,
+    "actual_export_kwh": 10.78,
     "production_deviation_percent": -12.5,
-    "export_deviation_percent": -10.23,
+    "export_deviation_percent": -10.17,
     "performance_status": "underperforming",
     "insight": "Estimated from dirt and heat losses; no inverter readings are used here."
   },

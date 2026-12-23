@@ -131,10 +131,16 @@ export function clampRatio(ratio: number): number {
 }
 
 /**
- * Share of production used on site when nothing better is known. One value for
- * the loss card and the production alert, so their money figures agree.
+ * Percent of production used on site when the owner entered none (ADR-0016).
+ * One value for the engine, the loss card and the production alert, so their
+ * money figures agree.
  */
-export const DEFAULT_SELF_CONSUMPTION_RATIO = 0.7;
+export const DEFAULT_SELF_USE_PERCENT = 40;
+
+/** The owner's share as a 0-1 ratio, or the default one. 0 is a real answer. */
+export function selfUseRatio(percent: number | null | undefined): number {
+  return clampRatio((percent ?? DEFAULT_SELF_USE_PERCENT) / 100);
+}
 
 /** Signed money value of a kWh gap, with the same tariff blend as the totals. */
 export function gapMoney(kwh: number, ratio: number, tariff: Pick<SystemTariff, "importRate" | "exportRate">): number {

@@ -1,4 +1,4 @@
-import { DEFAULT_SELF_CONSUMPTION_RATIO, gapMoney } from "../engine/loss.engine";
+import { gapMoney, selfUseRatio } from "../engine/loss.engine";
 import type { ProductionAlertKind } from "../engine/production-alert.engine";
 import type { IrradianceSource } from "../integrations/providers/contracts/period-weather-provider.interface";
 
@@ -57,14 +57,14 @@ export const isoDate = (date: Date): string => date.toISOString().slice(0, 10);
 
 export function toProductionAlertView(
   alert: StoredProductionAlert,
-  tariff: { currency: string; importRate: number; exportRate: number } | null
+  tariff: { currency: string; importRate: number; exportRate: number; selfUsePercent?: number | null } | null
 ): ProductionAlertView {
   // From the rounded values, so the figures on the card add up.
   const expectedKwh = round1(alert.expectedKwh);
   const actualKwh = round1(alert.actualKwh);
   const lostKwh = round1(expectedKwh - actualKwh);
   const dropPercent = expectedKwh > 0 ? round1((lostKwh / expectedKwh) * 100) : 0;
-  const perDay = tariff ? round2(gapMoney(lostKwh, DEFAULT_SELF_CONSUMPTION_RATIO, tariff)) : 0;
+  const perDay = tariff ? round2(gapMoney(lostKwh, selfUseRatio(tariff.selfUsePercent), tariff)) : 0;
   return {
     id: alert.id,
     kind: alert.kind,

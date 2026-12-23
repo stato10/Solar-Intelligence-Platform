@@ -15,11 +15,19 @@ const alert = {
 describe("toProductionAlertView", () => {
   it("gives the brief's figures", () => {
     // 0.7 x 0.6 + 0.3 x 0.2667 = 0.5 per kWh.
-    const view = toProductionAlertView(alert, { currency: "ILS", importRate: 0.6, exportRate: 0.08 / 0.3 });
+    const view = toProductionAlertView(alert, { currency: "ILS", importRate: 0.6, exportRate: 0.08 / 0.3, selfUsePercent: 70 });
     expect(view).toMatchObject({
       expectedKwh: 48.2, actualKwh: 39.4, lostKwh: 8.8, dropPercent: 18.3, severity: "moderate", since: "2026-12-21",
       money: { currency: "ILS", perDay: 4.4, perMonth: 132 }
     });
+  });
+
+  it("values the loss with the owner's share, or 40 % when none was entered", () => {
+    const rates = { currency: "ILS", importRate: 0.6, exportRate: 0.1 };
+    // 8.8 kWh x (0.4 x 0.6 + 0.6 x 0.1), x 0.1 and x 0.6.
+    expect(toProductionAlertView(alert, { ...rates, selfUsePercent: null }).money?.perDay).toBe(2.64);
+    expect(toProductionAlertView(alert, { ...rates, selfUsePercent: 0 }).money?.perDay).toBe(0.88);
+    expect(toProductionAlertView(alert, { ...rates, selfUsePercent: 100 }).money?.perDay).toBe(5.28);
   });
 
   it("never guesses money without a tariff", () => {

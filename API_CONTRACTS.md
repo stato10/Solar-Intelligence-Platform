@@ -66,6 +66,7 @@ return `404`.
 - `POST /api/v1/tariffs`
 - `GET /api/v1/tariffs/:id`
 - `PATCH /api/v1/tariffs/:id`
+- `selfUsePercent` (whole number 0-100 or null, optional on create and update) — share of the production used on site; null = not entered. The dashboard `tariff` block returns the value used plus `selfUseSource` (`owner` | `default`)
 
 ### Solar Systems **[JWT, ownership-scoped via site]**
 - `GET /api/v1/solar-systems`
@@ -240,6 +241,7 @@ Request (`AggregateDashboardRequestDto`):
   - `currency` (string, optional)
   - `importRate` (number, optional)
   - `exportRate` (number, optional)
+  - `selfUsePercent` (number 0-100, optional) — share of the production used on site; missing = 40
 
 Success envelope:
 - `success` (`true`)
@@ -285,7 +287,7 @@ Canonical `data` shape (camelCase for public payload):
     - `validUntil` (ISO-8601 string)
     - `sourceModule` (string)
 - `financial`:
-  - `dailyEstimatedSavings` (number) — produced energy after losses, 70 % at the import rate and 30 % at the export rate
+  - `dailyEstimatedSavings` (number) — produced energy after losses, the site's self-use share at the import rate and the rest at the export rate (ADR-0016)
   - `dailySelfConsumptionValue`, `dailyExportValue` (number) — its two parts
   - `monthlyEstimatedSavings` (number)
   - `yearlyOptimizationPotential` (number)
@@ -354,6 +356,7 @@ This section freezes the first deterministic engine contract used by API-to-engi
   - `currency` (string, optional)
   - `importRate` (number, optional)
   - `exportRate` (number, optional)
+  - `selfUsePercent` (number 0-100, optional) — share of the production used on site; missing = 40
 
 ### Response Schema (`EngineCalculateV1Output`)
 - `siteId` (string, required)

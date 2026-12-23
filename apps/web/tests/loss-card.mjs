@@ -97,3 +97,13 @@ const openMeteo = lossCardView({...base, mode: 'real', periodDate: '2026-12-14',
 assert.equal(openMeteo.irradianceCredit, null);
 assert.equal(typical.irradianceCredit, null);
 console.log('loss-card irradiance credit ok');
+
+// X50: the money says which self-use share it is based on, and when that share is a guess.
+const {selfUseNote, selfUseError} = load('src/lib/view-models/self-use.ts');
+assert.match(selfUseNote({selfUsePercent: 40, selfUseSource: 'default'}), /^Assumes 40%.*Settings/);
+assert.match(selfUseNote({selfUsePercent: 0, selfUseSource: 'owner'}), /^Based on 0%/);
+assert.equal(selfUseNote({currency: 'ILS'}), null, 'older snapshots do not say');
+assert.equal(selfUseNote(undefined), null);
+for (const ok of ['', 0, 35, 100]) assert.equal(selfUseError(ok), null);
+for (const bad of [-1, 101, 33.5, Number.NaN]) assert.match(selfUseError(bad), /0 to 100/);
+console.log('loss-card self-use ok');

@@ -93,7 +93,12 @@ export class SitePerformanceService {
         ? toProductionAlertView(
             { ...alert, irradianceSource: camsDays > 0 ? "cams" : "open_meteo" },
             tariff
-              ? { currency: tariff.currency, importRate: tariff.selfConsumptionRate, exportRate: tariff.exportRate }
+              ? {
+                  currency: tariff.currency,
+                  importRate: tariff.selfConsumptionRate,
+                  exportRate: tariff.exportRate,
+                  selfUsePercent: tariff.selfUsePercent
+                }
               : null
           )
         : null

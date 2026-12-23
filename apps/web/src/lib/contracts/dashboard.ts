@@ -266,6 +266,9 @@ export interface DashboardAggregateData {
     currency?: string;
     importRate?: number;
     exportRate?: number;
+    /** Percent of the production valued as used at home; the rest as sold. */
+    selfUsePercent?: number;
+    selfUseSource?: "owner" | "default";
   };
   /**
    * Real inverter telemetry summary (Phase 9). Present only on the

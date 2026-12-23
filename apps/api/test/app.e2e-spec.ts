@@ -169,7 +169,18 @@ describe("API (e2e)", () => {
         .get(`/api/v1/tariffs?siteId=${siteIds[0]}`)
         .set("authorization", `Bearer ${owner.token}`)
         .expect(200);
-      expect(res.body.data[0]).toMatchObject({ selfConsumptionRate: 0.6123, exportRate: 0.48 });
+      expect(res.body.data[0]).toMatchObject({ selfConsumptionRate: 0.6123, exportRate: 0.48, selfUsePercent: null });
+
+      const patch = (selfUsePercent: unknown) =>
+        http
+          .patch(`/api/v1/tariffs/${res.body.data[0].id}`)
+          .set("authorization", `Bearer ${owner.token}`)
+          .send({ selfUsePercent });
+      expect((await patch(35).expect(200)).body.data).toMatchObject({ selfUsePercent: 35, exportRate: 0.48 });
+      await patch(101).expect(400);
+      await patch(-1).expect(400);
+      expect((await patch(0).expect(200)).body.data.selfUsePercent).toBe(0);
+      expect((await patch(null).expect(200)).body.data.selfUsePercent).toBeNull();
 
       const otherList = await http.get("/api/v1/tariffs").set("authorization", `Bearer ${other.token}`).expect(200);
       expect(otherList.body.meta.pagination.total).toBe(0);

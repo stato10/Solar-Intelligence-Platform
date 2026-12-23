@@ -28,6 +28,7 @@ export default async function UpgradesPage() {
     if (tariff.status === "fulfilled" && tariff.value) {
       prefill.importRate = String(tariff.value.selfConsumptionRate);
       prefill.exportRate = String(tariff.value.exportRate);
+      if (tariff.value.selfUsePercent !== null) prefill.selfConsumptionPercent = String(tariff.value.selfUsePercent);
       profile.importRate = tariff.value.selfConsumptionRate;
       profile.exportRate = tariff.value.exportRate;
       profile.tariffCurrency = tariff.value.currency;

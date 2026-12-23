@@ -42,7 +42,7 @@ canonical definitions live in `apps/api/prisma/schema.prisma`.
 - `id`, `siteId` (unique FK → Site), `hasBoiler`, `hasEv`, `hasBattery`, `hasDishwasher`, `hasWashingMachine`, `hasAc`, `usageFlexibilityLevel` (1–5), `flexibleLoadShiftingPossible`, `openToUpgrades`, `homeOccupancyProfile` (`mostly_day` | `mostly_evening` | `mixed`), `createdAt`, `updatedAt`
 
 ### `Tariff`
-- `id`, `siteId` (FK → Site, cascade), `selfConsumptionRate` / `exportRate` (NUMERIC(12,4), money per kWh), `currency`, `isActive`, `effectiveFrom`, `effectiveUntil?`, `createdAt`, `updatedAt`
+- `id`, `siteId` (FK → Site, cascade), `selfConsumptionRate` / `exportRate` (NUMERIC(12,4), money per kWh), `selfUsePercent?` (0-100, CHECK; null = default share, ADR-0016), `currency`, `isActive`, `effectiveFrom`, `effectiveUntil?`, `createdAt`, `updatedAt`
 
 ### `Battery` (N per site, ADR-0009)
 - `id`, `siteId` (FK → Site, cascade), `label?`, Battery Passport fields (`manufacturer?`, `model?`, `serialNumber?`, `chemistry?` (`lfp`/`nmc`/`nca`/`lto`/`lead_acid`/`sodium_ion`/`other`), `manufacturedAt?`, `installedAt?`, `nominalCapacityKwh`, `usableCapacityKwh?`, `nominalVoltageV?`, `maxChargeKw?`, `maxDischargeKw?`, `roundTripEfficiencyPercent?`, `stateOfHealthPercent?`, `stateOfHealthMeasuredAt?`, `cycleCount?`, `firmwareVersion?`, `carbonFootprintKgCo2ePerKwh?`, `recycledContentPercent?`, `warrantyYears?`, `warrantyThroughputMwh?`, `passportUrl?`), `dataAccessLevel` (`public`/`restricted`/`private`, default `private`), `provenance` (JSONB map field → `{source, reliability, observedAt?, note?}`), `createdAt`, `updatedAt`.

@@ -23,7 +23,8 @@
   },
   "engineTariff": {
     "exportRate": "number",
-    "importRate": "number"
+    "importRate": "number",
+    "selfUsePercent": "number"
   },
   "financial": {
     "dailyEstimatedSavings": "number",
@@ -192,6 +193,8 @@
   "tariff": {
     "currency": "string",
     "exportRate": "number",
-    "importRate": "number"
+    "importRate": "number",
+    "selfUsePercent": "number",
+    "selfUseSource": "string"
   }
 }
