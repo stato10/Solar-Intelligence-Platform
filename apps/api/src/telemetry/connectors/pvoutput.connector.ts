@@ -1,6 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { formatSiteTime, resolveSiteTimeSeries } from "./site-time";
+import { formatSiteTime, resolveSiteTimeSeries, startOfLocalDay } from "./site-time";
 import {
   ConnectorContext,
   ConnectorCredentials,
@@ -45,8 +45,8 @@ export function parseStatusHistory(body: string): StatusRecord[] {
 /**
  * Turn one day's cumulative energy records into interval readings. Each
  * reading starts at the previous record and holds the energy added since.
- * The first record's energy is assigned to the interval just before it, with
- * the length of the next gap (or 5 minutes). A drop in the cumulative value
+ * The first record holds everything made since local midnight, so its reading
+ * starts there: a late first upload loses no energy and leaves no hole. A drop in the cumulative value
  * (a counter reset or a correction) is skipped, never guessed.
  */
 export function statusToReadings(records: StatusRecord[], timeZone: string): IntervalReading[] {
@@ -60,11 +60,9 @@ export function statusToReadings(records: StatusRecord[], timeZone: string): Int
   for (let i = 0; i < points.length; i += 1) {
     const current = points[i];
     if (i === 0) {
-      const next = points[1];
-      const minutes = next
-        ? Math.round((next.at.getTime() - current.at.getTime()) / 60_000)
-        : DEFAULT_INTERVAL_MINUTES;
-      const length = minutes > 0 ? minutes : DEFAULT_INTERVAL_MINUTES;
+      const midnight = startOfLocalDay(formatSiteTime(current.at, timeZone).slice(0, 10), timeZone);
+      const sinceMidnight = Math.round((current.at.getTime() - midnight.getTime()) / 60_000);
+      const length = sinceMidnight > 0 ? sinceMidnight : DEFAULT_INTERVAL_MINUTES;
       readings.push({
         timestamp: new Date(current.at.getTime() - length * 60_000),
         productionWh: current.wh,

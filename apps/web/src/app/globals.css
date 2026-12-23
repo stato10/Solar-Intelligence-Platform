@@ -20,6 +20,8 @@
 }
 
 @theme inline {
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);

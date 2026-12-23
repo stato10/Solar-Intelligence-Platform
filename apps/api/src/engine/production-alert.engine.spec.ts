@@ -1,0 +1,116 @@
+import { assessProduction, type ProductionAssessment } from "./production-alert.engine";
+import type { LossDay } from "./recurring-fault.engine";
+
+const date = (i: number) => new Date(Date.UTC(2026, 6, 1 + i)).toISOString().slice(0, 10);
+
+/** Days with a 50 kWh baseline; `level(i)` is actual/baseline, `cloud(i)` the cloud cover. */
+function series(count: number, level: (i: number) => number, cloud: (i: number) => number = () => 10): LossDay[] {
+  return Array.from({ length: count }, (_, i) => ({
+    date: date(i),
+    baselineKwh: 50,
+    actualKwh: 50 * level(i),
+    cloudCoverPercent: cloud(i)
+  }));
+}
+
+function dropOf(result: ProductionAssessment) {
+  if (result.status !== "drop") throw new Error(`Expected a drop, got ${result.status}`);
+  return result;
+}
+
+describe("assessProduction", () => {
+  it("reports the first bad clear day with that day's figures", () => {
+    // The brief's example: 48.2 expected, 39.4 produced (18.3 % less).
+    const days = series(30, () => 1);
+    days[29] = { ...days[29], baselineKwh: 48.2, actualKwh: 39.4 };
+    const { drop, referenceLevel } = dropOf(assessProduction(days));
+    expect(drop).toEqual({
+      kind: "single_day_drop", since: date(29), lastDate: date(29),
+      expectedKwh: 48.2, actualKwh: 39.4, evidenceDays: 1, affectedDaysPerMonth: 30
+    });
+    expect(referenceLevel).toBe(1);
+  });
+
+  it("does not alert on a healthy site, normal noise, or no data", () => {
+    expect(assessProduction(series(40, () => 1)).status).toBe("normal");
+    expect(assessProduction(series(40, (i) => (i === 39 ? 0.88 : 1))).status).toBe("normal");
+    expect(assessProduction([]).status).toBe("unknown");
+  });
+
+  it("measures against the site's own level, not the model", () => {
+    // A system that always makes 90 % of the model is healthy at 90 %...
+    expect(assessProduction(series(40, () => 0.9)).status).toBe("normal");
+    // ...and its expected production is 45, not 50.
+    const { drop } = dropOf(assessProduction(series(40, (i) => (i === 39 ? 0.72 : 0.9))));
+    expect(drop).toMatchObject({ expectedKwh: 45, actualKwh: 36 });
+  });
+
+  it("needs a larger drop while the site's own level is unknown", () => {
+    expect(assessProduction(series(5, (i) => (i === 4 ? 0.82 : 1))).status).toBe("normal");
+    const result = dropOf(assessProduction(series(5, (i) => (i === 4 ? 0.78 : 1))));
+    expect(result.drop.kind).toBe("single_day_drop");
+    expect(result.referenceLevel).toBe(1);
+    // A few earlier days already show that this site runs at 85 % of the model.
+    expect(dropOf(assessProduction(series(5, (i) => (i === 4 ? 0.6 : 0.85)))).referenceLevel).toBe(0.85);
+  });
+
+  it("never judges a cloudy day, and says unknown after a long cloudy spell", () => {
+    const cloudyLast = (from: number) => (i: number) => (i >= from ? 80 : 10);
+    expect(assessProduction(series(30, (i) => (i === 29 ? 0.5 : 1), cloudyLast(29))).status).toBe("normal");
+    expect(assessProduction(series(40, () => 1, cloudyLast(30))).status).toBe("unknown");
+  });
+
+  it("turns a lasting drop into a persistent alert that starts at the first low day", () => {
+    const { drop } = dropOf(assessProduction(series(40, (i) => (i >= 32 ? 0.8 : 1))));
+    expect(drop).toMatchObject({
+      kind: "persistent_underperformance", since: date(32), lastDate: date(39),
+      expectedKwh: 50, actualKwh: 40, evidenceDays: 8, affectedDaysPerMonth: 30
+    });
+  });
+
+  it("keeps a long fault open against the stored reference level", () => {
+    const longFault = series(100, () => 0.8);
+    expect(assessProduction(longFault).status).toBe("normal"); // absorbed into the calibration
+    expect(dropOf(assessProduction(longFault, { reference: 1 })).drop).toMatchObject({ expectedKwh: 50, actualKwh: 40 });
+  });
+
+  it("closes a persistent drop after two healthy clear days", () => {
+    const fixedAt = (day: number) => series(40, (i) => (i >= 30 && i < day ? 0.8 : 1));
+    expect(assessProduction(fixedAt(39)).status).toBe("drop");
+    expect(assessProduction(fixedAt(38)).status).toBe("normal");
+  });
+
+  it("projects outages over the outage days, not the whole month, and waits longer to close", () => {
+    const outages = new Set([25, 30, 36]);
+    const { drop } = dropOf(assessProduction(series(40, (i) => (outages.has(i) ? 0.1 : 1))));
+    expect(drop).toMatchObject({ kind: "repeated_outages", evidenceDays: 3, affectedDaysPerMonth: 3, expectedKwh: 50, actualKwh: 5 });
+    expect(assessProduction(series(42, (i) => (outages.has(i) ? 0.1 : 1))).status).toBe("normal");
+  });
+
+  it("projects a full month while the system is still down", () => {
+    const { drop } = dropOf(assessProduction(series(40, (i) => (i >= 37 ? 0 : 1))));
+    expect(drop).toMatchObject({ kind: "repeated_outages", evidenceDays: 3, affectedDaysPerMonth: 30, actualKwh: 0 });
+  });
+
+  it("moves on from an old outage to the drop that is happening now", () => {
+    const level = (i: number) => (i >= 28 && i < 30 ? 0 : i >= 30 ? 0.8 : 1);
+    expect(dropOf(assessProduction(series(40, level))).drop).toMatchObject({
+      kind: "persistent_underperformance", actualKwh: 40, affectedDaysPerMonth: 30
+    });
+  });
+
+  it("keeps an alert from the first weeks open while the fault lasts", () => {
+    const level = (i: number) => (i >= 4 ? 0.75 : 1);
+    const opened = dropOf(assessProduction(series(5, level)));
+    for (const count of [12, 30, 60, 100]) {
+      expect(assessProduction(series(count, level), { reference: opened.referenceLevel }).status).toBe("drop");
+    }
+  });
+
+  it("shows a gradual decline with its current figures", () => {
+    const { drop } = dropOf(assessProduction(series(60, (i) => (i < 30 ? 1 : 1 - 0.004 * (i - 29)))));
+    expect(drop.kind).toBe("gradual_decline");
+    expect(drop.evidenceDays).toBe(5);
+    expect(drop.actualKwh).toBeLessThan(46);
+  });
+});

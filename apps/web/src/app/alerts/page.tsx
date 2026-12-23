@@ -6,7 +6,9 @@ import { deriveNavBadgeCounts } from "@/lib/view-models/nav-badges";
 import { NavBadgesBridge } from "@/components/layout/NavBadgesBridge";
 import type { NavBadgeCounts } from "@/components/layout/NavBadgesBridge";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { ProductionAlertCard } from "@/components/dashboard/ProductionAlertCard";
 import { AlertsList } from "./_components/alerts-list";
+import Link from "next/link";
 import { ShieldAlert, Bell, CheckCircle2 } from "lucide-react";
 
 export default async function AlertsPage() {
@@ -84,7 +86,21 @@ export default async function AlertsPage() {
         }
       />
 
-      <AlertsList alerts={vm.alerts} categoryCounts={vm.categoryCounts} />
+      {vm.productionAlert ? <ProductionAlertCard alert={vm.productionAlert} /> : null}
+      {vm.productionNote ? (
+        <p className="text-sm text-muted-foreground" data-testid="production-note">
+          {vm.productionNote.text}{" "}
+          {vm.productionNote.action ? (
+            <Link href={vm.productionNote.action.href} className="font-medium text-primary underline-offset-4 hover:underline">
+              {vm.productionNote.action.label}
+            </Link>
+          ) : null}
+        </p>
+      ) : null}
+
+      {vm.alerts.length > 0 || !vm.productionAlert ? (
+        <AlertsList alerts={vm.alerts} categoryCounts={vm.categoryCounts} />
+      ) : null}
 
       <p className="text-center text-sm text-muted-foreground/70">
         Updated {vm.context.generatedAt}

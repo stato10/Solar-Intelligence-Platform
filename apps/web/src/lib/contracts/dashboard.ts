@@ -274,6 +274,41 @@ export interface DashboardAggregateData {
     last24hKwh: number | null;
     stale: boolean;
   };
+  /** Measured production against the weather-adjusted expectation (ADR-0014). Site-backed aggregate only. */
+  productionMonitoring?: ProductionMonitoring;
+}
+
+export type ProductionAlertKind =
+  | "single_day_drop"
+  | "persistent_underperformance"
+  | "gradual_decline"
+  | "repeated_outages";
+
+export interface ProductionAlert {
+  id: string;
+  kind: ProductionAlertKind;
+  severity: "low" | "moderate" | "high";
+  /** YYYY-MM-DD, site-local. */
+  since: string;
+  lastDate: string;
+  evidenceDays: number;
+  /** Averages of the evidence days. */
+  expectedKwh: number;
+  actualKwh: number;
+  dropPercent: number;
+  lostKwh: number;
+  affectedDaysPerMonth: number;
+  irradianceSource: "open_meteo" | "cams";
+  /** Null without a tariff. */
+  money: { currency: string; perDay: number; perMonth: number } | null;
+}
+
+export interface ProductionMonitoring {
+  siteId: string;
+  status: "not_connected" | "waiting_for_data" | "active";
+  lastMeasuredDate: string | null;
+  measuredDays: number;
+  alert: ProductionAlert | null;
 }
 
 export type DashboardAggregateSuccessEnvelope = ApiSuccessEnvelope<DashboardAggregateData>;

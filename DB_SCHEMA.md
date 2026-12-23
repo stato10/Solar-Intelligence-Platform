@@ -67,6 +67,11 @@ canonical definitions live in `apps/api/prisma/schema.prisma`.
 - `TelemetryReading`: unique per `(siteId, timestamp)` — `productionWh` for the interval, `intervalMinutes` (default 15), `source` vendor enum. Indexed on `(siteId, timestamp DESC)`.
 - Migration: `20260901_telemetry_foundation`.
 
+### Measured performance (ADR-0014): `SiteDayPerformance`, `ProductionAlert`
+- `SiteDayPerformance`: one measured local day per site: `actualKwh`, `weatherAdjustedKwh`, `cloudCoverPercent`, `irradianceSource`, `provisional`, `modelKey` (location, time zone, system and inverter source it was computed for). Unique on `(siteId, date)`. A missing row means the day was not measured.
+- `ProductionAlert`: a drop in measured production. `openKey` = `siteId` while open and null once resolved (unique: one open alert per site). Energy only; money is computed on read.
+- Migration: `20261222180000_production_alerts`.
+
 ## Target Tables (Not Yet Implemented)
 
 These remain design targets for future telemetry/history phases and do not
@@ -97,6 +102,8 @@ exist in the live schema yet:
 - `Site (1) -> (1) SiteCurrentSnapshot`
 - `Site (1) -> (N) SiteDailySummary`
 - `Site (1) -> (N) SiteMonthlySummary`
+- `Site (1) -> (N) SiteDayPerformance`
+- `Site (1) -> (N) ProductionAlert`
 - `LeadIntent` has real FKs: deleting a user deletes their leads; deleting a site keeps its leads with `siteId = null`. Leads raised on the shared demo site (`site-demo-001`) are stored with `siteId = null`.
 - Money is stored as NUMERIC (Prisma `Decimal`): tariff rates (12,4); product prices, lead values and daily/monthly savings (12,2). The API converts them to JSON numbers at the repository boundary.
 - `RecommendationLink (N) -> (0..1) Provider / Product`

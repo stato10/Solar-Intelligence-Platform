@@ -53,6 +53,9 @@ jobs:
       - name: Loss card tests
         run: node apps/web/tests/loss-card.mjs
 
+      - name: Production alert tests
+        run: node apps/web/tests/production-alert.mjs
+
       - name: Production comparison tests
         run: node apps/web/tests/production-comparison.mjs
 

@@ -72,16 +72,17 @@ export class LossPeriodService {
     });
     if (weatherAdjustedKwh === null) return null;
 
-    const totals = await this.prisma.telemetryReading.aggregate({
-      where: { siteId, timestamp: { gte: day.start, lt: day.end } },
-      _sum: { productionWh: true, intervalMinutes: true }
+    const readings = await this.prisma.telemetryReading.findMany({
+      // This inverter's readings only: a site may still hold those of an earlier or simulated one.
+      where: { siteId, source: connection.vendor, timestamp: { gte: day.start, lt: day.end } },
+      select: { timestamp: true, productionWh: true, intervalMinutes: true }
     });
     const actualKwh = measuredDayKwh({
       day,
       lastSyncAt: connection.lastSyncAt,
-      totalWh: totals._sum.productionWh,
-      coveredMinutes: totals._sum.intervalMinutes,
-      daylightHours: weather.daylightHours
+      readings,
+      latitude: site.latitude,
+      longitude: site.longitude
     });
     return actualKwh === null ? null : { date: day.date, actualKwh, weather, weatherAdjustedKwh };
   }
@@ -105,7 +106,7 @@ export class LossPeriodService {
       }
       // Only a complete, final answer is cached; an incomplete or provisional
       // day (a CAMS job still queued, ADR-0013) may be improved later.
-      if (summary && summary.effectiveIrradiationKwhM2 !== null && !hours.some((h) => h.provisional)) {
+      if (summary && summary.effectiveIrradiationKwhM2 !== null && !summary.provisional) {
         this.weatherCache.set(key, summary);
       }
       return summary;

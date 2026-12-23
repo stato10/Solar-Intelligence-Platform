@@ -3,17 +3,16 @@ import { DomainModule } from "../domain";
 import { EngineModule } from "../integrations/engine/engine.module";
 import { DataIngestionModule } from "../data-ingestion/data-ingestion.module";
 import { IntelligenceModule } from "../intelligence";
-import { ProvidersModule } from "../integrations/providers/providers.module";
+import { PerformanceModule } from "../performance/performance.module";
 import { TelemetryModule } from "../telemetry/telemetry.module";
 import { DashboardController } from "./dashboard.controller";
 import { DashboardDemoSeedService } from "./dashboard-demo-seed.service";
 import { DashboardQueryService } from "./dashboard-query.service";
 import { DashboardService } from "./dashboard.service";
-import { LossPeriodService } from "./loss-period.service";
 
 @Module({
-  imports: [EngineModule, DomainModule, DataIngestionModule, IntelligenceModule, TelemetryModule, ProvidersModule],
+  imports: [EngineModule, DomainModule, DataIngestionModule, IntelligenceModule, TelemetryModule, PerformanceModule],
   controllers: [DashboardController],
-  providers: [DashboardService, DashboardDemoSeedService, DashboardQueryService, LossPeriodService]
+  providers: [DashboardService, DashboardDemoSeedService, DashboardQueryService]
 })
 export class DashboardModule {}

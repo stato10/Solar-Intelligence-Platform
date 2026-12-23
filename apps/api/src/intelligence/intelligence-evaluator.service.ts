@@ -12,7 +12,7 @@ import { OpportunityEngineService } from "./opportunity-engine.service";
 import { ProfitLossService } from "./profit-loss.service";
 import { WeatherRiskService } from "./weather-risk.service";
 import { EstimatedProductionEngine } from "../engine/estimated-production.engine";
-import { LossEngine, type LossBreakdown, type WeatherBasis } from "../engine/loss.engine";
+import { DEFAULT_SELF_CONSUMPTION_RATIO, LossEngine, type LossBreakdown, type WeatherBasis } from "../engine/loss.engine";
 import { FinancialEngine } from "../engine/financial.engine";
 import { RecommendationEngine } from "../engine/recommendation.engine";
 import { CalculationMode } from "../engine/calculation-mode";
@@ -108,7 +108,7 @@ export class IntelligenceEvaluatorService {
         expectedKwh: expected,
         actualKwh: actualProduction,
         mode,
-        selfConsumptionRatio: 0.7, // Hardcoded fallback for now, avoiding circular financial dependency
+        selfConsumptionRatio: DEFAULT_SELF_CONSUMPTION_RATIO,
         tariff: { currency: "ILS", ...tariffs },
         factors: lossFactors,
         hasHistoricalData: true,

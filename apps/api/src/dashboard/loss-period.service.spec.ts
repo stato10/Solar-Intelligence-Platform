@@ -31,7 +31,9 @@ function setup(answers: PeriodWeatherHour[][]) {
         inverterConnection: { status: "active", vendor: "pvoutput", lastSyncAt: new Date("2026-12-14T07:00:00Z") }
       })
     },
-    telemetryReading: { aggregate: async () => ({ _sum: { productionWh: 30_000, intervalMinutes: 1440 } }) }
+    telemetryReading: {
+      findMany: async () => [{ timestamp: new Date("2026-12-12T22:00:00Z"), productionWh: 30_000, intervalMinutes: 1440 }]
+    }
   } as unknown as PrismaService;
   return { service: new LossPeriodService(prisma, weather), calls: () => calls };
 }

@@ -8,6 +8,7 @@ import { fetchDeviceProfileBySite } from "@/lib/api/settings-persist";
 import { fetchMarketplaceOpportunities } from "@/lib/api/marketplace";
 import type { MarketplaceOpportunity } from "@/lib/contracts/marketplace";
 import { toDashboardPageViewModel, usableLossBreakdown } from "@/lib/view-models/dashboard";
+import { productionAlertView } from "@/lib/view-models/production-alert";
 import { deriveNavBadgeCounts } from "@/lib/view-models/nav-badges";
 import { partitionDecisionsByPriority } from "@/lib/view-models/energy-decisions";
 import {
@@ -30,6 +31,7 @@ import { SubstateBridge } from "@/components/dashboard/SubstateBridge";
 import { NavBadgesBridge } from "@/components/layout/NavBadgesBridge";
 import { EstimatedSurface } from "@/components/dashboard/EstimatedBadge";
 import { ActionLane } from "@/components/dashboard/ActionLane";
+import { ProductionAlertCard } from "@/components/dashboard/ProductionAlertCard";
 import { LossIntelligenceCard } from "@/components/dashboard/LossIntelligenceCard";
 import { EnergyDecisionInsightCard } from "@/components/dashboard/EnergyDecisionInsightCard";
 import { MaintenancePanel } from "@/components/dashboard/MaintenancePanel";
@@ -238,6 +240,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   const { alertCount, maintenanceCount, hasNewOpportunity } =
     deriveNavBadgeCounts(dashboard);
 
+  const productionAlert = dashboard?.productionMonitoring?.alert;
+
   const showHardwareCta = replaceHero || renderStaleRibbon || mode !== "real";
 
   return (
@@ -261,6 +265,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
            at each breakpoint, so neither column leaves an empty area below
            it (see globals.css `.fill-grid`). */}
       <div className="space-y-6 md:space-y-8">
+        {productionAlert ? <ProductionAlertCard alert={productionAlertView(productionAlert)} /> : null}
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-8">
           {/* LEFT — status → hero → connect CTA. The hero grows to the cockpit's height. */}
           <section className="flex min-w-0 flex-col gap-6 md:gap-8" data-layout="stream">

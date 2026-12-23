@@ -68,6 +68,8 @@ model Site {
   telemetryReadings  TelemetryReading[]
   leadIntents        LeadIntent[]
   batteries          Battery[]
+  dayPerformances    SiteDayPerformance[]
+  productionAlerts   ProductionAlert[]
 
   @@index([userId])
 }
@@ -474,4 +476,66 @@ model RegulatoryRule {
   updatedAt              DateTime               @updatedAt
 
   @@index([jurisdiction, status])
+}
+
+// -------------------------------------------------------------
+// 11. Measured daily performance and production alerts (ADR-0014)
+// -------------------------------------------------------------
+
+// One measured local day: inverter production against what the system should
+// have made in that day's weather. Unlike SiteDailySummary (modelled values),
+// a row exists only for a day with real telemetry and observed weather.
+model SiteDayPerformance {
+  id                 String   @id @default(uuid())
+  siteId             String
+  site               Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  // Site-local calendar day.
+  date               DateTime @db.Date
+  actualKwh          Float
+  weatherAdjustedKwh Float
+  cloudCoverPercent  Float
+  // "open_meteo" or "cams"; CAMS figures need the Copernicus credit (ADR-0013).
+  irradianceSource   String
+  // A better irradiance answer was still pending; the day is computed again.
+  provisional        Boolean  @default(false)
+  // Location, system and inverter source the baseline was computed for. Rows
+  // of an older model are ignored and recomputed.
+  modelKey           String
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@unique([siteId, date])
+}
+
+enum ProductionAlertKind {
+  single_day_drop
+  persistent_underperformance
+  gradual_decline
+  repeated_outages
+}
+
+model ProductionAlert {
+  id                   String              @id @default(uuid())
+  siteId               String
+  site                 Site                @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  // siteId while the alert is open, null once resolved: at most one open alert per site.
+  openKey              String?             @unique
+  kind                 ProductionAlertKind
+  // Site-local days: first and last day of the evidence.
+  since                DateTime            @db.Date
+  lastDate             DateTime            @db.Date
+  // Averages over the evidence days. Money is computed on read from the current tariff.
+  expectedKwh          Float
+  actualKwh            Float
+  evidenceDays         Int
+  affectedDaysPerMonth Int
+  // The site's normal actual/baseline level when the alert opened. Keeps a
+  // long fault from becoming "normal".
+  referenceLevel       Float
+  modelKey             String
+  resolvedAt           DateTime?
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+
+  @@index([siteId, createdAt])
 }

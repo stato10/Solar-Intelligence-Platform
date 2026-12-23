@@ -19,7 +19,7 @@ Browser ──► apps/web (Next.js 16, App Router) ──REST/JWT──► apps
 | Path | Role |
 | --- | --- |
 | `apps/web` | Next.js 16 + React 19 + Tailwind 4 + Radix. Server Components fetch the API; view-models in `src/lib/view-models`, API clients in `src/lib/api`, contracts in `src/lib/contracts` |
-| `apps/api` | NestJS. Layers: controller → service → repository (`src/domain/*`). Providers behind interfaces + orchestrators (`src/integrations/providers`). Dashboard aggregation (`src/dashboard`), AI (`src/ai`), telemetry (`src/telemetry`) |
+| `apps/api` | NestJS. Layers: controller → service → repository (`src/domain/*`). Providers behind interfaces + orchestrators (`src/integrations/providers`). Dashboard aggregation (`src/dashboard`), AI (`src/ai`), telemetry (`src/telemetry`), measured daily performance and production alerts (`src/performance`) |
 | `apps/engine` | FastAPI `POST /calculate/v1`. Pure, deterministic. Golden fixtures in `tests/fixtures/engine/v1` |
 | `packages/types`, `packages/config` | Shared packages (currently thin; contracts are still duplicated, see `docs/TECH_DEBT.md` M4) |
 | `docs/adr/` | Architecture Decision Records. Read before changing anything structural |
@@ -46,7 +46,7 @@ npm run dev                              # web :3001, api :API_PORT, engine :800
 Checks (what CI runs, plus the smoke scripts):
 
 ```bash
-npm run lint:web && npm run build:web && node apps/web/tests/card-grid.mjs && node apps/web/tests/inverter-vendors.mjs && node apps/web/tests/site-selector.mjs && node apps/web/tests/loss-card.mjs && node apps/web/tests/production-comparison.mjs && node apps/web/tests/batteries.mjs && node apps/web/tests/text-size.mjs
+npm run lint:web && npm run build:web && node apps/web/tests/card-grid.mjs && node apps/web/tests/inverter-vendors.mjs && node apps/web/tests/site-selector.mjs && node apps/web/tests/loss-card.mjs && node apps/web/tests/production-alert.mjs && node apps/web/tests/production-comparison.mjs && node apps/web/tests/batteries.mjs && node apps/web/tests/text-size.mjs
 npm --workspace @sip/api run prisma:generate && npm run lint:api && npm run build:api   # lint:api = tsc --noEmit
 python -m py_compile apps/engine/src/main.py && python apps/engine/tests/run_golden.py
 # Need a running API + engine:

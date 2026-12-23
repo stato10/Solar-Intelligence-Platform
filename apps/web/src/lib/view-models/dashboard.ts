@@ -12,6 +12,7 @@ import {
   type CurrencyFormatOptions,
   type SemanticStatus,
 } from "@/lib/utils/formatters";
+import { withProductionAlert } from "./production-alert";
 import { productionComparison, type ProductionComparison } from "./production-comparison";
 
 /**
@@ -337,9 +338,10 @@ export function toDashboardPageViewModel(
   const fmt = resolveAggregateCurrency(data);
 
   // Prefer backend intelligence for hero; fall back to client-side derivation
-  const hero = intel
+  const modelledHero = intel
     ? deriveHeroFromIntelligence(intel, fmt, forceNoData)
     : deriveHeroFallback(data, fmt, forceNoData);
+  const hero = withProductionAlert(modelledHero, data.productionMonitoring?.alert);
 
   const production = productionComparison(data);
 

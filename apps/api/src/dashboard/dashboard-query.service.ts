@@ -1,19 +1,24 @@
-import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { ConflictException, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { describeError } from "../common/describe-error";
 import { SitesService } from "../domain/sites/sites.service";
 import { SolarSystemsService } from "../domain/solar-systems/solar-systems.service";
 import { TariffsService } from "../domain/tariffs/tariffs.service";
+import { SitePerformanceService } from "../performance/site-performance.service";
 import { TelemetryService } from "../telemetry/telemetry.service";
 import { DashboardService } from "./dashboard.service";
 import { AggregateDashboardRequestDto } from "./dto/aggregate-dashboard.dto";
 
 @Injectable()
 export class DashboardQueryService {
+  private readonly logger = new Logger(DashboardQueryService.name);
+
   constructor(
     private readonly dashboardService: DashboardService,
     private readonly sitesService: SitesService,
     private readonly solarSystemsService: SolarSystemsService,
     private readonly tariffsService: TariffsService,
-    private readonly telemetryService: TelemetryService
+    private readonly telemetryService: TelemetryService,
+    private readonly performanceService: SitePerformanceService
   ) {}
 
   /**
@@ -64,19 +69,25 @@ export class DashboardQueryService {
       };
     }
 
-    // Telemetry summary and the modeled aggregate are independent — run
-    // them in parallel. Telemetry failures must never break the dashboard.
-    const [dashboardData, telemetry] = await Promise.all([
+    // The summaries and the modeled aggregate are independent — run them in
+    // parallel. Their failures must never break the dashboard. They stay out
+    // of the cached snapshot, so an alert shows as soon as it opens.
+    const [dashboardData, telemetry, productionMonitoring] = await Promise.all([
       this.dashboardService.aggregate(payload, correlationId, {
         persistence: "site",
         lastCleaningDate: system.lastCleaningDate
       }),
-      this.telemetryService.getSummary(siteId).catch(() => null)
+      this.telemetryService.getSummary(siteId).catch(() => null),
+      this.performanceService.getSummary(siteId).catch((error: unknown) => {
+        this.logger.warn(`Production monitoring unavailable for site ${siteId}: ${describeError(error)}`);
+        return null;
+      })
     ]);
     return {
       ...dashboardData,
       siteName: site.siteName,
-      ...(telemetry ? { telemetry } : {})
+      ...(telemetry ? { telemetry } : {}),
+      ...(productionMonitoring ? { productionMonitoring } : {})
     };
   }
 }
