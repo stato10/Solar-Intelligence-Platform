@@ -235,7 +235,7 @@ function buildHeatConcern(
   const severity: ConcernSeverity =
     lossPercent >= 12 ? "critical" : lossPercent >= 8 ? "warning" : "info";
   const monthlyLoss = leakageMonthly > 0
-    ? leakageMonthly * 0.35
+    ? leakageMonthly - cleaningRecoverableMonthly(data, leakageMonthly)
     : Math.max(0, lossPercent * 10);
   const window = formatTimeRange(
     data.heat.peakHeatWindowStart,

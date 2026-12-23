@@ -132,13 +132,18 @@ export class IntelligenceEvaluatorService {
     const lossForEngines = lossBreakdown && !("error" in lossBreakdown) ? lossBreakdown : null;
 
     // Multi-scenario engine providing local context for the Simulator
+    // Dirt's share of the monthly leakage: cleaning cannot recover heat losses (X46).
+    // The loss breakdown's total is one day (typical or measured), so it must
+    // not stand in for a month (X23).
+    const { soiling, heat } = data;
+    const modelledLoss = soiling.estimatedLossPercent + heat.estimatedLossPercent;
+    const cleaningGainMonthlyIls =
+      modelledLoss > 0 ? (profit.maintenanceLeakageMonthlyIls * soiling.estimatedLossPercent) / modelledLoss : 0;
     const simulations = this.financialEngine.simulate(
       profit.currentMonthlyIls,
-      // Monthly soiling + heat leakage. The loss breakdown's total is one day
-      // (typical or measured), so it must not stand in for a month (X23).
-      profit.maintenanceLeakageMonthlyIls,
+      cleaningGainMonthlyIls,
       profit.headroomMonthlyIls * 12,
-      { cleaning: true, battery: true, automation: false }
+      { cleaning: cleaningGainMonthlyIls > 0, battery: true, automation: false }
     );
 
     // Single unified call mapping directly to structural actions

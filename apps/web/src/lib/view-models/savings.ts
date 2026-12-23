@@ -165,7 +165,11 @@ export function toSavingsPageViewModel(data: DashboardAggregateData): SavingsPag
   // Dynamic subtitle
   const subtitle = leakage > 0
     ? `You're saving ${formatCurrency(currentMonthly, fmt)}/month. With maintenance optimization, you could reach ${formatCurrency(optimalMonthly, fmt)}/month.`
-    : `You're saving ${formatCurrency(currentMonthly, fmt)}/month. Your system is near optimal.`;
+    : `You're saving ${formatCurrency(currentMonthly, fmt)}/month. ${
+        data.soiling.basis === "unknown"
+          ? "No heat loss is estimated; dirt is not estimated, because the last cleaning date is unknown."
+          : "Your system is near optimal."
+      }`;
 
   const production = productionComparison(data);
 

@@ -57,6 +57,6 @@ export function productionComparison(data: DashboardAggregateData): ProductionCo
     productionText: formatKwh(benchmark.actualProductionKwh),
     productionDeviationText: formatPercent(benchmark.productionDeviationPercent),
     performanceStatus: "estimated",
-    insight: "Estimated from dirt and heat losses. Measured production replaces this once your inverter has reported a full day.",
+    insight: `Estimated from ${data.soiling.basis === "unknown" ? "heat loss; dirt is not estimated" : "dirt and heat losses"}. Measured production replaces this once your inverter has reported a full day.`,
   };
 }

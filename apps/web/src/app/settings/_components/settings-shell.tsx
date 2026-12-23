@@ -149,6 +149,7 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
   // ── System configuration — PATCH /sites + PATCH /solar-systems ─────
   const { siteId, solarSystemId, tariffId, deviceProfileId } = initial.ids;
 
+  const storedCleaningDate = initial.systemConfig.lastCleaningDate;
   const { createdSystemId, createSystemOnce } = useCreateMissingSystem();
 
   const saveSystem = useCallback(
@@ -187,8 +188,10 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
             panelType: values.panelType.trim() || undefined,
             inverterType: values.inverterModel.trim() || undefined,
             installationDate: toIsoDateOrUndefined(values.installationDate),
-            // Clearing the field removes a wrong date.
-            lastCleaningDate: toIsoDateOrUndefined(values.lastCleaningDate) ?? null,
+            // Null removes a stored date the owner cleared. A field that never had
+            // one is not sent: the system may have failed to load.
+            lastCleaningDate:
+              toIsoDateOrUndefined(values.lastCleaningDate) ?? (storedCleaningDate ? null : undefined),
           };
           if (Object.values(systemPatch).some((v) => v !== undefined)) {
             await patchSolarSystem(systemId, systemPatch);
@@ -201,7 +204,7 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
         formatPatchError(err, "Could not save system configuration.");
       }
     },
-    [createSystemOnce, createdSystemId, logControlChange, router, siteId, solarSystemId],
+    [createSystemOnce, createdSystemId, logControlChange, router, siteId, solarSystemId, storedCleaningDate],
   );
 
   // ── Energy behavior — PATCH /devices ───────────────────────────────

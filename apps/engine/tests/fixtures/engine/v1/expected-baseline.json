@@ -58,7 +58,7 @@
     "production_deviation_percent": -3.1,
     "export_deviation_percent": -10.23,
     "performance_status": "good",
-    "insight": "Estimated from dirt and heat losses; no inverter readings are used here."
+    "insight": "Estimated from heat loss; dirt is not estimated; no inverter readings are used here."
   },
   "self_consumption": {
     "recommended_usage_window": {

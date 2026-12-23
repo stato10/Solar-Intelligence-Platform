@@ -71,7 +71,7 @@ export function WhatIfSimulator({
     headroomMonthlyIls,
   );
   let hardwareCost = 0;
-  if (params.cleaning) hardwareCost += 400;
+  if (params.cleaning && cleaningRecoverableMonthlyIls > 0) hardwareCost += 400;
   if (params.battery) hardwareCost += 15000;
   if (params.automation) hardwareCost += 1200;
 

@@ -118,7 +118,9 @@ export class DashboardDemoSeedService {
     };
 
     const dashboard = await this.dashboardService.aggregate(aggregatePayload, correlationId, {
-      persistence: "site"
+      persistence: "site",
+      lastCleaningDate: seeded.system.lastCleaningDate,
+      systemUpdatedAt: seeded.system.updatedAt
     });
     return {
       user: seeded.user,

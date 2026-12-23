@@ -364,7 +364,11 @@ def _extract_shiftable_actions(device_profile: dict[str, object]) -> list[str]:
     return ["Run boiler", "Run dishwasher"]
 
 
-def compute_benchmark_module(payload: "BenchmarkInput", production_source: Literal["measured", "estimated"]) -> dict:
+def compute_benchmark_module(
+    payload: "BenchmarkInput",
+    production_source: Literal["measured", "estimated"],
+    dirt_estimated: bool,
+) -> dict:
     expected_production = max(0.0, _safe_float(payload.expected_production_kwh, 0.0))
     actual_production = max(0.0, _safe_float(payload.actual_production_kwh, 0.0))
     expected_export = max(0.0, _safe_float(payload.expected_export_kwh, 0.0))
@@ -394,7 +398,8 @@ def compute_benchmark_module(payload: "BenchmarkInput", production_source: Liter
         status = "good"
         insight = "Production and export are within the expected operating range."
     if production_source == "estimated":
-        insight = "Estimated from dirt and heat losses; no inverter readings are used here."
+        causes = "dirt and heat losses" if dirt_estimated else "heat loss; dirt is not estimated"
+        insight = f"Estimated from {causes}; no inverter readings are used here."
 
     return {
         "production_source": production_source,
@@ -650,7 +655,7 @@ def calculate_v1(payload: EngineCalculateV1Input) -> EngineCalculateV1Output:
                 )
             ),
         )
-    benchmark = BenchmarkOutput(**compute_benchmark_module(benchmark_input, production_source))
+    benchmark = BenchmarkOutput(**compute_benchmark_module(benchmark_input, production_source, soiling["basis"] != "unknown"))
 
     self_consumption_input = payload.self_consumption
     if self_consumption_input is None:

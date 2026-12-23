@@ -104,6 +104,7 @@ in the PRs linked from those ADRs.
 | 31 | X52 | Security | A failed manual sync answers 400 with the internal error text, and `lastError` stores it for the owner to read | `telemetry.service.ts` `syncSite` | 2 | 2 | 1 | **20** | Log the detail, answer a generic 502, and store a short reason code |
 | 32 | X53 | Product | Opportunity confidence follows the size of the loss or the severity, not the evidence, so a big guess looks certain | `opportunity-engine.service.ts` `severityToConfidence`, web `confidenceFromLoss` | 3 | 2 | 2 | **20** | Use the loss `confidence`/`causeConfidence` and the soiling `basis` |
 | 33 | X54 | API | After a tariff change alone the dashboard keeps the old money figures for up to 15 minutes; only system edits skip the cached snapshot | `dashboard.service.ts` `aggregate`, `dashboard-query.service.ts` | 2 | 2 | 1 | **20** | Compare the snapshot with the tariff's `updatedAt` too |
+| 34 | X55 | Tests | `responsive-check.mjs` waits for network idle on the signed-out dashboard, where the `/login` prefetches stay pending, so it can time out before measuring | `apps/web/tests/responsive-check.mjs` | 1 | 2 | 1 | **15** | Wait for `load` and the page content; check why the prefetch hangs |
 
 **Watch** (no work until something changes; re-check weekly):
 - Final Israeli decision on the urban premium and on low-voltage PV regulation → update the

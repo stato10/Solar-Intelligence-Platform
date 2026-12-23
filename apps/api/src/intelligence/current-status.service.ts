@@ -15,7 +15,8 @@ export class CurrentStatusService {
     const highRisk = data.risks.alerts.find((alert) => alert.severity === "high");
 
     // The benchmark holds no readings, so its deviation is only the modelled dirt and heat loss.
-    const deviation = `Dirt and heat are estimated to cut production by ${absDev.toFixed(1)}%.`;
+    const causes = data.soiling.basis === "unknown" ? "Heat is" : "Dirt and heat are";
+    const deviation = `${causes} estimated to cut production by ${absDev.toFixed(1)}%.`;
 
     if (absDev > 15 || highRisk) {
       const cause = highRisk ? highRisk.message : deviation;

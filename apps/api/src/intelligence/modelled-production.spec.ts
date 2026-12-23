@@ -28,6 +28,8 @@ describe("modelled production is not a measurement", () => {
   it("states an estimate as an estimate", () => {
     const status = new CurrentStatusService();
     expect(status.derive(input()).primaryCause).toBe("Dirt and heat are estimated to cut production by 20.0%.");
+    const undated = { ...input(), soiling: { ...input().soiling, basis: "unknown" as const, estimatedLossPercent: 0 } };
+    expect(status.derive(undated).primaryCause).toBe("Heat is estimated to cut production by 20.0%.");
     expect(status.derive(input(-1)).headline).toBe("No large losses are estimated");
   });
 });

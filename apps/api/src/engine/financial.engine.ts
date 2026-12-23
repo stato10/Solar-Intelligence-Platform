@@ -22,7 +22,7 @@ export class FinancialEngine {
    */
   simulate(
     currentMonthlyIls: number, 
-    maintenanceLeakageMonthlyIls: number, 
+    cleaningGainMonthlyIls: number,
     yearlyBasePotentialIls: number,
     params: SimulationParams
   ): SimulationResult {
@@ -30,9 +30,9 @@ export class FinancialEngine {
     let hardwareCostEstimate = 0;
     const actionsTaken: string[] = [];
 
-    // Scenario 1: Cleaning Panels recovers the maintenance leakage
+    // Scenario 1: Cleaning Panels recovers dirt's share of the leakage
     if (params.cleaning) {
-      afterMonthlyIls += maintenanceLeakageMonthlyIls;
+      afterMonthlyIls += cleaningGainMonthlyIls;
       hardwareCostEstimate += 400; // Average cost of manual cleaning
       actionsTaken.push("Cleaned Panels");
     }

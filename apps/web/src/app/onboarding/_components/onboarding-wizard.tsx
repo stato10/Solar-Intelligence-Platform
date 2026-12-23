@@ -676,7 +676,7 @@ export function OnboardingWizard() {
                 <FieldGroup>
                   <Label htmlFor="cleaning">
                     <FieldTooltip label="Last cleaning date (optional)"
-                      tip={setupRec?.fieldHelp.lastCleaningDate ?? "Optional. The last date the panels were cleaned, for your records. Leave empty if unknown."} />
+                      tip={setupRec?.fieldHelp.lastCleaningDate ?? "Optional. The last date the panels were cleaned. Without it dirt is not estimated. Leave empty if unknown."} />
                   </Label>
                   <Input id="cleaning" type="date" value={lastCleaningDate}
                     onChange={e => setLastCleaningDate(e.target.value)} max={todayDateValue} disabled={pending} />
