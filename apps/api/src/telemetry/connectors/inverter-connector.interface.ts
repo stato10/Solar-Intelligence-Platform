@@ -42,9 +42,9 @@ export interface InverterConnector {
   readonly vendor: InverterVendorId;
 
   /**
-   * True when the vendor reports cumulative or revisable data per local day
-   * (PVOutput). The sync then re-imports whole local days, including
-   * yesterday, and replaces that window's rows instead of only adding new ones.
+   * True when the vendor's intervals can be cut differently on each read
+   * (PVOutput's cumulative records). A sync then replaces each local day the
+   * answer covers, instead of correcting single intervals.
    */
   readonly replacesWholeDays?: boolean;
 

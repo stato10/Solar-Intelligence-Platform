@@ -44,6 +44,14 @@ describe("statusToReadings", () => {
     expect(late[1]).toEqual({ timestamp: new Date("2026-12-10T07:00:00Z"), productionWh: 100, intervalMinutes: 5 });
   });
 
+  it("uses a 00:00 record as the starting point, never as a reading of the day before", () => {
+    const readings = statusToReadings([
+      { label: "2026-12-10 00:00:00", cumulativeWh: 0 },
+      { label: "2026-12-10 09:00:00", cumulativeWh: 700 }
+    ], "Asia/Jerusalem");
+    expect(readings).toEqual([{ timestamp: new Date("2026-12-09T22:00:00Z"), productionWh: 700, intervalMinutes: 540 }]);
+  });
+
   it("skips a drop in the cumulative counter instead of producing negative energy", () => {
     const records = [
       { label: "2026-12-10 10:00:00", cumulativeWh: 1000 },

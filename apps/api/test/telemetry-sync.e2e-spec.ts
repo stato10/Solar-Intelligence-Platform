@@ -1,0 +1,108 @@
+import { Test } from "@nestjs/testing";
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import request from "supertest";
+import { AppModule } from "../src/app.module";
+import { configureApp } from "../src/app.setup";
+import { formatSiteTime, localDayOf } from "../src/telemetry/connectors/site-time";
+import { PrismaService } from "../src/prisma/prisma.service";
+
+/** SolarEdge corrections and switching inverters (TECH_DEBT X44, X45); the vendor is stubbed at the fetch level. */
+const run = `tsync${Date.now().toString(36)}`;
+const TZ = "Asia/Jerusalem";
+const QUARTER = 15 * 60_000;
+
+describe("Telemetry sync (e2e)", () => {
+  let app: NestExpressApplication;
+  let http: ReturnType<typeof request>;
+  let owner: string;
+  let siteId: string;
+  /** Wh per interval start (ms); the stub reports them all, whatever window is asked. */
+  let energy = new Map<number, number | null>();
+  let energyUrl = "";
+  const realFetch = global.fetch;
+
+  const now = Date.now();
+  const yesterday = localDayOf(new Date(localDayOf(new Date(now), TZ).start.getTime() - 1), TZ);
+  const noon = yesterday.start.getTime() + 12 * 60 * 60_000;
+  const current = Math.floor(now / QUARTER) * QUARTER;
+
+  beforeAll(async () => {
+    global.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.includes("solaredge.com") && url.includes("/details")) {
+        return Response.json({ details: { name: "E2E roof", location: { timeZone: TZ } } });
+      }
+      if (url.includes("solaredge.com") && url.includes("/energy")) {
+        energyUrl = url;
+        const values = [...energy].sort(([a], [b]) => a - b)
+          .map(([ms, value]) => ({ date: formatSiteTime(new Date(ms), TZ), value }));
+        return Response.json({ energy: { timeUnit: "QUARTER_OF_AN_HOUR", unit: "Wh", values } });
+      }
+      return realFetch(input, init);
+    }) as typeof fetch;
+
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
+    configureApp(app);
+    await app.init();
+    http = request(app.getHttpServer());
+    const reg = await http
+      .post("/api/v1/auth/register")
+      .send({ email: `owner.${run}@e2e.test`, password: "Sup3rSecret!pw", fullName: "E2E owner" })
+      .expect(201);
+    owner = `Bearer ${reg.body.data.accessToken}`;
+    const site = await http
+      .post("/api/v1/sites")
+      .set("authorization", owner)
+      .send({ siteName: "Sync roof", address: "1 Test St", latitude: 32.08, longitude: 34.78, timezone: TZ })
+      .expect(201);
+    siteId = site.body.data.id;
+  });
+
+  afterAll(async () => {
+    global.fetch = realFetch;
+    if (!app) return;
+    await app.get(PrismaService).user.deleteMany({ where: { email: { endsWith: `.${run}@e2e.test` } } });
+    await app.close();
+  });
+
+  const connect = (body: object) =>
+    http.post("/api/v1/telemetry/connections").set("authorization", owner).send({ siteId, apiKey: "e2e-key", ...body }).expect(201);
+  const sync = () => http.post(`/api/v1/telemetry/connections/${siteId}/sync`).set("authorization", owner).expect(201);
+  const solarEdgeWh = async () =>
+    (await app.get(PrismaService).telemetryReading.findMany({ where: { siteId, source: "solaredge" }, orderBy: { timestamp: "asc" } }))
+      .map((r) => [r.timestamp.getTime(), r.productionWh]);
+
+  it("stores a real inverter's readings where a simulated one was connected before", async () => {
+    await connect({ vendor: "mock" });
+    const prisma = app.get(PrismaService);
+    const simulated = await prisma.telemetryReading.count({ where: { siteId, source: "mock" } });
+    expect(simulated).toBeGreaterThan(0);
+
+    energy = new Map([[noon, 0], [noon + QUARTER, 400], [current, 50]]);
+    await connect({ vendor: "solaredge", externalSystemId: "77" });
+    // The new inverter gets its own 7-day backfill, and the interval in progress waits.
+    const start = new URL(energyUrl).searchParams.get("startTime") as string;
+    expect(Date.parse(`${start.replace(" ", "T")}Z`)).toBeLessThan(now - 6 * 24 * 60 * 60_000);
+    expect(await solarEdgeWh()).toEqual([[noon, 0], [noon + QUARTER, 400]]);
+    expect(await prisma.telemetryReading.count({ where: { siteId, source: "mock" } })).toBe(simulated);
+
+    // Only the connected inverter is shown.
+    const readings = await http.get(`/api/v1/telemetry/sites/${siteId}/readings?hours=168`).set("authorization", owner).expect(200);
+    expect(readings.body.data.map((r: { source: string }) => r.source)).toEqual(["solaredge", "solaredge"]);
+  });
+
+  it("corrects a stored zero and fills yesterday's late readings on the next sync", async () => {
+    energy = new Map([[noon, 500], [noon + QUARTER, null], [noon + 2 * QUARTER, 300]]);
+    const result = await sync();
+    expect(result.body.data).toEqual({ inserted: 2 });
+    // An interval without a value keeps what was stored.
+    expect(await solarEdgeWh()).toEqual([[noon, 500], [noon + QUARTER, 400], [noon + 2 * QUARTER, 300]]);
+  });
+
+  it("never mixes sources after a disconnect", async () => {
+    await http.delete(`/api/v1/telemetry/connections/${siteId}`).set("authorization", owner);
+    const readings = await http.get(`/api/v1/telemetry/sites/${siteId}/readings?hours=168`).set("authorization", owner).expect(200);
+    expect(new Set(readings.body.data.map((r: { source: string }) => r.source))).toEqual(new Set(["solaredge"]));
+  });
+});

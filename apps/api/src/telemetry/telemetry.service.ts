@@ -2,10 +2,11 @@ import { BadRequestException, Injectable, Logger, NotFoundException } from "@nes
 import { SitesService } from "../domain/sites/sites.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ConnectorFactory } from "./connectors/connector.factory";
-import { InverterVendorId } from "./connectors/inverter-connector.interface";
+import { IntervalReading, InverterVendorId } from "./connectors/inverter-connector.interface";
 import { localDayOf } from "./connectors/site-time";
 import { decryptCredential, encryptCredential } from "./credential-crypto";
 import { CreateConnectionDto } from "./dto/create-connection.dto";
+import { readingChanges } from "./reading-changes";
 
 /** Connection shape safe to return to clients (no credentials). */
 export interface ConnectionView {
@@ -33,24 +34,17 @@ const BACKFILL_DAYS = 7;
 const SYNC_OVERLAP_MS = 60 * 60 * 1000;
 
 /**
- * Which readings a sync fetches. Incremental vendors fetch from the last sync
- * minus an overlap. Whole-day vendors (PVOutput) re-fetch from the start of
- * yesterday (or of the backfill) to the end of today, and that window is
- * replaced.
+ * Start of the readings a sync asks for: whole local days, from yesterday or,
+ * after a longer break, from the day of the last sync. Vendors correct
+ * intervals and receive late uploads, so the recent days are always read again.
  */
-export function syncWindow(input: {
-  lastSyncAt: Date | null;
-  until: Date;
-  replacesWholeDays: boolean;
-  timeZone: string;
-}): { since: Date; replaceUntil: Date | null } {
-  const since = input.lastSyncAt
-    ? new Date(input.lastSyncAt.getTime() - SYNC_OVERLAP_MS)
-    : new Date(input.until.getTime() - BACKFILL_DAYS * 24 * 60 * 60 * 1000);
-  if (!input.replacesWholeDays) return { since, replaceUntil: null };
-  const yesterday = localDayOf(new Date(localDayOf(input.until, input.timeZone).start.getTime() - 1), input.timeZone);
-  const from = since < yesterday.start ? localDayOf(since, input.timeZone).start : yesterday.start;
-  return { since: from, replaceUntil: localDayOf(input.until, input.timeZone).end };
+export function syncSince(input: { lastSyncAt: Date | null; until: Date; timeZone: string }): Date {
+  const { lastSyncAt, until, timeZone } = input;
+  const since = lastSyncAt
+    ? new Date(lastSyncAt.getTime() - SYNC_OVERLAP_MS)
+    : new Date(until.getTime() - BACKFILL_DAYS * 24 * 60 * 60 * 1000);
+  const yesterday = localDayOf(new Date(localDayOf(until, timeZone).start.getTime() - 1), timeZone);
+  return since < yesterday.start ? localDayOf(since, timeZone).start : yesterday.start;
 }
 
 @Injectable()
@@ -75,21 +69,28 @@ export class TelemetryService {
       throw new BadRequestException(verify.error ?? "Inverter verification failed.");
     }
 
+    const externalSystemId = dto.externalSystemId ?? null;
+    const previous = await this.prisma.inverterConnection.findUnique({ where: { siteId: dto.siteId } });
+    const switched = previous !== null &&
+      (previous.vendor !== dto.vendor || previous.externalSystemId !== externalSystemId);
+
     const record = await this.prisma.inverterConnection.upsert({
       where: { siteId: dto.siteId },
       create: {
         siteId: dto.siteId,
         vendor: dto.vendor,
-        externalSystemId: dto.externalSystemId ?? null,
+        externalSystemId,
         apiKeyEncrypted: encryptCredential(dto.apiKey),
         status: "active"
       },
       update: {
         vendor: dto.vendor,
-        externalSystemId: dto.externalSystemId ?? null,
+        externalSystemId,
         apiKeyEncrypted: encryptCredential(dto.apiKey),
         status: "active",
-        lastError: null
+        lastError: null,
+        // Another inverter starts with its own backfill.
+        ...(switched ? { lastSyncAt: null } : {})
       }
     });
 
@@ -142,12 +143,7 @@ export class TelemetryService {
     const connector = this.connectorFactory.forVendor(connection.vendor as InverterVendorId);
     const until = new Date();
     const siteTimeZone = await this.siteTimeZone(siteId);
-    const window = syncWindow({
-      lastSyncAt: connection.lastSyncAt,
-      until,
-      replacesWholeDays: connector.replacesWholeDays === true,
-      timeZone: siteTimeZone
-    });
+    const since = syncSince({ lastSyncAt: connection.lastSyncAt, until, timeZone: siteTimeZone });
 
     try {
       const readings = await connector.fetchReadings(
@@ -155,56 +151,82 @@ export class TelemetryService {
           apiKey: decryptCredential(connection.apiKeyEncrypted),
           externalSystemId: connection.externalSystemId ?? undefined
         },
-        window.since,
+        since,
         until,
         { siteTimeZone }
       );
-      const rows = readings.map((r) => ({
-        siteId,
-        timestamp: r.timestamp,
-        productionWh: r.productionWh,
-        intervalMinutes: r.intervalMinutes,
-        source: connection.vendor
-      }));
+      const inserted = await this.storeReadings(siteId, connection.vendor, readings, {
+        since,
+        replacesWholeDays: connector.replacesWholeDays === true,
+        firstImport: connection.lastSyncAt === null,
+        timeZone: siteTimeZone
+      });
 
-      let inserted = 0;
-      // An empty answer never wipes stored days.
-      if (window.replaceUntil && rows.length > 0) {
-        // Whole local days are re-imported, so this vendor's rows in them are
-        // replaced, never merged (late uploads and re-cut intervals).
-        const [, created] = await this.prisma.$transaction([
-          this.prisma.telemetryReading.deleteMany({
-            where: { siteId, source: connection.vendor, timestamp: { gte: window.since, lt: window.replaceUntil } }
-          }),
-          this.prisma.telemetryReading.createMany({ data: rows, skipDuplicates: true })
-        ]);
-        inserted = created.count;
-      } else if (!window.replaceUntil && rows.length > 0) {
-        const result = await this.prisma.telemetryReading.createMany({ data: rows, skipDuplicates: true });
-        inserted = result.count;
-      }
-
-      await this.prisma.inverterConnection.update({
-        where: { siteId },
+      // Only the connection this sync read: the owner may have switched
+      // inverters meanwhile, and the new one still needs its backfill.
+      await this.prisma.inverterConnection.updateMany({
+        where: { siteId, vendor: connection.vendor, externalSystemId: connection.externalSystemId },
         data: { status: "active", lastSyncAt: until, lastError: null }
       });
       return { inserted };
     } catch (error) {
       const message = error instanceof Error ? error.message : "unknown sync error";
-      await this.prisma.inverterConnection.update({
-        where: { siteId },
+      await this.prisma.inverterConnection.updateMany({
+        where: { siteId, vendor: connection.vendor, externalSystemId: connection.externalSystemId },
         data: { status: "error", lastError: message }
       });
       throw new BadRequestException(`Telemetry sync failed: ${message}`);
     }
   }
 
+  /** Write a vendor's answer over its own stored rows; other vendors' rows are never touched. */
+  private async storeReadings(
+    siteId: string,
+    source: InverterVendorId,
+    fetched: IntervalReading[],
+    options: { since: Date; replacesWholeDays: boolean; firstImport: boolean; timeZone: string }
+  ): Promise<number> {
+    if (fetched.length === 0) return 0;
+    return this.prisma.$transaction(async (tx) => {
+      // One writer per site: a manual sync can overlap the scheduled one.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`telemetry:${siteId}`}))`;
+      const stored = await tx.telemetryReading.findMany({
+        where: { siteId, source, timestamp: { gte: options.since } },
+        orderBy: { timestamp: "asc" },
+        select: { id: true, timestamp: true, productionWh: true, intervalMinutes: true }
+      });
+      const { deleteIds, create, keptDays } = readingChanges({ stored, fetched, ...options });
+      if (keptDays.length > 0) {
+        this.logger.warn(`Site ${siteId}: ${source} answered less than is stored; kept days from ${keptDays.map((d) => d.toISOString()).join(", ")}`);
+      }
+      if (deleteIds.length > 0) await tx.telemetryReading.deleteMany({ where: { id: { in: deleteIds } } });
+      const created = await tx.telemetryReading.createMany({
+        data: create.map((r) => ({
+          siteId,
+          source,
+          timestamp: r.timestamp,
+          productionWh: r.productionWh,
+          intervalMinutes: r.intervalMinutes
+        })),
+        skipDuplicates: true
+      });
+      return created.count;
+    });
+  }
+
   async getReadings(siteId: string, requesterId: string | undefined, hours: number) {
     await this.sitesService.findOne(siteId, requesterId);
     const clamped = Math.min(Math.max(hours, 1), 24 * BACKFILL_DAYS);
     const since = new Date(Date.now() - clamped * 60 * 60 * 1000);
+    // One inverter's readings: the connected one's, or the last imported one's after a disconnect.
+    const connection = await this.prisma.inverterConnection.findUnique({ where: { siteId }, select: { vendor: true } });
+    const source = connection?.vendor ?? (await this.prisma.telemetryReading.findFirst({
+      where: { siteId },
+      orderBy: { createdAt: "desc" },
+      select: { source: true }
+    }))?.source;
     const readings = await this.prisma.telemetryReading.findMany({
-      where: { siteId, timestamp: { gte: since } },
+      where: { siteId, source, timestamp: { gte: since } },
       orderBy: { timestamp: "asc" },
       select: { timestamp: true, productionWh: true, intervalMinutes: true, source: true }
     });
@@ -236,12 +258,12 @@ export class TelemetryService {
     const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const [latest, sum] = await Promise.all([
       this.prisma.telemetryReading.findFirst({
-        where: { siteId },
+        where: { siteId, source: connection.vendor },
         orderBy: { timestamp: "desc" },
         select: { timestamp: true }
       }),
       this.prisma.telemetryReading.aggregate({
-        where: { siteId, timestamp: { gte: dayAgo } },
+        where: { siteId, source: connection.vendor, timestamp: { gte: dayAgo } },
         _sum: { productionWh: true }
       })
     ]);

@@ -346,7 +346,8 @@ model TelemetryReading {
 
   createdAt DateTime @default(now())
 
-  @@unique([siteId, timestamp])
+  // Per source: a replaced or simulated inverter never blocks the current one.
+  @@unique([siteId, source, timestamp])
   @@index([siteId, timestamp(sort: Desc)])
 }
 

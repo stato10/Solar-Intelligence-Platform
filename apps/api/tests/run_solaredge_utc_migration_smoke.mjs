@@ -51,6 +51,9 @@ try {
   const db = new pg.Client({ connectionString: testUrl.toString() });
   await db.connect();
   try {
+    // The migration ran while readings were unique per moment, before the key included the source.
+    await db.query(`DROP INDEX "TelemetryReading_siteId_source_timestamp_key"`);
+    await db.query(`CREATE UNIQUE INDEX "TelemetryReading_siteId_timestamp_key" ON "TelemetryReading"("siteId", "timestamp")`);
     await db.query(`INSERT INTO "User" ("id","email","fullName","updatedAt") VALUES ('u1','m@example.test','m',now())`);
     await db.query(`INSERT INTO "Site" ("id","userId","siteName","address","latitude","longitude","timezone","updatedAt") VALUES
       ('ny','u1','ny','a',0,0,'America/New_York',now()),

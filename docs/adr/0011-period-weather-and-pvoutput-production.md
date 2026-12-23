@@ -97,3 +97,14 @@ meaningful above roughly 15 % of the expectation; trends over several days are m
 4. [ ] `lossPeriod` in the dashboard context and the evaluator; tests.
 5. [ ] Backtest script; run it in an environment that can reach the hosts.
 6. [ ] Revisit when: X7 (forecast router) gives a day-specific expected value instead of the benchmark day.
+
+## Amendment (2026-12-23): one rule for storing readings
+- Every sync reads yesterday and today again, for every vendor. A vendor's answer changes only what it
+  covers: intervals are corrected one by one, and a whole-day vendor's day is replaced unless the answer
+  stops earlier and holds less energy than the stored day.
+- `TelemetryReading` is unique per `(siteId, source, timestamp)`. Another inverter's rows are kept, not
+  deleted, and every reader filters by the connected vendor.
+- Cost: a wrong value that a vendor sends for a covered interval does overwrite the stored one until the
+  vendor corrects it, within the two days that are read again.
+- Cost: when an owner deletes a wrong last record on PVOutput, the shorter day looks cut short and is
+  kept (logged as a warning). Disconnecting and connecting again imports the last 7 days as they are.

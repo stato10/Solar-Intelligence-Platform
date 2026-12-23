@@ -28,8 +28,8 @@ interface SolarEdgeDetailsResponse {
  * SolarEdge Monitoring API adapter.
  * Docs: https://knowledge-center.solaredge.com/sites/kc/files/se_monitoring_api.pdf
  *
- * Each scheduled sync fetches details (timezone) and energy: 192 requests/day
- * per site at 15-minute intervals, before manual syncs or connection checks.
+ * Each scheduled sync fetches details (timezone) and energy (yesterday
+ * and today in one call, for late uploads): 192 requests/day per site, before manual syncs or connection checks.
  */
 @Injectable()
 export class SolarEdgeConnector implements InverterConnector {
@@ -101,7 +101,8 @@ export class SolarEdgeConnector implements InverterConnector {
         productionWh: v.value,
         intervalMinutes: 15
       }))
-      .filter((reading) => reading.timestamp >= since && reading.timestamp <= until)
+      // The interval in progress is not complete yet; the next sync reads it.
+      .filter((r) => r.timestamp >= since && r.timestamp.getTime() + r.intervalMinutes * 60_000 <= until.getTime())
       .sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
   }
 
