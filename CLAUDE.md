@@ -47,7 +47,7 @@ Checks (what CI runs, plus the smoke scripts):
 
 ```bash
 npm run lint:web && npm run build:web && node apps/web/tests/card-grid.mjs && node apps/web/tests/inverter-vendors.mjs && node apps/web/tests/site-selector.mjs && node apps/web/tests/loss-card.mjs && node apps/web/tests/production-alert.mjs && node apps/web/tests/production-comparison.mjs && node apps/web/tests/batteries.mjs && node apps/web/tests/text-size.mjs
-npm --workspace @sip/api run prisma:generate && npm run lint:api && npm run build:api   # lint:api = tsc --noEmit
+npm --workspace @sip/api run prisma:generate && npm run lint:api && node --test apps/api/tests/alignment.test.cjs && npm run build:api   # lint:api = tsc --noEmit
 python -m py_compile apps/engine/src/main.py && python apps/engine/tests/run_golden.py
 # Need a running API + engine:
 python apps/api/tests/run_engine_contract_smoke.py

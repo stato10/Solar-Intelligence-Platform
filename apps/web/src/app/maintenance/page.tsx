@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SiteWithoutSystemError } from "@/lib/api/dashboard";
 import { SiteWithoutSystemState } from "@/components/layout/SiteWithoutSystemState";
 import type { AiInsightContractOutput, DashboardAggregateData } from "@/lib/contracts";
@@ -184,8 +185,16 @@ export default async function MaintenancePage() {
           <div>
             <h2 className="text-base font-semibold">No maintenance concerns right now</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              All maintenance signals are within normal range. We&apos;ll surface new concerns here the moment the engine detects them.
+              {vm.soiling.known
+                ? "All maintenance signals are within normal range."
+                : "Dirt on the panels is not estimated, because the last cleaning date is unknown."}{" "}
+              We&apos;ll surface new concerns here the moment the engine detects them.
             </p>
+            {!vm.soiling.known && (
+              <Link href="/settings" className="mt-2 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline">
+                Add your last cleaning date in Settings
+              </Link>
+            )}
           </div>
         </article>
       )}

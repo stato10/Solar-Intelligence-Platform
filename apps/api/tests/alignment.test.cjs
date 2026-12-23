@@ -62,7 +62,10 @@ test('intelligence keeps zero measured and uses estimation only for missing or i
     { simulate: () => [] }, { generateRecommendations: () => [] }
   );
   for (const actualKwh of [0, 5, undefined, null, NaN, Infinity, -1]) {
-    service.evaluate({ benchmark: { expectedProductionKwh: 10 }, engineContext: { actualKwh }, selfConsumption: {} });
+    service.evaluate({
+      benchmark: { expectedProductionKwh: 10 }, engineContext: { actualKwh }, selfConsumption: {},
+      soiling: { estimatedLossPercent: 0, cleaningRecommended: false }, heat: { estimatedLossPercent: 0 }
+    });
     const measured = actualKwh === 0 || actualKwh === 5;
     assert.equal(received.mode, measured ? 'real' : 'estimated');
     assert.equal(received.actualKwh, measured ? actualKwh : 7);

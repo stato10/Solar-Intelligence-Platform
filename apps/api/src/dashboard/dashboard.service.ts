@@ -31,6 +31,8 @@ export interface AggregateOptions {
   persistence?: AggregatePersistence;
   /** Server-loaded from the site's solar system; never from the request body. */
   lastCleaningDate?: string | Date | null;
+  /** When the owner last edited the system; a snapshot from before that is not reused. */
+  systemUpdatedAt?: string;
 }
 
 @Injectable()
@@ -63,7 +65,16 @@ export class DashboardService {
       ? await this.snapshotWriter.getCurrentSnapshot(payload.siteId)
       : null;
 
-    if (existingSnapshot && this.freshnessPolicy.isFresh(existingSnapshot.fetchedAt, "weather_current")) {
+    const editedSince =
+      options.systemUpdatedAt !== undefined &&
+      existingSnapshot !== null &&
+      existingSnapshot.fetchedAt < new Date(options.systemUpdatedAt);
+
+    if (
+      existingSnapshot &&
+      !editedSince &&
+      this.freshnessPolicy.isFresh(existingSnapshot.fetchedAt, "weather_current")
+    ) {
       const cachedAggregate = existingSnapshot.aggregateJson as Record<string, unknown> | null;
 
       if (cachedAggregate) {
@@ -224,7 +235,8 @@ export class DashboardService {
           weatherSnapshot,
           solarBaseline,
           response,
-          engineData
+          engineData,
+          new Date(startedAt)
         ).catch((err) => {
           this.logger.error(
             `Failed to persist snapshot for site ${payload.siteId}: ${
@@ -303,7 +315,8 @@ export class DashboardService {
     weatherSnapshot: any,
     solarBaseline: any,
     aggregateResponse: any,
-    engineData: any
+    engineData: any,
+    inputsReadAt: Date
   ) {
     // Stateless aggregate calls may reference site ids that are not persisted
     // (e.g. anonymous demo payloads) — skip persistence instead of violating FKs.
@@ -316,6 +329,8 @@ export class DashboardService {
     // Save current snapshot
     await this.snapshotWriter.saveCurrentSnapshot({
       siteId,
+      // When the inputs were read, so an edit made during the build still counts as newer.
+      fetchedAt: inputsReadAt,
       weatherJson: weatherSnapshot ?? {},
       solarJson: solarBaseline ?? {},
       aggregateJson: aggregateResponse
@@ -334,7 +349,8 @@ export class DashboardService {
         expectedKwh: benchmark.expectedProductionKwh ?? 0,
         actualKwh: benchmark.actualProductionKwh ?? 0,
         deviationPercent: benchmark.productionDeviationPercent ?? 0,
-        soilingScore: soiling?.score,
+        // The score is only a placeholder when dirt is not estimated.
+        soilingScore: soiling?.basis === "unknown" ? null : soiling?.score,
         heatScore: heat?.score,
         dailySavings: financial?.dailyEstimatedSavings
       });

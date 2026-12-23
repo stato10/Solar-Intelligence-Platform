@@ -7,7 +7,6 @@ const base: LossEvaluationInput = {
   selfConsumptionRatio: 0.5,
   tariff: { currency: "ILS", importRate: 0.6, exportRate: 0.2 },
   factors: { radiation: 1, cloud: 0.9, temperature: 0.95, dust: 0.98, soiling: 0.96 },
-  hasHistoricalData: true,
   weather: { source: "observed", basis: "period" },
   weatherAdjustedExpectedKwh: 34.2
 };
@@ -134,5 +133,26 @@ describe("LossEngine", () => {
     [{ actualKwh: Number.NaN }]
   ])("returns null for %j", (override) => {
     expect(new LossEngine().calculateLoss({ ...base, ...override })).toBeNull();
+  });
+});
+
+describe("loss confidence (X47)", () => {
+  const levels = (input: Partial<LossEvaluationInput>) => {
+    const loss = new LossEngine().calculateLoss({ ...base, ...input });
+    return [loss?.confidence, loss?.causeConfidence];
+  };
+
+  it("is high only for a measured day with its own weather", () => {
+    expect(levels({})).toEqual(["high", "medium"]);
+  });
+
+  it("is medium for measured production without that day's weather", () => {
+    expect(levels({ weather: { source: "observed", basis: "current_snapshot" } })).toEqual(["medium", "low"]);
+    expect(levels({ weather: { source: "defaulted", basis: "current_snapshot" } })).toEqual(["medium", "low"]);
+  });
+
+  it("is low for estimated production, with or without observed weather", () => {
+    expect(levels({ mode: "estimated" })).toEqual(["low", "low"]);
+    expect(levels({ mode: "estimated", weather: { source: "defaulted", basis: "current_snapshot" } })).toEqual(["low", "low"]);
   });
 });

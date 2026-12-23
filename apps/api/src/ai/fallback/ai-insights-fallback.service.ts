@@ -236,6 +236,7 @@ export class AiInsightsFallbackService {
   private buildMaintenanceInsights(input: AiInsightContractInput | AiInsightContractInputV3): InsightItem[] {
     const insights: InsightItem[] = [];
     const { soiling, heat, risks } = input.aggregate;
+    const soilingKnown = soiling.basis !== "unknown";
 
     insights.push({
       id: "maintenance-soiling-signal",
@@ -243,19 +244,23 @@ export class AiInsightsFallbackService {
       title: "Soiling maintenance signal",
       message: soiling.cleaningRecommended
         ? "Cleaning is recommended based on deterministic soiling signal."
-        : "No immediate cleaning action is required from deterministic soiling signal.",
+        : soilingKnown
+          ? "No immediate cleaning action is required from deterministic soiling signal."
+          : `${soiling.explanation}. Add the date in Settings to get cleaning advice.`,
       severity: soiling.cleaningRecommended
         ? this.severityFromLossPercent(soiling.estimatedLossPercent)
         : "low",
-      confidence: "high",
+      confidence: soilingKnown ? "high" : "low",
       actionability: "scheduled",
-      reason: this.reason("Soiling output explicitly provides cleaning recommendation.", [
-        "soiling.cleaningRecommended",
-        "soiling.score",
-        "soiling.estimatedLossPercent",
-        "soiling.recommendedCleaningDate",
-        "soiling.explanation"
-      ]),
+      reason: soilingKnown
+        ? this.reason("Soiling output explicitly provides cleaning recommendation.", [
+            "soiling.cleaningRecommended",
+            "soiling.score",
+            "soiling.estimatedLossPercent",
+            "soiling.recommendedCleaningDate",
+            "soiling.explanation"
+          ])
+        : this.reason("No cleaning date is stored, so there is no soiling estimate.", ["soiling.explanation"]),
       requiresPurchase: false
     });
 
@@ -487,7 +492,10 @@ export class AiInsightsFallbackService {
       withoutUpgradeItems.push({
         id: "savings-without-upgrade-maintenance-leakage",
         title: "Maintenance-related leakage",
-        message: `Soiling loss is ${soiling.estimatedLossPercent.toFixed(2)}% and heat loss is ${heat.estimatedLossPercent.toFixed(2)}%. Maintenance actions can recover part of current losses without upgrades.`,
+        message:
+          soiling.basis === "unknown"
+            ? `Heat loss is ${heat.estimatedLossPercent.toFixed(2)}%. Dirt is not estimated, because the last cleaning date is unknown.`
+            : `Soiling loss is ${soiling.estimatedLossPercent.toFixed(2)}% and heat loss is ${heat.estimatedLossPercent.toFixed(2)}%. Maintenance actions can recover part of current losses without upgrades.`,
         severity:
           hasSoilingLeakage && hasHeatLeakage
             ? "high"
@@ -498,7 +506,9 @@ export class AiInsightsFallbackService {
         actionability: "scheduled",
         reason: this.reason(
           "Leakage signal comes directly from deterministic soiling and heat loss metrics.",
-          ["soiling.estimatedLossPercent", "heat.estimatedLossPercent", "soiling.cleaningRecommended"]
+          soiling.basis === "unknown"
+            ? ["heat.estimatedLossPercent"]
+            : ["soiling.estimatedLossPercent", "heat.estimatedLossPercent", "soiling.cleaningRecommended"]
         )
       });
     }

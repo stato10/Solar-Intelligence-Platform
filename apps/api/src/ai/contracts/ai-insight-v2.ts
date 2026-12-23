@@ -146,6 +146,8 @@ export interface AiInsightContractInput {
   };
   aggregate: {
     soiling: {
+      /** "unknown": dirt is not estimated and the numbers are placeholders. */
+      basis?: "cleaning_date" | "unknown";
       score: number;
       estimatedLossPercent: number;
       cleaningRecommended: boolean;
@@ -286,6 +288,8 @@ export interface CanonicalAggregateAiSource {
   generatedAt: string;
   source: "DASHBOARD_AGGREGATED_V1";
   soiling: {
+    /** "unknown": dirt is not estimated and the numbers are placeholders. */
+    basis?: "cleaning_date" | "unknown";
     score: number;
     estimatedLossPercent: number;
     cleaningRecommended: boolean;

@@ -232,6 +232,8 @@ export interface EngineCalculateV1Response {
     expectedMonthlyKwh: number;
   };
   soiling: {
+    /** "unknown": no cleaning date, so dirt is not estimated (score 100 and loss 0 are placeholders). */
+    basis: "cleaning_date" | "unknown";
     score: number;
     estimatedLossPercent: number;
     cleaningRecommended: boolean;

@@ -20,14 +20,16 @@ const {productionComparison} = load('lib/view-models/production-comparison.ts');
 
 const benchmark = {expectedProductionKwh: 20, actualProductionKwh: 19, productionDeviationPercent: -5,
   performanceStatus: 'good', insight: 'x'};
-const estimated = productionComparison({benchmark});
+const soiling = {basis: 'cleaning_date'};
+const estimated = productionComparison({benchmark, soiling});
 assert.equal(estimated.measured, false);
 assert.equal(estimated.productionLabel, 'Estimated after losses');
 assert.equal(estimated.productionText, '19.0 kWh');
 assert.equal(estimated.performanceStatus, 'estimated', 'no verdict without a measurement');
 assert.match(estimated.insight, /Estimated from dirt and heat/);
+assert.match(productionComparison({benchmark, soiling: {basis: 'unknown'}}).insight, /dirt is not estimated/);
 
-const day = (actual, extra = {}) => ({benchmark, intelligence: {lossBreakdown: {mode: 'real', periodDate: '2026-12-22',
+const day = (actual, extra = {}) => ({benchmark, soiling, intelligence: {lossBreakdown: {mode: 'real', periodDate: '2026-12-22',
   attribution: {available: true, weatherAdjustedExpectedKwh: 19.9, weatherErrorKwh: 0.1, equipmentCorrectionKwh: 19.9 - actual,
     weatherErrorIls: 0, equipmentCorrectionIls: 0}, ...extra}}});
 const low = productionComparison(day(4));
@@ -45,6 +47,6 @@ assert.doesNotMatch(high.insight, /match/);
 
 // No split, or a failed calculation: back to the labelled estimate.
 assert.equal(productionComparison(day(4, {attribution: {available: false, reason: 'weather_unknown'}})).measured, false);
-assert.equal(productionComparison({benchmark, intelligence: {lossBreakdown: {error: true, message: '', mode: 'forecast'}}}).measured, false);
+assert.equal(productionComparison({benchmark, soiling, intelligence: {lossBreakdown: {error: true, message: '', mode: 'forecast'}}}).measured, false);
 
 console.log('production comparison tests: ok');

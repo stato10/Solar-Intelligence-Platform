@@ -108,7 +108,7 @@ export function LossIntelligenceCard({ lossBreakdown, className = "" }: LossInte
               <div className="mt-4 p-3 bg-indigo-500/10 border border-indigo-500/20 rounded-lg">
                 <p className="text-sm text-indigo-700 dark:text-indigo-300 font-medium tracking-wide">Confidence: {confidence.toUpperCase()}</p>
                 <div className="flex items-center justify-between mt-1">
-                  <p className="text-sm font-bold text-indigo-700 dark:text-indigo-400">Upgrade to High accuracy</p>
+                  <p className="text-sm font-bold text-indigo-700 dark:text-indigo-400">Measured production gives a more reliable figure</p>
                   <a href="#connect" className="text-xs font-bold text-white bg-indigo-600 px-3 py-1 rounded-md hover:bg-indigo-500 transition-colors">
                     Connect System
                   </a>

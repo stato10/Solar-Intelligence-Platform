@@ -8,11 +8,12 @@
     "expectedMonthlyKwh": 660.0
   },
   "soiling": {
+    "basis": "unknown",
     "score": 100.0,
     "estimatedLossPercent": 0.0,
     "cleaningRecommended": false,
     "recommendedCleaningDate": null,
-    "explanation": "Soiling risk is within acceptable range"
+    "explanation": "The last cleaning date is unknown, so dirt is not estimated"
   },
   "heat": {
     "score": 100.0,
@@ -57,7 +58,7 @@
     "production_deviation_percent": 0.0,
     "export_deviation_percent": -3.1,
     "performance_status": "good",
-    "insight": "Estimated from dirt and heat losses; no inverter readings are used here."
+    "insight": "Estimated from heat loss; dirt is not estimated; no inverter readings are used here."
   },
   "self_consumption": {
     "recommended_usage_window": {

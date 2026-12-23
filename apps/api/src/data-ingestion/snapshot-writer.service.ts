@@ -53,6 +53,7 @@ export class SnapshotWriterService {
    */
   async saveCurrentSnapshot(params: {
     siteId: string;
+    fetchedAt: Date;
     weatherJson: any;
     solarJson: any;
     aggregateJson: any;
@@ -62,7 +63,7 @@ export class SnapshotWriterService {
       return await this.prisma.siteCurrentSnapshot.upsert({
         where: { siteId: params.siteId },
         update: {
-          fetchedAt: new Date(),
+          fetchedAt: params.fetchedAt,
           weatherJson: params.weatherJson,
           solarJson: params.solarJson,
           aggregateJson: params.aggregateJson,
@@ -70,7 +71,7 @@ export class SnapshotWriterService {
         },
         create: {
           siteId: params.siteId,
-          fetchedAt: new Date(),
+          fetchedAt: params.fetchedAt,
           weatherJson: params.weatherJson,
           solarJson: params.solarJson,
           aggregateJson: params.aggregateJson,
@@ -94,7 +95,7 @@ export class SnapshotWriterService {
     expectedKwh: number;
     actualKwh: number;
     deviationPercent: number;
-    soilingScore?: number;
+    soilingScore?: number | null;
     heatScore?: number;
     dailySavings?: number;
   }) {

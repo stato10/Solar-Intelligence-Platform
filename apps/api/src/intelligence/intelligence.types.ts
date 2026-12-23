@@ -126,6 +126,8 @@ export interface IntelligenceInput {
     expectedMonthlyKwh: number;
   };
   soiling: {
+    /** "unknown": no cleaning date, so dirt is not estimated (score 100 and loss 0 are placeholders). Missing on older snapshots. */
+    basis?: "cleaning_date" | "unknown";
     score: number;
     estimatedLossPercent: number;
     cleaningRecommended: boolean;

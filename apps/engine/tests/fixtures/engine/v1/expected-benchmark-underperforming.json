@@ -8,11 +8,12 @@
     "expectedMonthlyKwh": 600.0
   },
   "soiling": {
-    "score": 54.95,
-    "estimatedLossPercent": 6.93,
-    "cleaningRecommended": true,
-    "recommendedCleaningDate": "2026-03-20",
-    "explanation": "Moderate soiling risk; preventive cleaning is recommended"
+    "basis": "unknown",
+    "score": 100.0,
+    "estimatedLossPercent": 0.0,
+    "cleaningRecommended": false,
+    "recommendedCleaningDate": null,
+    "explanation": "The last cleaning date is unknown, so dirt is not estimated"
   },
   "heat": {
     "score": 38.26,
@@ -23,13 +24,6 @@
   "risks": {
     "alerts": [
       {
-        "riskType": "soiling",
-        "severity": "moderate",
-        "message": "Estimated soiling loss is elevated",
-        "expectedStart": "2026-03-20T00:00:00Z",
-        "expectedEnd": "2026-03-20T00:00:00Z"
-      },
-      {
         "riskType": "heat",
         "severity": "high",
         "message": "Estimated heat loss is elevated",
@@ -39,20 +33,8 @@
     ]
   },
   "optimization": {
-    "opportunityScore": 46.19,
+    "opportunityScore": 27.02,
     "recommendations": [
-      {
-        "id": "rec-soiling-fx-benchmark-underperforming-2026-03-20",
-        "type": "maintenance",
-        "title": "Schedule panel cleaning",
-        "message": "Moderate to high soiling impact is expected.",
-        "severity": "moderate",
-        "priority": 2,
-        "estimated_value": 6.47,
-        "valid_from": "2026-03-20T00:00:00Z",
-        "valid_until": "2026-03-20T00:00:00Z",
-        "source_module": "soiling"
-      },
       {
         "id": "rec-heat-fx-benchmark-underperforming-2026-03-20",
         "type": "optimization",
@@ -66,25 +48,25 @@
         "source_module": "heat"
       }
     ],
-    "estimatedValue": 20.21
+    "estimatedValue": 13.73
   },
   "financial": {
-    "dailyEstimatedSavings": 2.44,
-    "dailySelfConsumptionValue": 1.97,
-    "dailyExportValue": 0.47,
-    "monthlyEstimatedSavings": 73.2,
-    "yearlyOptimizationPotential": 405.73
+    "dailyEstimatedSavings": 2.66,
+    "dailySelfConsumptionValue": 2.15,
+    "dailyExportValue": 0.51,
+    "monthlyEstimatedSavings": 79.8,
+    "yearlyOptimizationPotential": 258.74
   },
   "benchmark": {
     "production_source": "estimated",
     "expected_production_kwh": 20.0,
-    "actual_production_kwh": 15.67,
+    "actual_production_kwh": 17.06,
     "expected_export_kwh": 4.4,
     "actual_export_kwh": 3.14,
-    "production_deviation_percent": -21.65,
+    "production_deviation_percent": -14.7,
     "export_deviation_percent": -28.64,
     "performance_status": "underperforming",
-    "insight": "Estimated from dirt and heat losses; no inverter readings are used here."
+    "insight": "Estimated from heat loss; dirt is not estimated; no inverter readings are used here."
   },
   "self_consumption": {
     "recommended_usage_window": {

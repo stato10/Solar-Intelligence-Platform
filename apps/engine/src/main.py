@@ -75,49 +75,37 @@ SOILING_RATE_PERCENT_PER_DAY = 0.08
 
 
 def compute_soiling_module(
-    cloud_cover: float,
     precipitation: float,
     generated_at: str,
     days_since_cleaning: int | None = None,
 ) -> dict:
-    # Deterministic heuristic:
-    # - with the last cleaning date: dust accumulates per day since cleaning
-    # - without it: cloud cover and dry periods stand in for accumulation risk
-    # - rain partially mitigates accumulated dust
-    rain_mitigation = precipitation * 0.7
-    if days_since_cleaning is not None:
-        accumulated = max(days_since_cleaning, 0) * SOILING_RATE_PERCENT_PER_DAY
-        estimated_loss = _round2(_clamp(accumulated - rain_mitigation, 0.0, 14.0))
-    else:
-        cloud_component = cloud_cover * 0.05
-        dry_component = 2.5 if precipitation < 0.2 else 0.0
-        estimated_loss = _round2(_clamp(cloud_component + dry_component - rain_mitigation, 0.0, 14.0))
-    score = _round2(_clamp(100.0 - estimated_loss * 6.5, 0.0, 100.0))
+    # Dust accumulates per day since the last cleaning; rain washes part of it off.
+    # Without that date nothing says how dirty the panels are (today's clouds do
+    # not), so no loss is claimed and no cleaning is recommended.
+    if days_since_cleaning is None:
+        return {
+            "basis": "unknown",
+            "score": 100.0,
+            "estimatedLossPercent": 0.0,
+            "cleaningRecommended": False,
+            "recommendedCleaningDate": None,
+            "explanation": "The last cleaning date is unknown, so dirt is not estimated",
+        }
+
+    days = max(days_since_cleaning, 0)
+    estimated_loss = _round2(_clamp(days * SOILING_RATE_PERCENT_PER_DAY - precipitation * 0.7, 0.0, 14.0))
     cleaning_recommended = estimated_loss >= 4.5
-    recommended_cleaning_date = (
-        _date_from_iso(generated_at) if cleaning_recommended else None
-    )
-
-    if days_since_cleaning is not None:
-        days = max(days_since_cleaning, 0)
-        explanation = (
-            f"{days} days since the last cleaning; dust has likely built up"
-            if estimated_loss >= 4.5
-            else f"{days} days since the last cleaning; little dust expected"
-        )
-    elif estimated_loss >= 8:
-        explanation = "High soiling risk driven by sustained cloud cover and low rain cleaning effect"
-    elif estimated_loss >= 4.5:
-        explanation = "Moderate soiling risk; preventive cleaning is recommended"
-    else:
-        explanation = "Soiling risk is within acceptable range"
-
     return {
-        "score": score,
+        "basis": "cleaning_date",
+        "score": _round2(_clamp(100.0 - estimated_loss * 6.5, 0.0, 100.0)),
         "estimatedLossPercent": estimated_loss,
         "cleaningRecommended": cleaning_recommended,
-        "recommendedCleaningDate": recommended_cleaning_date,
-        "explanation": explanation,
+        "recommendedCleaningDate": _date_from_iso(generated_at) if cleaning_recommended else None,
+        "explanation": (
+            f"{days} days since the last cleaning; dust has likely built up"
+            if cleaning_recommended
+            else f"{days} days since the last cleaning; little dust expected"
+        ),
     }
 
 
@@ -376,7 +364,11 @@ def _extract_shiftable_actions(device_profile: dict[str, object]) -> list[str]:
     return ["Run boiler", "Run dishwasher"]
 
 
-def compute_benchmark_module(payload: "BenchmarkInput", production_source: Literal["measured", "estimated"]) -> dict:
+def compute_benchmark_module(
+    payload: "BenchmarkInput",
+    production_source: Literal["measured", "estimated"],
+    dirt_estimated: bool,
+) -> dict:
     expected_production = max(0.0, _safe_float(payload.expected_production_kwh, 0.0))
     actual_production = max(0.0, _safe_float(payload.actual_production_kwh, 0.0))
     expected_export = max(0.0, _safe_float(payload.expected_export_kwh, 0.0))
@@ -406,7 +398,8 @@ def compute_benchmark_module(payload: "BenchmarkInput", production_source: Liter
         status = "good"
         insight = "Production and export are within the expected operating range."
     if production_source == "estimated":
-        insight = "Estimated from dirt and heat losses; no inverter readings are used here."
+        causes = "dirt and heat losses" if dirt_estimated else "heat loss; dirt is not estimated"
+        insight = f"Estimated from {causes}; no inverter readings are used here."
 
     return {
         "production_source": production_source,
@@ -598,7 +591,6 @@ def calculate_v1(payload: EngineCalculateV1Input) -> EngineCalculateV1Output:
     wind_speed = payload.weather.windSpeed if payload.weather.windSpeed is not None else 0.0
 
     soiling = compute_soiling_module(
-        cloud_cover=cloud_cover,
         precipitation=precipitation,
         generated_at=payload.generatedAt,
         days_since_cleaning=payload.maintenance.daysSinceCleaning if payload.maintenance else None,
@@ -663,7 +655,7 @@ def calculate_v1(payload: EngineCalculateV1Input) -> EngineCalculateV1Output:
                 )
             ),
         )
-    benchmark = BenchmarkOutput(**compute_benchmark_module(benchmark_input, production_source))
+    benchmark = BenchmarkOutput(**compute_benchmark_module(benchmark_input, production_source, soiling["basis"] != "unknown"))
 
     self_consumption_input = payload.self_consumption
     if self_consumption_input is None:

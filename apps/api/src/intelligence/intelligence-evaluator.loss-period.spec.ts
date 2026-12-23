@@ -131,14 +131,28 @@ describe("IntelligenceEvaluatorService with a measured day (ADR-0011)", () => {
         }
       }
     });
-    const cleaningOnly = new FinancialEngine().simulate(
+    const battery = new FinancialEngine().simulate(
       result.profit.currentMonthlyIls,
-      result.profit.maintenanceLeakageMonthlyIls,
+      0,
       result.profit.headroomMonthlyIls * 12,
-      { cleaning: true, battery: true, automation: false }
+      { cleaning: false, battery: true, automation: false }
     );
-    expect(result.simulations).toEqual(cleaningOnly);
+    expect(result.simulations).toEqual(battery);
     const dayLoss = (result.lossBreakdown as LossBreakdown).totalMoneyLossIls;
     expect(dayLoss).not.toBeCloseTo(result.profit.maintenanceLeakageMonthlyIls, 2);
+  });
+
+  it("credits cleaning with dirt's share of the leakage only, and with nothing when dirt is not estimated (X46)", () => {
+    const heat = { ...base.heat, estimatedLossPercent: 6 };
+    const simulate = (basis: "cleaning_date" | "unknown", estimatedLossPercent: number) => {
+      const { simulations, profit } = evaluator.evaluate({ ...base, heat, soiling: { ...base.soiling, basis, estimatedLossPercent } });
+      return { ...simulations!, leakage: profit.maintenanceLeakageMonthlyIls, battery: (profit.headroomMonthlyIls * 12 * 0.3) / 12 };
+    };
+    const undated = simulate("unknown", 0);
+    expect(undated.actions).not.toContain("Cleaned Panels");
+    expect(undated.deltaMonthlyIls).toBe(Math.round(undated.battery));
+    const dirty = simulate("cleaning_date", 4);
+    expect(dirty.actions).toContain("Cleaned Panels");
+    expect(Math.abs(dirty.deltaMonthlyIls - (dirty.leakage * 0.4 + dirty.battery))).toBeLessThan(1);
   });
 });

@@ -236,6 +236,7 @@ function buildInitialValues(
       tiltDegrees: solarSystem?.tilt ?? "",
       azimuthDegrees: solarSystem?.azimuth ?? "",
       installationDate: toDateInputValue(solarSystem?.installationDate),
+      lastCleaningDate: toDateInputValue(solarSystem?.lastCleaningDate),
     },
     energyBehavior: {
       typicalAtHome: "evening",

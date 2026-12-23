@@ -17,19 +17,21 @@ export class RecommendationEngine {
   generateRecommendations(
     loss: LossBreakdown | null, 
     financialImpact: SimulationResult | null,
-    selfConsumptionScore: number
+    selfConsumptionScore: number,
+    cleaningRecommended: boolean
   ): EngineRecommendation[] {
     const recommendations: EngineRecommendation[] = [];
 
-    // Rule 1: High Soiling/Dust Loss -> Cleaning Recommendation
-    if (loss && loss.causes.dust && loss.causes.dust > 5) {
+    // Rule 1: High Soiling/Dust Loss -> Cleaning Recommendation. The "dust" cause also
+    // holds faults and default dust values, so the cleaning date must support it.
+    if (cleaningRecommended && loss && loss.causes.dust && loss.causes.dust > 5) {
       recommendations.push({
         id: "rec-cleaning-01",
         type: "cleaning",
         title: "Clean Panels Now",
         message: "High dust accumulation is suppressing production.",
         impactIls: loss.causes.dust * 0.6, // rough estimate based on tariff
-        confidence: loss.confidence,
+        confidence: loss.causeConfidence,
         actionMode: "execute"
       });
     }

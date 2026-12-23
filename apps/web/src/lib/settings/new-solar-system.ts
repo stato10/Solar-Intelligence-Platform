@@ -20,6 +20,7 @@ export interface NewSolarSystemValues {
   panelType: string;
   inverterModel: string;
   installationDate: string;
+  lastCleaningDate: string;
 }
 
 export interface NewSolarSystemPayload {
@@ -33,6 +34,7 @@ export interface NewSolarSystemPayload {
   panelType?: string;
   inverterType?: string;
   installationDate?: string;
+  lastCleaningDate?: string;
 }
 
 const isNumber = (v: number | ""): v is number => typeof v === "number" && Number.isFinite(v);
@@ -62,5 +64,6 @@ export function newSolarSystemPayload(
   if (values.panelType.trim()) payload.panelType = values.panelType.trim();
   if (values.inverterModel.trim()) payload.inverterType = values.inverterModel.trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(values.installationDate)) payload.installationDate = values.installationDate;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(values.lastCleaningDate)) payload.lastCleaningDate = values.lastCleaningDate;
   return { payload };
 }
