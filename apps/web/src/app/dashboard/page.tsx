@@ -8,6 +8,7 @@ import { fetchDeviceProfileBySite } from "@/lib/api/settings-persist";
 import { fetchMarketplaceOpportunities } from "@/lib/api/marketplace";
 import type { MarketplaceOpportunity } from "@/lib/contracts/marketplace";
 import { toDashboardPageViewModel, usableLossBreakdown } from "@/lib/view-models/dashboard";
+import { cleaningRecoverableMonthly } from "@/lib/view-models/cleaning-value";
 import { productionAlertView } from "@/lib/view-models/production-alert";
 import { deriveNavBadgeCounts } from "@/lib/view-models/nav-badges";
 import { partitionDecisionsByPriority } from "@/lib/view-models/energy-decisions";
@@ -199,6 +200,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   // Monthly soiling + heat leakage. The loss card's total is one day (a
   // typical or a measured one), so it must not feed a "/mo" figure (X23).
   const maintenanceLeakage = dashboard?.intelligence?.profit?.maintenanceLeakageMonthlyIls ?? 0;
+  const cleaningRecoverable = dashboard ? cleaningRecoverableMonthly(dashboard, maintenanceLeakage) : 0;
   const mode = lossBreakdown?.mode ?? "forecast";
 
   // --- Action lane routing (spec: docs/redesign/02-dashboard.md §8) ----------
@@ -309,7 +311,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           <DashboardCockpit
             performance={dashboardVm.performance}
             currentMonthlyIls={currentMonthlyIls}
-            maintenanceLeakageMonthlyIls={maintenanceLeakage}
+            cleaningRecoverableMonthlyIls={cleaningRecoverable}
             headroomMonthlyIls={headroomMonthlyIls}
             isEstimated={isEstimated}
             dimmed={replaceHero}

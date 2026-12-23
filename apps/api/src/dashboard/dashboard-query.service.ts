@@ -75,7 +75,8 @@ export class DashboardQueryService {
     const [dashboardData, telemetry, productionMonitoring] = await Promise.all([
       this.dashboardService.aggregate(payload, correlationId, {
         persistence: "site",
-        lastCleaningDate: system.lastCleaningDate
+        lastCleaningDate: system.lastCleaningDate,
+        systemUpdatedAt: system.updatedAt
       }),
       this.telemetryService.getSummary(siteId).catch(() => null),
       this.performanceService.getSummary(siteId).catch((error: unknown) => {

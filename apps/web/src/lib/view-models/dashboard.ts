@@ -105,6 +105,8 @@ export interface MaintenanceSummaryVm {
   soilingScore: string;
   soilingLoss: string;
   cleaningRecommended: boolean;
+  /** False when there is no cleaning date to estimate dirt from. */
+  soilingKnown: boolean;
   cleaningDate: string;
   soilingExplanation: string;
   heatScore: string;
@@ -395,8 +397,9 @@ export function toDashboardPageViewModel(
     },
 
     maintenance: {
-      soilingScore: formatScore(data.soiling.score),
-      soilingLoss: formatPercent(data.soiling.estimatedLossPercent),
+      soilingKnown: data.soiling.basis !== "unknown",
+      soilingScore: data.soiling.basis === "unknown" ? "" : formatScore(data.soiling.score),
+      soilingLoss: data.soiling.basis === "unknown" ? "not estimated" : formatPercent(data.soiling.estimatedLossPercent),
       cleaningRecommended: data.soiling.cleaningRecommended,
       cleaningDate: formatDate(data.soiling.recommendedCleaningDate),
       soilingExplanation: data.soiling.explanation,

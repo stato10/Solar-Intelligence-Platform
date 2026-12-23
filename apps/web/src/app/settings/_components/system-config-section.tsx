@@ -11,7 +11,7 @@
  *   2. Panels      — size (kWp), count, type.
  *   3. Inverter    — brand / model string.
  *   4. Orientation — tilt, azimuth.
- *   5. Installation — install date.
+ *   5. Installation — install date, last cleaning date.
  *
  * Downstream effect: drives baseline production forecasts, soiling
  * expectations, and heat thresholds. Editing any field here will
@@ -44,6 +44,7 @@ export interface SystemConfigFormValues {
   tiltDegrees: number | "";
   azimuthDegrees: number | "";
   installationDate: string; // YYYY-MM-DD
+  lastCleaningDate: string; // YYYY-MM-DD, empty when unknown
 }
 
 export interface SystemConfigSectionProps {
@@ -348,8 +349,8 @@ export function SystemConfigSection({
         <Button asChild variant="outline" className="mt-3 h-auto min-h-10 max-w-full whitespace-normal text-center"><Link href="/upgrades">Continue to data import and battery comparison</Link></Button>
       </div>
       <FormGroup
-        title="Installation"
-        description="Used to project panel aging and surface warranty reminders."
+        title="Installation and cleaning"
+        description="Used to project panel aging, warranty reminders and dirt on the panels."
       >
         <FormRow label="Installation date" htmlFor="install-date">
           <TextInput
@@ -357,6 +358,18 @@ export function SystemConfigSection({
             type="date"
             value={values.installationDate}
             onChange={(e) => update("installationDate", e.target.value)}
+          />
+        </FormRow>
+        <FormRow
+          label="Last panel cleaning"
+          htmlFor="last-cleaning-date"
+          helper="Used to estimate dirt and suggest the next cleaning. Leave empty if you don't know."
+        >
+          <TextInput
+            id="last-cleaning-date"
+            type="date"
+            value={values.lastCleaningDate}
+            onChange={(e) => update("lastCleaningDate", e.target.value)}
           />
         </FormRow>
       </FormGroup>

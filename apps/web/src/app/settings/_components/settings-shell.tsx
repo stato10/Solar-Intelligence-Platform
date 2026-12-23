@@ -29,6 +29,7 @@ import {
   patchSolarSystem,
   patchTariff,
 } from "@/lib/api/settings-persist";
+import { localDateValue, validateLastCleaningDate } from "@/lib/utils/cleaning-date";
 import { useCreateMissingSystem } from "./use-create-missing-system";
 import { SystemConfigSection, type SystemConfigFormValues } from "./system-config-section";
 import { EnergyBehaviorSection, type EnergyBehaviorFormValues } from "./energy-behavior-section";
@@ -160,6 +161,9 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
         );
       }
 
+      const cleaningError = validateLastCleaningDate(values.lastCleaningDate, localDateValue());
+      if (cleaningError) throw new Error(cleaningError);
+
       try {
         // 1) Location → Site
         const sitePatch = {
@@ -183,6 +187,8 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
             panelType: values.panelType.trim() || undefined,
             inverterType: values.inverterModel.trim() || undefined,
             installationDate: toIsoDateOrUndefined(values.installationDate),
+            // Clearing the field removes a wrong date.
+            lastCleaningDate: toIsoDateOrUndefined(values.lastCleaningDate) ?? null,
           };
           if (Object.values(systemPatch).some((v) => v !== undefined)) {
             await patchSolarSystem(systemId, systemPatch);

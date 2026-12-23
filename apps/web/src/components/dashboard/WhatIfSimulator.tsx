@@ -19,11 +19,11 @@ interface SimulationParams {
 function projectMonthly(
   params: SimulationParams,
   currentMonthlyIls: number,
-  maintenanceLeakageMonthlyIls: number,
+  cleaningRecoverableMonthlyIls: number,
   headroomMonthlyIls: number,
 ): number {
   let after = currentMonthlyIls;
-  if (params.cleaning) after += maintenanceLeakageMonthlyIls;
+  if (params.cleaning) after += cleaningRecoverableMonthlyIls;
   if (params.battery) after += (headroomMonthlyIls * 12 * 0.3) / 12;
   if (params.automation) after += (headroomMonthlyIls * 12 * 0.15) / 12;
   return after;
@@ -31,14 +31,14 @@ function projectMonthly(
 
 interface WhatIfSimulatorProps {
   currentMonthlyIls: number;
-  maintenanceLeakageMonthlyIls: number; // Potential from cleaning
+  cleaningRecoverableMonthlyIls: number; // Potential from cleaning; 0 hides the toggle
   headroomMonthlyIls: number; // Potential from battery/automation
   className?: string;
 }
 
 export function WhatIfSimulator({ 
   currentMonthlyIls, 
-  maintenanceLeakageMonthlyIls, 
+  cleaningRecoverableMonthlyIls, 
   headroomMonthlyIls,
   className = "" 
 }: WhatIfSimulatorProps) {
@@ -52,7 +52,7 @@ export function WhatIfSimulator({
   const handleToggle = (toggleId: keyof SimulationParams) => {
     const next = { ...params, [toggleId]: !params[toggleId] };
     const nextDelta =
-      projectMonthly(next, currentMonthlyIls, maintenanceLeakageMonthlyIls, headroomMonthlyIls) -
+      projectMonthly(next, currentMonthlyIls, cleaningRecoverableMonthlyIls, headroomMonthlyIls) -
       currentMonthlyIls;
     track(
       "whatif_toggle_change",
@@ -67,7 +67,7 @@ export function WhatIfSimulator({
   const afterMonthlyIls = projectMonthly(
     params,
     currentMonthlyIls,
-    maintenanceLeakageMonthlyIls,
+    cleaningRecoverableMonthlyIls,
     headroomMonthlyIls,
   );
   let hardwareCost = 0;
@@ -101,13 +101,13 @@ export function WhatIfSimulator({
       <CardContent className="p-0">
         {/* Toggle Switches Area */}
         <div className="p-5 space-y-4 border-b border-slate-800">
-          <ToggleRow 
+          {cleaningRecoverableMonthlyIls > 0 && <ToggleRow 
             active={params.cleaning}
             icon={<Sparkles className="w-4 h-4" />}
             title="Clean Solar Panels" 
-            desc={`Recover ~${money(maintenanceLeakageMonthlyIls)}/mo in dust losses`}
+            desc={`Recover ~${money(cleaningRecoverableMonthlyIls)}/mo in dust losses`}
             onToggle={() => handleToggle("cleaning")}
-          />
+          />}
           <ToggleRow 
             active={params.battery}
             icon={<Battery className="w-4 h-4" />}

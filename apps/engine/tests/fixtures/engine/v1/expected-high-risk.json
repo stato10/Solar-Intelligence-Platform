@@ -8,11 +8,12 @@
     "expectedMonthlyKwh": 570.0
   },
   "soiling": {
-    "score": 86.03,
-    "estimatedLossPercent": 2.15,
+    "basis": "unknown",
+    "score": 100.0,
+    "estimatedLossPercent": 0.0,
     "cleaningRecommended": false,
     "recommendedCleaningDate": null,
-    "explanation": "Soiling risk is within acceptable range"
+    "explanation": "The last cleaning date is unknown, so dirt is not estimated"
   },
   "heat": {
     "score": 70.6,
@@ -39,7 +40,7 @@
     ]
   },
   "optimization": {
-    "opportunityScore": 29.13,
+    "opportunityScore": 25.82,
     "recommendations": [
       {
         "id": "rec-heat-fx-high-risk-2026-03-20",
@@ -66,22 +67,22 @@
         "source_module": "risks"
       }
     ],
-    "estimatedValue": 8.12
+    "estimatedValue": 6.21
   },
   "financial": {
-    "dailyEstimatedSavings": 2.68,
-    "dailySelfConsumptionValue": 2.17,
-    "dailyExportValue": 0.51,
-    "monthlyEstimatedSavings": 80.4,
-    "yearlyOptimizationPotential": 281.05
+    "dailyEstimatedSavings": 2.75,
+    "dailySelfConsumptionValue": 2.23,
+    "dailyExportValue": 0.52,
+    "monthlyEstimatedSavings": 82.5,
+    "yearlyOptimizationPotential": 255.62
   },
   "benchmark": {
     "production_source": "estimated",
     "expected_production_kwh": 19.0,
-    "actual_production_kwh": 17.26,
+    "actual_production_kwh": 17.67,
     "expected_export_kwh": 4.18,
     "actual_export_kwh": 3.28,
-    "production_deviation_percent": -9.16,
+    "production_deviation_percent": -7.0,
     "export_deviation_percent": -21.53,
     "performance_status": "good",
     "insight": "Estimated from dirt and heat losses; no inverter readings are used here."

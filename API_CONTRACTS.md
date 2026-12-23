@@ -257,6 +257,7 @@ Canonical `data` shape (camelCase for public payload):
   - `expectedWeeklyKwh` (number)
   - `expectedMonthlyKwh` (number)
 - `soiling`:
+  - `basis` (`cleaning_date` | `unknown`; missing on older snapshots). `unknown` means no cleaning date is stored, so dirt is not estimated: loss 0 and score 100 are placeholders, and cleaning is never recommended
   - `score` (number)
   - `estimatedLossPercent` (number)
   - `cleaningRecommended` (boolean)
@@ -363,6 +364,7 @@ This section freezes the first deterministic engine contract used by API-to-engi
   - `expectedWeeklyKwh` (number)
   - `expectedMonthlyKwh` (number)
 - `soiling` (object, required)
+  - `basis` (`cleaning_date` | `unknown`, see above)
   - `score` (number, 0-100)
   - `estimatedLossPercent` (number)
   - `cleaningRecommended` (boolean)

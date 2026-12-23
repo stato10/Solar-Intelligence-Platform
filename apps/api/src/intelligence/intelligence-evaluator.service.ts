@@ -111,7 +111,6 @@ export class IntelligenceEvaluatorService {
         selfConsumptionRatio: DEFAULT_SELF_CONSUMPTION_RATIO,
         tariff: { currency: "ILS", ...tariffs },
         factors: lossFactors,
-        hasHistoricalData: true,
         weather: lossWeather,
         ...(period ? { weatherAdjustedExpectedKwh: period.weatherAdjustedKwh } : {})
       });
@@ -146,7 +145,8 @@ export class IntelligenceEvaluatorService {
     const engineRecommendations = this.recommendationEngine.generateRecommendations(
       lossForEngines,
       simulations,
-      data.selfConsumption.selfConsumptionScore
+      data.selfConsumption.selfConsumptionScore,
+      data.soiling.cleaningRecommended
     );
 
     return {

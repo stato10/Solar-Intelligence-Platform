@@ -8,6 +8,7 @@
     "expectedMonthlyKwh": 600.0
   },
   "soiling": {
+    "basis": "cleaning_date",
     "score": 97.72,
     "estimatedLossPercent": 0.35,
     "cleaningRecommended": false,

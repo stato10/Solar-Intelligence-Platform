@@ -7,8 +7,8 @@
     "exportDeviationPercent": "number",
     "insight": "string",
     "performanceStatus": "string",
-    "productionSource": "string",
-    "productionDeviationPercent": "number"
+    "productionDeviationPercent": "number",
+    "productionSource": "string"
   },
   "engineContext": {
     "cloudCover": "number",
@@ -45,17 +45,7 @@
     "score": "number"
   },
   "intelligence": {
-    "alerts": [
-      {
-        "actionHint": "string",
-        "category": "string",
-        "id": "string",
-        "message": "string",
-        "moneyImpactIls": "number",
-        "severity": "string",
-        "title": "string"
-      }
-    ],
+    "alerts": [],
     "debug": {
       "estimated": "number",
       "expected": "number",
@@ -94,6 +84,7 @@
         "available": "boolean",
         "reason": "string"
       },
+      "causeConfidence": "string",
       "causes": {
         "clouds": "number",
         "dust": "number",
@@ -136,7 +127,7 @@
       "afterMonthlyIls": "number",
       "currentMonthlyIls": "number",
       "deltaMonthlyIls": "number",
-      "roiYears": "number"
+      "roiYears": "null"
     },
     "status": {
       "cta": {
@@ -175,15 +166,7 @@
     "weather": "string"
   },
   "risks": {
-    "alerts": [
-      {
-        "expectedEnd": "string",
-        "expectedStart": "string",
-        "message": "string",
-        "riskType": "string",
-        "severity": "string"
-      }
-    ]
+    "alerts": []
   },
   "selfConsumption": {
     "actions": [
@@ -198,10 +181,11 @@
   },
   "siteId": "string",
   "soiling": {
+    "basis": "string",
     "cleaningRecommended": "boolean",
     "estimatedLossPercent": "number",
     "explanation": "string",
-    "recommendedCleaningDate": "string",
+    "recommendedCleaningDate": "null",
     "score": "number"
   },
   "source": "string",

@@ -14,7 +14,6 @@ export interface LossEvaluationInput {
     dust: number;
     soiling: number;
   };
-  hasHistoricalData: boolean;
   /** Where the weather factors came from. Missing = defaulted, current snapshot. */
   weather?: WeatherBasis;
   /**
@@ -35,14 +34,19 @@ export interface WeatherBasis {
   basis: "period" | "current_snapshot";
 }
 
+export type ConfidenceLevel = "low" | "medium" | "high";
+
 export interface LossBreakdown {
   mode: CalculationMode;
   totalLossKwh: number;
   totalMoneyLossIls: number;
   selfConsumptionLossIls: number;
   exportLossIls: number;
-  confidence: "low" | "medium" | "high";
+  /** How well the size of the loss is known (see lossConfidence). */
+  confidence: ConfidenceLevel;
   confidenceScore: number;
+  /** How well its causes are known; a measured loss can still have an unclear cause. */
+  causeConfidence: ConfidenceLevel;
   causes: {
     dust?: number;
     temperature?: number;
@@ -170,6 +174,29 @@ export function attributeLoss(
   };
 }
 
+/**
+ * Confidence from the evidence behind the numbers, not from the model having run:
+ * measured production 0.5, observed weather 0.3, and 0.2 when the measured day has
+ * a weather-adjusted baseline. So an estimate is always "low", and only a
+ * measured day with its own weather is "high".
+ *
+ * The cause stays at "medium" even then: the split separates weather from
+ * equipment, with 10-16 % noise on one day (ADR-0012), but cannot tell dirt
+ * from a fault. Without a split the causes are model weights.
+ */
+export function lossConfidence(
+  input: Pick<LossEvaluationInput, "mode" | "weather">,
+  hasSplit: boolean
+): Pick<LossBreakdown, "confidence" | "confidenceScore" | "causeConfidence"> {
+  const score =
+    (input.mode === "real" ? 0.5 : 0) + (input.weather?.source === "observed" ? 0.3 : 0) + (hasSplit ? 0.2 : 0);
+  return {
+    confidence: score > 0.8 ? "high" : score >= 0.5 ? "medium" : "low",
+    confidenceScore: round2(score),
+    causeConfidence: hasSplit ? "medium" : "low"
+  };
+}
+
 @Injectable()
 export class LossEngine {
   calculateLoss(input: LossEvaluationInput): LossBreakdown | null {
@@ -194,22 +221,6 @@ export class LossEngine {
     const exportLossIls = exportLossKwh * input.tariff.exportRate;
     const totalMoneyLossIls = selfConsumptionLossIls + exportLossIls;
 
-    // Confidence Score Calculation
-    let score = 0;
-    if (input.factors.radiation > 0) score += 0.3;
-    if (input.factors.temperature > 0) score += 0.2;
-    if (input.factors.cloud > 0) score += 0.3;
-    if (input.hasHistoricalData) score += 0.2;
-
-    // Force score to 1 if real hardware integration exists
-    if (input.mode === "real") {
-      score = 1.0;
-    }
-
-    let confidence: "low" | "medium" | "high" = "low";
-    if (score > 0.8) confidence = "high";
-    else if (score > 0.5) confidence = "medium";
-
     // Root Cause Analysis (attributing KWH loss proportionally to the degradation factors)
     // The sum of degradations (1 - factor) gives us relative weights.
     // Factors outside 0..1 or not numbers would give negative or NaN shares.
@@ -222,6 +233,7 @@ export class LossEngine {
     const totalDegradation = degCloud + degTemp + degDust + degSoil;
     
     const attribution = attributeLoss(input, ratio);
+    const { confidence, confidenceScore, causeConfidence } = lossConfidence(input, attribution.available);
     const causes: LossBreakdown["causes"] = {};
     if (attribution.available && lossKwh > 0) {
       // With a measured period the split is the better evidence; keep causes
@@ -244,7 +256,8 @@ export class LossEngine {
       selfConsumptionLossIls: Math.round(selfConsumptionLossIls * 100) / 100,
       exportLossIls: Math.round(exportLossIls * 100) / 100,
       confidence,
-      confidenceScore: score,
+      confidenceScore,
+      causeConfidence,
       causes,
       attribution,
     };

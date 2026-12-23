@@ -8,7 +8,7 @@ import { WhatIfSimulator } from "@/components/dashboard/WhatIfSimulator";
 interface DashboardCockpitProps {
   performance: PerformanceVm;
   currentMonthlyIls: number;
-  maintenanceLeakageMonthlyIls: number;
+  cleaningRecoverableMonthlyIls: number;
   headroomMonthlyIls: number;
   isEstimated: boolean;
   /** Zero-data: dimmed (spec 12 §3) so the hero's Connect CTA stays dominant. */
@@ -24,7 +24,7 @@ interface DashboardCockpitProps {
 export function DashboardCockpit({
   performance,
   currentMonthlyIls,
-  maintenanceLeakageMonthlyIls,
+  cleaningRecoverableMonthlyIls,
   headroomMonthlyIls,
   isEstimated,
   dimmed,
@@ -47,7 +47,7 @@ export function DashboardCockpit({
       <EstimatedSurface active={isEstimated}>
         <WhatIfSimulator
           currentMonthlyIls={currentMonthlyIls}
-          maintenanceLeakageMonthlyIls={maintenanceLeakageMonthlyIls}
+          cleaningRecoverableMonthlyIls={cleaningRecoverableMonthlyIls}
           headroomMonthlyIls={headroomMonthlyIls}
         />
       </EstimatedSurface>

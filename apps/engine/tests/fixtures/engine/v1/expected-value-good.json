@@ -8,11 +8,12 @@
     "expectedMonthlyKwh": 780.0
   },
   "soiling": {
-    "score": 90.9,
-    "estimatedLossPercent": 1.4,
+    "basis": "unknown",
+    "score": 100.0,
+    "estimatedLossPercent": 0.0,
     "cleaningRecommended": false,
     "recommendedCleaningDate": null,
-    "explanation": "Soiling risk is within acceptable range"
+    "explanation": "The last cleaning date is unknown, so dirt is not estimated"
   },
   "heat": {
     "score": 90.26,
@@ -24,7 +25,7 @@
     "alerts": []
   },
   "optimization": {
-    "opportunityScore": 5.08,
+    "opportunityScore": 2.92,
     "recommendations": [
       {
         "id": "rec-maintain-fx-value-good-2026-03-21",
@@ -39,14 +40,14 @@
         "source_module": "opportunity"
       }
     ],
-    "estimatedValue": 14.89
+    "estimatedValue": 9.28
   },
   "financial": {
-    "dailyEstimatedSavings": 12.84,
-    "dailySelfConsumptionValue": 11.04,
-    "dailyExportValue": 1.8,
-    "monthlyEstimatedSavings": 385.2,
-    "yearlyOptimizationPotential": 234.82
+    "dailyEstimatedSavings": 13.03,
+    "dailySelfConsumptionValue": 11.2,
+    "dailyExportValue": 1.83,
+    "monthlyEstimatedSavings": 390.9,
+    "yearlyOptimizationPotential": 136.97
   },
   "benchmark": {
     "production_source": "measured",

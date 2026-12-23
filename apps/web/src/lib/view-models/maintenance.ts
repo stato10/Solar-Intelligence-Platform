@@ -4,6 +4,7 @@ import type {
   DashboardRiskAlert,
   IntelligenceAlertItem,
 } from "@/lib/contracts";
+import { cleaningRecoverableMonthly } from "./cleaning-value";
 import type { RecommendationType } from "@/data/marketplace/types";
 import {
   formatPercent,
@@ -80,6 +81,8 @@ export interface MaintenancePageViewModel {
     recoverable: string;
   };
   soiling: {
+    /** False when there is no cleaning date to estimate dirt from. */
+    known: boolean;
     score: number;
     scoreText: string;
     estimatedLoss: number;
@@ -197,7 +200,7 @@ function buildSoilingConcern(
   // per-percent-point estimate keyed off monthly import spend when
   // available. Never invent numbers we don't have.
   const monthlyLoss = leakageMonthly > 0
-    ? leakageMonthly * 0.6
+    ? cleaningRecoverableMonthly(data, leakageMonthly)
     : Math.max(0, lossPercent * 12); // last resort, ~₪12 per loss-percent
   const by = data.soiling.recommendedCleaningDate
     ? ` by ${formatDate(data.soiling.recommendedCleaningDate)}`
@@ -333,7 +336,9 @@ export function toMaintenancePageViewModel(
     ? intel.status.primaryCause
     : hasIssues
       ? "Active maintenance signals detected. Review recommended actions below."
-      : "All maintenance signals are within normal range.";
+      : data.soiling.basis === "unknown"
+        ? "Heat and risk signals are within normal range. Dirt is not estimated."
+        : "All maintenance signals are within normal range.";
 
   // Money impact from intelligence
   const leakageMonthly = intel?.profit.maintenanceLeakageMonthlyIls ?? 0;
@@ -392,10 +397,11 @@ export function toMaintenancePageViewModel(
       recoverable: formatCurrency(recoverable, { ...fmt, decimals: 0 }),
     },
     soiling: {
+      known: data.soiling.basis !== "unknown",
       score: data.soiling.score,
-      scoreText: formatScore(data.soiling.score),
+      scoreText: data.soiling.basis === "unknown" ? "--" : formatScore(data.soiling.score),
       estimatedLoss: data.soiling.estimatedLossPercent,
-      estimatedLossText: formatPercent(data.soiling.estimatedLossPercent),
+      estimatedLossText: data.soiling.basis === "unknown" ? "Not estimated" : formatPercent(data.soiling.estimatedLossPercent),
       cleaningRecommended: data.soiling.cleaningRecommended,
       cleaningRecommendedText: data.soiling.cleaningRecommended ? "Yes" : "No",
       recommendedCleaningDateText: formatDate(data.soiling.recommendedCleaningDate),

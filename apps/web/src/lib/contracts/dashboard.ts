@@ -127,6 +127,8 @@ export interface IntelligenceLossBreakdown {
   exportLossIls: number;
   confidence: IntelligenceConfidence;
   confidenceScore: number;
+  /** How well the cause is known, apart from the size of the loss. Missing on older snapshots. */
+  causeConfidence?: IntelligenceConfidence;
   causes?: {
     dust?: number;
     temperature?: number;
@@ -191,6 +193,8 @@ export interface DashboardAggregateData {
     expectedMonthlyKwh: number;
   };
   soiling: {
+    /** "unknown": no cleaning date, so dirt is not estimated (score 100 and loss 0 are placeholders). Missing on older snapshots. */
+    basis?: "cleaning_date" | "unknown";
     score: number;
     estimatedLossPercent: number;
     cleaningRecommended: boolean;

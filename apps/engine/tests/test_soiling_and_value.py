@@ -19,14 +19,24 @@ def run(**changes):
 
 
 def test_soiling_grows_with_days_since_cleaning():
-    recent = compute_soiling_module(10, 0, "2026-07-01T10:00:00Z", days_since_cleaning=7)
-    overdue = compute_soiling_module(10, 0, "2026-07-01T10:00:00Z", days_since_cleaning=120)
+    recent = compute_soiling_module(0, "2026-07-01T10:00:00Z", days_since_cleaning=7)
+    overdue = compute_soiling_module(0, "2026-07-01T10:00:00Z", days_since_cleaning=120)
     assert recent["estimatedLossPercent"] < 1
     assert overdue["estimatedLossPercent"] > recent["estimatedLossPercent"]
     assert overdue["cleaningRecommended"] is True
     assert "120 days" in overdue["explanation"]
-    # Unknown date keeps the weather-only heuristic.
-    assert compute_soiling_module(10, 0, "2026-07-01T10:00:00Z")["estimatedLossPercent"] == 3.0
+    assert overdue["basis"] == "cleaning_date"
+
+
+def test_no_cleaning_advice_without_a_cleaning_date():
+    # A dry, fully clouded moment says nothing about dirt on the panels (X46).
+    for cloud in (0, 50, 100):
+        out = run(weather={**BASELINE["weather"], "cloudCover": cloud, "precipitation": 0})
+        assert out["soiling"]["basis"] == "unknown"
+        assert out["soiling"]["estimatedLossPercent"] == 0
+        assert out["soiling"]["cleaningRecommended"] is False
+        assert all(r["source_module"] != "soiling" for r in out["optimization"]["recommendations"])
+        assert all(a["riskType"] != "soiling" for a in out["risks"]["alerts"])
 
 
 def test_cleaning_value_scales_with_production_and_tariff():
@@ -45,5 +55,6 @@ def test_cleaning_value_scales_with_production_and_tariff():
 
 if __name__ == "__main__":
     test_soiling_grows_with_days_since_cleaning()
+    test_no_cleaning_advice_without_a_cleaning_date()
     test_cleaning_value_scales_with_production_and_tariff()
     print("soiling and value tests: ok")

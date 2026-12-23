@@ -16,7 +16,7 @@ const load = (file) => {
 };
 const {newSolarSystemPayload, DEFAULT_PANEL_WATTAGE, DEFAULT_PANEL_EFFICIENCY} = load('src/lib/settings/new-solar-system.ts');
 
-const base = {systemSizeKw: 10, tiltDegrees: 20, azimuthDegrees: 180, panelCount: '', panelType: '', inverterModel: '', installationDate: ''};
+const base = {systemSizeKw: 10, tiltDegrees: 20, azimuthDegrees: 180, panelCount: '', panelType: '', inverterModel: '', installationDate: '', lastCleaningDate: ''};
 
 const plain = newSolarSystemPayload('site-1', base);
 assert.deepEqual({...plain.payload}, {
@@ -24,12 +24,13 @@ assert.deepEqual({...plain.payload}, {
   panelWattage: DEFAULT_PANEL_WATTAGE, panelEfficiency: DEFAULT_PANEL_EFFICIENCY,
 });
 
-const detailed = newSolarSystemPayload('site-1', {...base, panelCount: 25, panelType: ' Mono ', inverterModel: 'SE10K', installationDate: '2024-05-01'});
+const detailed = newSolarSystemPayload('site-1', {...base, panelCount: 25, panelType: ' Mono ', inverterModel: 'SE10K', installationDate: '2024-05-01', lastCleaningDate: '2026-06-01'});
 assert.equal(detailed.payload.panelWattage, 400, 'wattage from size / panel count');
 assert.equal(detailed.payload.panelCount, 25);
 assert.equal(detailed.payload.panelType, 'Mono');
 assert.equal(detailed.payload.inverterType, 'SE10K');
 assert.equal(detailed.payload.installationDate, '2024-05-01');
+assert.equal(detailed.payload.lastCleaningDate, '2026-06-01');
 
 for (const missing of [{panelCount: 1200}, {systemSizeKw: ''}, {tiltDegrees: ''}, {azimuthDegrees: ''}, {tiltDegrees: 95}, {systemSizeKw: 0}]) {
   const result = newSolarSystemPayload('site-1', {...base, ...missing});

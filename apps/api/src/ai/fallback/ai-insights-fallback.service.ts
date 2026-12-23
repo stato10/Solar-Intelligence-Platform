@@ -243,7 +243,7 @@ export class AiInsightsFallbackService {
       title: "Soiling maintenance signal",
       message: soiling.cleaningRecommended
         ? "Cleaning is recommended based on deterministic soiling signal."
-        : "No immediate cleaning action is required from deterministic soiling signal.",
+        : `No cleaning is recommended. ${soiling.explanation}.`,
       severity: soiling.cleaningRecommended
         ? this.severityFromLossPercent(soiling.estimatedLossPercent)
         : "low",

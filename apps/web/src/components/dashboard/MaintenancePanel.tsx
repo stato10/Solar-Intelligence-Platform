@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Droplets, Thermometer, AlertTriangle, CalendarCheck, ShieldAlert } from "lucide-react";
 import type { MaintenanceSummaryVm } from "@/lib/view-models/dashboard";
 import { Badge } from "@/components/ui/badge";
@@ -32,7 +33,9 @@ export function MaintenancePanel({ maintenance }: MaintenancePanelProps) {
             "mt-0.5 rounded-lg p-2",
             maintenance.cleaningRecommended
               ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-              : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+              : maintenance.soilingKnown
+                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                : "bg-muted text-muted-foreground"
           )}>
             <Droplets className="h-4 w-4" />
           </div>
@@ -50,7 +53,12 @@ export function MaintenancePanel({ maintenance }: MaintenancePanelProps) {
                 </p>
               </div>
             )}
-            {!maintenance.cleaningRecommended && (
+            {!maintenance.soilingKnown && (
+              <Link href="/settings" className="mt-1 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline">
+                Add your last cleaning date in Settings
+              </Link>
+            )}
+            {maintenance.soilingKnown && !maintenance.cleaningRecommended && (
               <p className="mt-1 text-sm text-muted-foreground">Soiling is under control</p>
             )}
             {maintenance.soilingExplanation && (

@@ -31,6 +31,8 @@ export interface AggregateOptions {
   persistence?: AggregatePersistence;
   /** Server-loaded from the site's solar system; never from the request body. */
   lastCleaningDate?: string | Date | null;
+  /** When the owner last edited the system; a snapshot from before that is not reused. */
+  systemUpdatedAt?: string;
 }
 
 @Injectable()
@@ -63,7 +65,16 @@ export class DashboardService {
       ? await this.snapshotWriter.getCurrentSnapshot(payload.siteId)
       : null;
 
-    if (existingSnapshot && this.freshnessPolicy.isFresh(existingSnapshot.fetchedAt, "weather_current")) {
+    const editedSince =
+      options.systemUpdatedAt !== undefined &&
+      existingSnapshot !== null &&
+      existingSnapshot.fetchedAt < new Date(options.systemUpdatedAt);
+
+    if (
+      existingSnapshot &&
+      !editedSince &&
+      this.freshnessPolicy.isFresh(existingSnapshot.fetchedAt, "weather_current")
+    ) {
       const cachedAggregate = existingSnapshot.aggregateJson as Record<string, unknown> | null;
 
       if (cachedAggregate) {

@@ -8,11 +8,12 @@
     "expectedMonthlyKwh": 540.0
   },
   "soiling": {
+    "basis": "unknown",
     "score": 100.0,
     "estimatedLossPercent": 0.0,
     "cleaningRecommended": false,
     "recommendedCleaningDate": null,
-    "explanation": "Soiling risk is within acceptable range"
+    "explanation": "The last cleaning date is unknown, so dirt is not estimated"
   },
   "heat": {
     "score": 100.0,
