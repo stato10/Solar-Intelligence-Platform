@@ -260,10 +260,15 @@ export interface EngineCalculateV1Response {
   };
   financial: {
     dailyEstimatedSavings: number;
+    /** The two parts of dailyEstimatedSavings: energy used on site and energy sold. */
+    dailySelfConsumptionValue: number;
+    dailyExportValue: number;
     monthlyEstimatedSavings: number;
     yearlyOptimizationPotential: number;
   };
   benchmark: {
+    /** "estimated": actual* are the expectation minus modelled losses, never a reading. */
+    productionSource: "measured" | "estimated";
     expectedProductionKwh: number;
     actualProductionKwh: number;
     expectedExportKwh: number;
@@ -314,6 +319,7 @@ export interface RawEngineCalculateV1Response {
   };
   financial: Record<string, unknown>;
   benchmark: {
+    production_source: "measured" | "estimated";
     expected_production_kwh: number;
     actual_production_kwh: number;
     expected_export_kwh: number;

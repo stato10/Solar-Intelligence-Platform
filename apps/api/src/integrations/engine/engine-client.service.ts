@@ -197,6 +197,8 @@ export class EngineClientService {
       },
       financial: payload.financial as EngineCalculateV1Response["financial"],
       benchmark: {
+        // Anything the engine does not call measured is an estimate.
+        productionSource: payload.benchmark.production_source === "measured" ? "measured" : "estimated",
         expectedProductionKwh: payload.benchmark.expected_production_kwh,
         actualProductionKwh: payload.benchmark.actual_production_kwh,
         expectedExportKwh: payload.benchmark.expected_export_kwh,

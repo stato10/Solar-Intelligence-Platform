@@ -42,11 +42,14 @@
     "estimatedValue": 0.0
   },
   "financial": {
-    "dailyEstimatedSavings": 3.6,
-    "monthlyEstimatedSavings": 108.0,
+    "dailyEstimatedSavings": 2.8,
+    "dailySelfConsumptionValue": 2.27,
+    "dailyExportValue": 0.53,
+    "monthlyEstimatedSavings": 84.0,
     "yearlyOptimizationPotential": 0.0
   },
   "benchmark": {
+    "production_source": "measured",
     "expected_production_kwh": 0.0,
     "actual_production_kwh": 3.1,
     "expected_export_kwh": 0.0,

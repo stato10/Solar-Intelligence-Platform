@@ -258,16 +258,16 @@ export default async function SavingsPage() {
         </p>
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="rounded-xl border border-border/80 bg-card/60 p-3">
-            <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">Expected</p>
+            <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">{vm.benchmark.expectedLabel}</p>
             <p className="mt-1 text-xl font-bold tracking-tight">{vm.benchmark.expectedProductionText}</p>
           </div>
           <div className="rounded-xl border border-border/80 bg-card/60 p-3">
-            <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">Actual</p>
-            <p className="mt-1 text-xl font-bold tracking-tight">{vm.benchmark.actualProductionText}</p>
+            <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">{vm.benchmark.productionLabel}</p>
+            <p className="mt-1 text-xl font-bold tracking-tight">{vm.benchmark.productionText}</p>
           </div>
           <div className={`rounded-xl border p-3 ${
-            vm.benchmark.performanceStatus === "good" ? "state-good" :
-            vm.benchmark.performanceStatus === "underperforming" ? "state-warning" : "state-danger"
+            vm.benchmark.performanceStatus === "underperforming" ? "state-warning" :
+            vm.benchmark.performanceStatus === "estimated" ? "border-border/80 bg-card/60" : "state-good"
           }`}>
             <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">Deviation</p>
             <p className="mt-1 text-xl font-bold tracking-tight">{vm.benchmark.productionDeviationText}</p>

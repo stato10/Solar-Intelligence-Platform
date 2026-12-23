@@ -47,14 +47,17 @@
         "source_module": "risks"
       }
     ],
-    "estimatedValue": 3.12
+    "estimatedValue": 2.7
   },
   "financial": {
-    "dailyEstimatedSavings": 4.09,
-    "monthlyEstimatedSavings": 122.7,
-    "yearlyOptimizationPotential": 187.44
+    "dailyEstimatedSavings": 3.18,
+    "dailySelfConsumptionValue": 2.57,
+    "dailyExportValue": 0.61,
+    "monthlyEstimatedSavings": 95.4,
+    "yearlyOptimizationPotential": 145.73
   },
   "benchmark": {
+    "production_source": "estimated",
     "expected_production_kwh": 21.0,
     "actual_production_kwh": 20.42,
     "expected_export_kwh": 4.62,
@@ -62,7 +65,7 @@
     "production_deviation_percent": -2.76,
     "export_deviation_percent": 41.77,
     "performance_status": "overexporting",
-    "insight": "Export is high versus plan; shift controllable loads into peak solar hours to improve self-consumption."
+    "insight": "Estimated from dirt and heat losses; no inverter readings are used here."
   },
   "self_consumption": {
     "recommended_usage_window": {

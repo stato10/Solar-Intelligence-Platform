@@ -1,4 +1,4 @@
-import type { IntelligenceLossBreakdown } from "@/lib/contracts/dashboard";
+import type { DashboardIntelligence, IntelligenceLossBreakdown } from "@/lib/contracts/dashboard";
 
 /**
  * View-model for the loss card (TECH_DEBT X11, X23). Pure: no formatting of
@@ -108,4 +108,22 @@ export function lossCardView(loss: IntelligenceLossBreakdown): LossCardView {
       verdict,
     },
   };
+}
+
+/** What the inverter really made on the last measured day, or null without one. */
+export interface MeasuredDayView {
+  /** "15 Dec". */
+  date: string;
+  actualKwh: number;
+  /** What the system should have made in that day's weather. */
+  expectedKwh: number;
+  /** The loss card's own reading, so both cards say the same about the day. */
+  verdict: LossSplitView["verdict"];
+}
+
+export function measuredDay(loss: DashboardIntelligence["lossBreakdown"]): MeasuredDayView | null {
+  if (!loss || "error" in loss || loss.mode !== "real") return null;
+  const date = shortDate(loss.periodDate);
+  const split = lossCardView(loss).split;
+  return date && split ? { date, actualKwh: split.actualKwh, expectedKwh: split.weatherAdjustedExpectedKwh, verdict: split.verdict } : null;
 }

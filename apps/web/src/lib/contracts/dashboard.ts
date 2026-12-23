@@ -213,10 +213,15 @@ export interface DashboardAggregateData {
   };
   financial: {
     dailyEstimatedSavings: number;
+    /** Parts of dailyEstimatedSavings; missing on snapshots cached before they existed. */
+    dailySelfConsumptionValue?: number;
+    dailyExportValue?: number;
     monthlyEstimatedSavings: number;
     yearlyOptimizationPotential: number;
   };
   benchmark: {
+    /** "estimated": actual* are modelled, never a reading. Missing on older snapshots, which were all estimated. */
+    productionSource?: "measured" | "estimated";
     expectedProductionKwh: number;
     actualProductionKwh: number;
     expectedExportKwh: number;

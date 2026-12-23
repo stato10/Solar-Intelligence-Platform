@@ -282,6 +282,7 @@ model SiteDailySummary {
   site             Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
   date             DateTime @db.Date
   expectedKwh      Float
+  // Modelled: the expectation minus estimated losses, never an inverter reading.
   actualKwh        Float
   deviationPercent Float
   soilingScore     Float?

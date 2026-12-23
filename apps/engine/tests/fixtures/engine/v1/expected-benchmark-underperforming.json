@@ -48,7 +48,7 @@
         "message": "Moderate to high soiling impact is expected.",
         "severity": "moderate",
         "priority": 2,
-        "estimated_value": 7.48,
+        "estimated_value": 6.47,
         "valid_from": "2026-03-20T00:00:00Z",
         "valid_until": "2026-03-20T00:00:00Z",
         "source_module": "soiling"
@@ -60,20 +60,23 @@
         "message": "Panel thermal conditions indicate notable efficiency impact.",
         "severity": "high",
         "priority": 2,
-        "estimated_value": 15.88,
+        "estimated_value": 13.73,
         "valid_from": "2026-03-20T00:00:00Z",
         "valid_until": "2026-03-20T00:00:00Z",
         "source_module": "heat"
       }
     ],
-    "estimatedValue": 23.36
+    "estimatedValue": 20.21
   },
   "financial": {
-    "dailyEstimatedSavings": 3.22,
-    "monthlyEstimatedSavings": 96.6,
-    "yearlyOptimizationPotential": 535.43
+    "dailyEstimatedSavings": 2.44,
+    "dailySelfConsumptionValue": 1.97,
+    "dailyExportValue": 0.47,
+    "monthlyEstimatedSavings": 73.2,
+    "yearlyOptimizationPotential": 405.73
   },
   "benchmark": {
+    "production_source": "estimated",
     "expected_production_kwh": 20.0,
     "actual_production_kwh": 15.67,
     "expected_export_kwh": 4.4,
@@ -81,7 +84,7 @@
     "production_deviation_percent": -21.65,
     "export_deviation_percent": -28.64,
     "performance_status": "underperforming",
-    "insight": "Production is materially below expected baseline; inspect performance and maintenance drivers."
+    "insight": "Estimated from dirt and heat losses; no inverter readings are used here."
   },
   "self_consumption": {
     "recommended_usage_window": {

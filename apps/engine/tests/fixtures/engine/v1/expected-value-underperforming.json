@@ -48,7 +48,7 @@
         "message": "Moderate to high soiling impact is expected.",
         "severity": "moderate",
         "priority": 2,
-        "estimated_value": 7.78,
+        "estimated_value": 6.73,
         "valid_from": "2026-03-21T00:00:00Z",
         "valid_until": "2026-03-21T00:00:00Z",
         "source_module": "soiling"
@@ -60,20 +60,23 @@
         "message": "Panel thermal conditions indicate notable efficiency impact.",
         "severity": "moderate",
         "priority": 3,
-        "estimated_value": 7.96,
+        "estimated_value": 6.88,
         "valid_from": "2026-03-21T00:00:00Z",
         "valid_until": "2026-03-21T00:00:00Z",
         "source_module": "heat"
       }
     ],
-    "estimatedValue": 15.73
+    "estimatedValue": 13.61
   },
   "financial": {
-    "dailyEstimatedSavings": 4.27,
-    "monthlyEstimatedSavings": 128.1,
-    "yearlyOptimizationPotential": 522.34
+    "dailyEstimatedSavings": 3.29,
+    "dailySelfConsumptionValue": 2.66,
+    "dailyExportValue": 0.63,
+    "monthlyEstimatedSavings": 98.7,
+    "yearlyOptimizationPotential": 402.46
   },
   "benchmark": {
+    "production_source": "measured",
     "expected_production_kwh": 24.0,
     "actual_production_kwh": 18.4,
     "expected_export_kwh": 7.5,
