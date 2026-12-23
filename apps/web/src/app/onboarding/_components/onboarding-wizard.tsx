@@ -22,16 +22,11 @@ import {
   SUPPORTED_TARIFF_COUNTRY_CODES,
   getTariffDefaultsForCountry,
 } from "@/lib/utils/tariff-defaults";
-import {
-  OnboardingApiError,
-  createSite,
-  createSolarSystem,
-  createDeviceProfile,
-  createTariff,
-  resolveDomainUserId,
-} from "@/lib/api/onboarding";
+import { resolveDomainUserId } from "@/lib/api/onboarding";
 import { geocodeAddress } from "@/lib/api/geocoding";
 import { lastCleaningDatePayload, localDateValue, noopSubscribe, noServerDate, validateLastCleaningDate } from "@/lib/utils/cleaning-date";
+import { saveSiteAndSystem, saveTariffAndDevices, setupErrorMessage } from "@/lib/onboarding/save-setup";
+import { setupApi } from "@/lib/onboarding/setup-api";
 import { setActiveSite } from "@/app/actions";
 import {
   generateSolarSetupExplanation,
@@ -212,6 +207,12 @@ export function OnboardingWizard() {
   // Country the tariff defaults come from ("" = Other / manual entry).
   const [tariffCountry, setTariffCountry] = useState("IL");
 
+  // The site this wizard already saved, so a retry or going back updates it
+  // instead of creating a second one.
+  const [savedSiteId, setSavedSiteId] = useState<string | null>(null);
+  const [keptSystemNote, setKeptSystemNote] = useState(false);
+  // True once the tariff step was sent, whatever the answer was.
+  const [tariffTried, setTariffTried] = useState(false);
   // Derived snapshot holder
   const [step1Snapshot, setStep1Snapshot] = useState<OnboardingStep1Snapshot | null>(null);
 
@@ -374,31 +375,35 @@ export function OnboardingWizard() {
         const authUser = parseAuthUser(localStorage.getItem(AUTH_USER_KEY));
         if (!authUser) throw new Error("Not authenticated. Please sign in again.");
         const domainUserId = await resolveDomainUserId(authUser);
-        const createdSite = await createSite({
-          userId: domainUserId, siteName: siteName.trim(),
-          address: address.trim(), latitude: toNum(latitude),
-          longitude: toNum(longitude), timezone: timezone.trim(),
-        });
-        const createdSystem = await createSolarSystem({
-          siteId: createdSite.id, systemSizeKw: toNum(systemSizeKw),
-          tilt: toNum(tilt), azimuth: toNum(azimuth),
-          panelWattage: toNum(panelWattage), panelEfficiency: toNum(panelEfficiency),
-          ...lastCleaningDatePayload(lastCleaningDate),
-          ...(inverterType.trim() ? { inverterType: inverterType.trim() } : {}),
+        const { siteId, solarSystemId, keptExistingSystem } = await saveSiteAndSystem(setupApi, {
+          site: {
+            userId: domainUserId, siteName: siteName.trim(),
+            address: address.trim(), latitude: toNum(latitude),
+            longitude: toNum(longitude), timezone: timezone.trim(),
+          },
+          system: {
+            systemSizeKw: toNum(systemSizeKw), tilt: toNum(tilt), azimuth: toNum(azimuth),
+            panelWattage: toNum(panelWattage), panelEfficiency: toNum(panelEfficiency),
+            ...lastCleaningDatePayload(lastCleaningDate),
+            ...(inverterType.trim() ? { inverterType: inverterType.trim() } : {}),
+          },
+          knownSiteId: savedSiteId,
+          onSiteSaved: setSavedSiteId,
         });
         const snapshot: OnboardingStep1Snapshot = {
-          siteId: createdSite.id, solarSystemId: createdSystem.id,
+          siteId, solarSystemId,
           createdAt: new Date().toISOString(),
           ...(countryCode ? { countryCode } : {}),
         };
         localStorage.setItem(STEP1_SNAPSHOT_KEY, JSON.stringify(snapshot));
         setStep1Snapshot(snapshot);
+        setKeptSystemNote(keptExistingSystem);
         // Make the freshly created site the active one so the dashboard
         // aggregates its real data instead of falling back to demo mode.
-        await setActiveSite(createdSite.id).catch(() => {});
+        await setActiveSite(siteId).catch(() => {});
         setStep(step + 1);
       } catch (e) {
-        setError(e instanceof OnboardingApiError ? e.message : e instanceof Error ? e.message : "Setup failed. Please try again.");
+        setError(setupErrorMessage(e));
       } finally { setPending(false); }
       return;
     }
@@ -408,24 +413,26 @@ export function OnboardingWizard() {
       try {
         const siteId = step1Snapshot?.siteId;
         if (!siteId) throw new Error("Site data missing. Please restart from step 2.");
-        const effectiveFrom = new Date().toISOString();
-        const createdTariff = await createTariff({
-          siteId, selfConsumptionRate: toNum(selfConsumptionRate),
-          exportRate: toNum(exportRate), currency: currency.trim(), effectiveFrom,
-        });
-        const createdDevice = await createDeviceProfile({
+        const { tariffId, deviceProfileId } = await saveTariffAndDevices(setupApi, {
           siteId,
-          hasBoiler: devices.hasBoiler, hasEv: devices.hasEv,
-          hasDishwasher: devices.hasDishwasher, hasWashingMachine: devices.hasWashingMachine,
-          hasAc: devices.hasAc, usageFlexibilityLevel: flexLevel,
+          isRetry: tariffTried,
+          onFirstSave: () => setTariffTried(true),
+          tariff: {
+            selfConsumptionRate: toNum(selfConsumptionRate), exportRate: toNum(exportRate),
+            currency: currency.trim(), effectiveFrom: new Date().toISOString(),
+          },
+          devices: {
+            hasBoiler: devices.hasBoiler, hasEv: devices.hasEv,
+            hasDishwasher: devices.hasDishwasher, hasWashingMachine: devices.hasWashingMachine,
+            hasAc: devices.hasAc, usageFlexibilityLevel: flexLevel,
+          },
         });
         localStorage.setItem(STEP2_SNAPSHOT_KEY, JSON.stringify({
-          siteId, tariffId: createdTariff.id,
-          deviceProfileId: createdDevice.id, createdAt: new Date().toISOString(),
+          siteId, tariffId, deviceProfileId, createdAt: new Date().toISOString(),
         }));
         setStep(6);
       } catch (e) {
-        setError(e instanceof OnboardingApiError ? e.message : e instanceof Error ? e.message : "Setup failed. Please try again.");
+        setError(setupErrorMessage(e));
       } finally { setPending(false); }
       return;
     }
@@ -914,6 +921,12 @@ export function OnboardingWizard() {
       <Card className="glass-card rounded-3xl border-0 shadow-lg">
         <CardContent className="p-8 md:p-10">
           {renderStep()}
+
+          {step === 4 && keptSystemNote && (
+            <p className="mt-4 text-sm text-muted-foreground">
+              This site already had a solar system, so its saved details were kept. You can change them in Settings.
+            </p>
+          )}
 
           {/* Error */}
           {error && <div className="mt-4"><ErrorBanner message={error} /></div>}

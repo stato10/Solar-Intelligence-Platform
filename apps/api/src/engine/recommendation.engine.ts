@@ -22,15 +22,16 @@ export class RecommendationEngine {
   ): EngineRecommendation[] {
     const recommendations: EngineRecommendation[] = [];
 
-    // Rule 1: High Soiling/Dust Loss -> Cleaning Recommendation. The "dust" cause also
-    // holds faults and default dust values, so the cleaning date must support it.
-    if (cleaningRecommended && loss && loss.causes.dust && loss.causes.dust > 5) {
+    // Rule 1: High Soiling/Dust Loss -> Cleaning Recommendation. The equipment part
+    // may also be a fault, so the cleaning date must support it.
+    const possibleDirtKwh = loss?.causes.equipment ?? loss?.causes.dust ?? 0;
+    if (cleaningRecommended && loss && possibleDirtKwh > 5) {
       recommendations.push({
         id: "rec-cleaning-01",
         type: "cleaning",
         title: "Clean Panels Now",
         message: "High dust accumulation is suppressing production.",
-        impactIls: loss.causes.dust * 0.6, // rough estimate based on tariff
+        impactIls: possibleDirtKwh * 0.6, // rough estimate based on tariff
         confidence: loss.causeConfidence,
         actionMode: "execute"
       });

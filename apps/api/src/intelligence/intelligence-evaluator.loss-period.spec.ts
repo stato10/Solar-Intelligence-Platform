@@ -142,6 +142,33 @@ describe("IntelligenceEvaluatorService with a measured day (ADR-0011)", () => {
     expect(dayLoss).not.toBeCloseTo(result.profit.maintenanceLeakageMonthlyIls, 2);
   });
 
+  it("names no dirt loss without a cleaning date, estimated or measured (X46)", () => {
+    const context = { cloudCover: 20, temperature: 30, pm10: 60, daysWithoutRain: 20 };
+    const withBasis = (basis: "cleaning_date" | "unknown") => ({ ...base, soiling: { ...base.soiling, basis }, engineContext: context });
+    const undated = loss(withBasis("unknown"));
+    expect(undated.causes.dust).toBe(0);
+    expect(undated.causes.clouds! + undated.causes.temperature!).toBeCloseTo(undated.totalLossKwh, 2);
+    const dated = loss(withBasis("cleaning_date"));
+    expect(dated.causes.dust).toBeGreaterThan(0);
+    expect(dated.totalLossKwh).toBeGreaterThan(undated.totalLossKwh);
+
+    const expected = base.benchmark.expectedProductionKwh;
+    const measured = loss({
+      ...withBasis("unknown"),
+      engineContext: {
+        ...context,
+        lossPeriod: {
+          date: "2026-12-13",
+          actualKwh: expected * 0.5,
+          weather: { cloudCoverPercent: 10, maxTemperatureC: 22, daylightHours: 10, effectiveIrradiationKwhM2: 3 },
+          weatherAdjustedKwh: expected * 0.7
+        }
+      }
+    });
+    expect(measured.causes.dust).toBeUndefined();
+    expect(measured.causes.equipment).toBeCloseTo(expected * 0.2, 2);
+  });
+
   it("credits cleaning with dirt's share of the leakage only, and with nothing when dirt is not estimated (X46)", () => {
     const heat = { ...base.heat, estimatedLossPercent: 6 };
     const simulate = (basis: "cleaning_date" | "unknown", estimatedLossPercent: number) => {

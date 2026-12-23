@@ -3,7 +3,7 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { AppModule } from "../src/app.module";
 import { configureApp } from "../src/app.setup";
-import { PrismaService } from "../src/prisma/prisma.service";
+import { type Prisma, PrismaService } from "../src/prisma/prisma.service";
 
 /**
  * Boots the real API against the Postgres in DATABASE_URL and checks the
@@ -53,6 +53,32 @@ describe("API (e2e)", () => {
     const prisma = app.get(PrismaService);
     await prisma.user.deleteMany({ where: { email: { endsWith: `.${run}@e2e.test` } } });
     await app.close();
+  });
+
+  describe("one solar system and tariff per site (X49)", () => {
+    it("waits for a create already in progress, then answers 409", async () => {
+      const { token } = await register("parallel");
+      const siteId = await createSite(token, "Parallel");
+      const prisma = app.get(PrismaService);
+      const system = { siteId, systemSizeKw: 8, tilt: 20, azimuth: 180, panelWattage: 400, panelEfficiency: 20 };
+      const tariff = { siteId, selfConsumptionRate: 0.6, exportRate: 0, currency: "ILS", effectiveFrom: "2026-12-01T00:00:00.000Z" };
+
+      /** Another create holds the site and has inserted its row, but not committed, when the request arrives. */
+      const postDuring = async (path: string, body: object, insert: (tx: Prisma.TransactionClient) => Promise<unknown>) => {
+        const pending = await prisma.$transaction(async (tx) => {
+          await tx.$queryRaw`SELECT 1 FROM "Site" WHERE "id" = ${siteId} FOR UPDATE`;
+          await insert(tx);
+          const response = http.post(`/api/v1/${path}`).set("authorization", `Bearer ${token}`).send(body).then((r) => r.status);
+          await new Promise((resolve) => setTimeout(resolve, 300));
+          return { response };
+        });
+        return pending.response;
+      };
+      expect(await postDuring("solar-systems", system, (tx) => tx.solarSystem.create({ data: system }))).toBe(409);
+      expect(await postDuring("tariffs", tariff, (tx) => tx.tariff.create({ data: tariff }))).toBe(409);
+      expect(await prisma.solarSystem.count({ where: { siteId } })).toBe(1);
+      expect(await prisma.tariff.count({ where: { siteId } })).toBe(1);
+    });
   });
 
   describe("auth", () => {

@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { decimalToNumber } from "../../../common/decimal";
+import { lockSite } from "../../common/lock-site";
 import { PageOf, PageWindow } from "../../common/pagination";
 import { Prisma, PrismaService } from "../../../prisma/prisma.service";
 import { CreateTariffDto } from "../dto/create-tariff.dto";
@@ -61,16 +62,21 @@ export class PrismaTariffsRepository implements TariffsRepository {
     return tariff ? toTariffEntity(tariff) : null;
   }
 
-  async create(payload: CreateTariffDto): Promise<TariffEntity> {
-    const tariff = await this.prisma.tariff.create({
-      data: {
-        ...payload,
-        effectiveFrom: new Date(payload.effectiveFrom),
-        effectiveUntil: null,
-        isActive: true
-      }
+  async createFirst(payload: CreateTariffDto): Promise<TariffEntity | null> {
+    const tariff = await this.prisma.$transaction(async (tx) => {
+      await lockSite(tx, payload.siteId);
+      const existing = await tx.tariff.findFirst({ where: { siteId: payload.siteId }, select: { id: true } });
+      if (existing) return null;
+      return tx.tariff.create({
+        data: {
+          ...payload,
+          effectiveFrom: new Date(payload.effectiveFrom),
+          effectiveUntil: null,
+          isActive: true
+        }
+      });
     });
-    return toTariffEntity(tariff);
+    return tariff ? toTariffEntity(tariff) : null;
   }
 
   async update(id: string, payload: UpdateTariffDto): Promise<TariffEntity> {

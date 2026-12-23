@@ -16,6 +16,7 @@ export interface TariffsRepository {
   findPage(filter: TariffsListFilter, window: PageWindow): Promise<PageOf<TariffEntity>>;
   findById(id: string): Promise<TariffEntity | null>;
   findBySiteId(siteId: string): Promise<TariffEntity | null>;
-  create(payload: CreateTariffDto): Promise<TariffEntity>;
+  /** Null when the site already has a tariff; safe when two requests create one at the same time. */
+  createFirst(payload: CreateTariffDto): Promise<TariffEntity | null>;
   update(id: string, payload: UpdateTariffDto): Promise<TariffEntity>;
 }
