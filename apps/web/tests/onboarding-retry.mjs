@@ -59,7 +59,7 @@ function server() {
 
 const site = {userId: 'u1', siteName: 'Home', address: 'Test street 1', latitude: 32.1, longitude: 34.9, timezone: 'Asia/Jerusalem'};
 const system = {systemSizeKw: 8, tilt: 20, azimuth: 180, panelWattage: 400, panelEfficiency: 20, inverterType: 'string', lastCleaningDate: '2026-06-01T00:00:00.000Z'};
-const tariff = {selfConsumptionRate: 0.6, exportRate: 0.3, selfUsePercent: null, currency: 'ILS', effectiveFrom: '2026-12-01T00:00:00.000Z'};
+const tariff = {selfConsumptionRate: 0.6, exportRate: 0.3, currency: 'ILS', effectiveFrom: '2026-12-01T00:00:00.000Z'};
 const devices = {hasBoiler: true, hasEv: false, hasDishwasher: false, hasWashingMachine: false, hasAc: false, usageFlexibilityLevel: 3};
 
 /** One wizard page: remembers the saved site between tries, like the component's state. */

@@ -5,6 +5,7 @@ import { TariffEntity } from "../domain/tariffs/entities/tariff.entity";
 import { UserEntity } from "../domain/users/entities/user.entity";
 import { decimalToNumber } from "../common/decimal";
 import { Prisma, PrismaService } from "../prisma/prisma.service";
+import { SelfUseService } from "../self-use/self-use.service";
 import { AggregateDashboardRequestDto } from "./dto/aggregate-dashboard.dto";
 import { DemoSeedFailureStep, DemoSeedRequestDto } from "./dto/demo-seed-request.dto";
 import { DashboardService } from "./dashboard.service";
@@ -13,7 +14,8 @@ import { DashboardService } from "./dashboard.service";
 export class DashboardDemoSeedService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly dashboardService: DashboardService
+    private readonly dashboardService: DashboardService,
+    private readonly selfUse: SelfUseService
   ) {}
 
   async seed(correlationId?: string, options: DemoSeedRequestDto = {}) {
@@ -113,15 +115,15 @@ export class DashboardDemoSeedService {
       tariff: {
         currency: seeded.tariff.currency,
         importRate: seeded.tariff.selfConsumptionRate,
-        exportRate: seeded.tariff.exportRate,
-        ...(seeded.tariff.selfUsePercent !== null ? { selfUsePercent: seeded.tariff.selfUsePercent } : {})
+        exportRate: seeded.tariff.exportRate
       }
     };
 
     const dashboard = await this.dashboardService.aggregate(aggregatePayload, correlationId, {
       persistence: "site",
       lastCleaningDate: seeded.system.lastCleaningDate,
-      systemUpdatedAt: seeded.system.updatedAt
+      systemUpdatedAt: seeded.system.updatedAt,
+      selfUse: await this.selfUse.forSite(seeded.site.id, seeded.tariff.selfUsePercent)
     });
     return {
       user: seeded.user,

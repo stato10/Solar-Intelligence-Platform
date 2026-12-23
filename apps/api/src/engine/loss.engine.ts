@@ -131,9 +131,8 @@ export function clampRatio(ratio: number): number {
 }
 
 /**
- * Percent of production used on site when the owner entered none (ADR-0016).
- * One value for the engine, the loss card and the production alert, so their
- * money figures agree.
+ * Percent of production used on site when nothing is known about the site: no
+ * meter, no figure from the owner and no home to estimate from (ADR-0016).
  */
 export const DEFAULT_SELF_USE_PERCENT = 40;
 
@@ -142,8 +141,17 @@ export function selfUseRatio(percent: number | null | undefined): number {
   return clampRatio((percent ?? DEFAULT_SELF_USE_PERCENT) / 100);
 }
 
-/** The share behind a money value, for screens that say when it is assumed. */
-export function selfUseBasis(percent: number | null | undefined): { selfUsePercent: number; selfUseSource: "owner" | "default" } {
+/** Where the share comes from, best first. Screens say when it is not measured. */
+export type SelfUseSource = "measured" | "owner" | "estimated" | "default";
+
+/** The share behind a money value. */
+export interface SelfUse {
+  selfUsePercent: number;
+  selfUseSource: SelfUseSource;
+}
+
+/** The owner's figure, or the default share. */
+export function selfUseBasis(percent: number | null | undefined): SelfUse {
   return typeof percent === "number"
     ? { selfUsePercent: percent, selfUseSource: "owner" }
     : { selfUsePercent: DEFAULT_SELF_USE_PERCENT, selfUseSource: "default" };

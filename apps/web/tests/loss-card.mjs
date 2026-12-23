@@ -100,7 +100,9 @@ console.log('loss-card irradiance credit ok');
 
 // X50: the money says which self-use share it is based on, and when that share is a guess.
 const {selfUseNote, parseSelfUsePercent} = load('src/lib/view-models/self-use.ts');
-assert.match(selfUseNote({selfUsePercent: 40, selfUseSource: 'default'}), /^Assumes 40%.*Settings/);
+assert.match(selfUseNote({selfUsePercent: 40, selfUseSource: 'default'}), /^Assumes 40%/);
+assert.match(selfUseNote({selfUsePercent: 25, selfUseSource: 'measured'}), /^Based on 25%.*your meter/);
+assert.match(selfUseNote({selfUsePercent: 23, selfUseSource: 'estimated'}), /^Based on about 23%.*estimate/);
 assert.match(selfUseNote({selfUsePercent: 0, selfUseSource: 'owner'}), /^Based on 0%/);
 assert.equal(selfUseNote({currency: 'ILS'}), null, 'older snapshots do not say');
 assert.equal(selfUseNote(undefined), null);

@@ -25,4 +25,4 @@ API ↔ engine or API ↔ web contract model; choosing or changing a deploy targ
 | [0013](0013-cams-satellite-irradiance-second-source.md) | CAMS satellite irradiance as a second, commercially usable source for the loss split | Proposed |
 | [0014](0014-measured-daily-performance-and-production-alert.md) | Stored daily performance and one production alert per site | Proposed |
 | [0015](0015-production-alerts-by-email.md) | Production alerts by email first, browser push once hosted | Proposed |
-| [0016](0016-owner-entered-self-use-share.md) | The owner enters the self-use share; 40 % when unknown | Proposed |
+| [0016](0016-automatic-self-use-share.md) | The self-use share is calculated: metered, else estimated | Proposed |

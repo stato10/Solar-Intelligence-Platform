@@ -3,6 +3,7 @@ import { formatSiteTime, resolveSiteTimeSeries } from "./site-time";
 import {
   ConnectorCredentials,
   ConnectorVerifyResult,
+  DailyExport,
   IntervalReading,
   InverterConnector
 } from "./inverter-connector.interface";
@@ -20,9 +21,19 @@ interface SolarEdgeEnergyResponse {
   };
 }
 
+interface SolarEdgeEnergyDetailsResponse {
+  energyDetails?: {
+    timeUnit?: string;
+    unit?: string;
+    meters?: { type?: string; values?: { date: string; value?: number | null }[] }[];
+  };
+}
+
 interface SolarEdgeDetailsResponse {
   details?: { id?: number; name?: string; status?: string; location?: { timeZone?: string } };
 }
+
+const isEnergy = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
 
 /**
  * SolarEdge Monitoring API adapter.
@@ -30,6 +41,7 @@ interface SolarEdgeDetailsResponse {
  *
  * Each scheduled sync fetches details (timezone) and energy (yesterday
  * and today in one call, for late uploads): 192 requests/day per site, before manual syncs or connection checks.
+ * The daily exports add one request a day.
  */
 @Injectable()
 export class SolarEdgeConnector implements InverterConnector {
@@ -104,6 +116,36 @@ export class SolarEdgeConnector implements InverterConnector {
       // The interval in progress is not complete yet; the next sync reads it.
       .filter((r) => r.timestamp >= since && r.timestamp.getTime() + r.intervalMinutes * 60_000 <= until.getTime())
       .sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+  }
+
+  /** `energyDetails` by day; the FeedIn meter exists only when the site has an energy meter. */
+  async fetchDailyExports(credentials: ConnectorCredentials, from: string, to: string): Promise<DailyExport[]> {
+    if (!credentials.externalSystemId) return [];
+    const params = new URLSearchParams({
+      api_key: credentials.apiKey,
+      meters: "PRODUCTION,FEEDIN",
+      timeUnit: "DAY",
+      startTime: `${from} 00:00:00`,
+      endTime: `${to} 23:59:59`
+    });
+    const res = await fetch(
+      `${this.baseUrl}/site/${encodeURIComponent(credentials.externalSystemId)}/energyDetails?${params.toString()}`,
+      { signal: AbortSignal.timeout(15_000) }
+    );
+    if (!res.ok) throw new Error(`SolarEdge energyDetails endpoint returned HTTP ${res.status}`);
+    const details = ((await res.json()) as SolarEdgeEnergyDetailsResponse).energyDetails;
+    if (details?.unit !== "Wh" || details.timeUnit !== "DAY") {
+      throw new Error("SolarEdge returned an unsupported energy unit or interval.");
+    }
+    const byDate = (type: string) =>
+      new Map((details.meters?.find((m) => m.type?.toLowerCase() === type)?.values ?? []).map((v) => [v.date.slice(0, 10), v.value]));
+    const exported = byDate("feedin");
+    const days: DailyExport[] = [];
+    for (const [date, producedWh] of byDate("production")) {
+      const exportedWh = exported.get(date);
+      if (date >= from && date <= to && isEnergy(producedWh) && isEnergy(exportedWh)) days.push({ date, producedWh, exportedWh });
+    }
+    return days;
   }
 
   private siteTimeZone(body: SolarEdgeDetailsResponse): string {

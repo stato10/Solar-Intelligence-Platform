@@ -34,9 +34,20 @@ export class TelemetrySyncScheduler {
             `Site ${siteId} sync failed: ${error instanceof Error ? error.message : "unknown"}`
           );
         }
+        await this.syncDailyExports(siteId);
       }
     } finally {
       this.running = false;
+    }
+  }
+
+  /** At most one vendor read per site and day; without it the self-use share is estimated. */
+  private async syncDailyExports(siteId: string): Promise<void> {
+    try {
+      const { stored } = await this.telemetryService.syncDailyExports(siteId);
+      if (stored > 0) this.logger.log(`Site ${siteId}: ${stored} days of produced and sold energy`);
+    } catch (error) {
+      this.logger.warn(`Site ${siteId} export sync failed: ${error instanceof Error ? error.message : "unknown"}`);
     }
   }
 }

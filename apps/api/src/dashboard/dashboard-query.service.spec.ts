@@ -5,7 +5,7 @@ function service(options: { site: unknown; systems: unknown[] }) {
   const sites = { findOne: jest.fn().mockResolvedValue(options.site) };
   const systems = { findAll: jest.fn().mockResolvedValue({ items: options.systems }) };
   const unused = {} as never;
-  return new DashboardQueryService(unused, sites as never, systems as never, unused, unused, unused);
+  return new DashboardQueryService(unused, sites as never, systems as never, unused, unused, unused, unused);
 }
 
 describe("DashboardQueryService.aggregateBySiteId", () => {

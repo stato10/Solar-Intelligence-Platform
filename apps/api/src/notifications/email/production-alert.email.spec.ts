@@ -11,7 +11,7 @@ describe("productionAlertEmail", () => {
   it("carries the whole alert in both text and HTML", () => {
     const mail = productionAlertEmail("Home", alert, "https://app.example.com");
     expect(mail.subject).toBe("Unusual drop in production: Home, 18.3% below expected");
-    for (const part of ["48.2 kWh", "39.4 kWh", "18.3%", "8.8 kWh a day", "₪4.40", "₪132.00", "21 Dec", "one day so far", "assume that 40%"]) {
+    for (const part of ["48.2 kWh", "39.4 kWh", "18.3%", "8.8 kWh a day", "₪4.40", "₪132.00", "21 Dec", "one day so far", "our estimate that about 40%"]) {
       expect(mail.text).toContain(part);
       expect(mail.html).toContain(part);
     }

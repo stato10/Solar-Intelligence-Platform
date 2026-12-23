@@ -66,7 +66,7 @@ return `404`.
 - `POST /api/v1/tariffs`
 - `GET /api/v1/tariffs/:id`
 - `PATCH /api/v1/tariffs/:id`
-- `selfUsePercent` (whole number 0-100 or null, optional on create and update) — share of the production used on site; null = not entered. The dashboard `tariff` block returns the value used plus `selfUseSource` (`owner` | `default`)
+- `selfUsePercent` (whole number 0-100 or null, optional on create and update) — the owner's own figure for the production used on site; null = calculated. The dashboard `tariff` block returns the value used plus `selfUseSource`: `measured` (site meter, always first), `owner`, `estimated` (system size and a typical home) or `default` (40; ADR-0016)
 
 ### Solar Systems **[JWT, ownership-scoped via site]**
 - `GET /api/v1/solar-systems`

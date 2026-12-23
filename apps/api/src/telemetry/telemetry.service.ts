@@ -3,7 +3,7 @@ import { SitesService } from "../domain/sites/sites.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ConnectorFactory } from "./connectors/connector.factory";
 import { IntervalReading, InverterVendorId } from "./connectors/inverter-connector.interface";
-import { localDayOf } from "./connectors/site-time";
+import { localDayOf, shiftLocalDate } from "./connectors/site-time";
 import { decryptCredential, encryptCredential } from "./credential-crypto";
 import { CreateConnectionDto } from "./dto/create-connection.dto";
 import { readingChanges } from "./reading-changes";
@@ -30,6 +30,10 @@ export interface TelemetrySummary {
 }
 
 const BACKFILL_DAYS = 7;
+/** Daily exports cover a year, so the self-use share is not one season's (ADR-0016). */
+const EXPORT_BACKFILL_DAYS = 365;
+/** Recent days are read again for late uploads and corrections. */
+const EXPORT_OVERLAP_DAYS = 7;
 /** Re-fetch overlap so late vendor updates are corrected on the next sync. */
 const SYNC_OVERLAP_MS = 60 * 60 * 1000;
 
@@ -90,9 +94,15 @@ export class TelemetryService {
         status: "active",
         lastError: null,
         // Another inverter starts with its own backfill.
-        ...(switched ? { lastSyncAt: null } : {})
+        ...(switched ? { lastSyncAt: null, exportCheckedAt: null } : {})
       }
     });
+
+    // The vendor may now report another home's meter, so its year is read again.
+    // After the switch: an export sync still running for the old one stores nothing more.
+    if (previous === null || switched) {
+      await this.prisma.siteDayExport.deleteMany({ where: { siteId: dto.siteId, source: dto.vendor } });
+    }
 
     // Initial backfill runs inline so the dashboard has data immediately
     // after connecting; failures downgrade status but don't block creation.
@@ -177,6 +187,51 @@ export class TelemetryService {
       });
       throw new BadRequestException(`Telemetry sync failed: ${message}`);
     }
+  }
+
+  /**
+   * Once per local day: the produced and sold energy of the full days since the
+   * last stored one, or of the past year. Called by the scheduler only, so
+   * connecting and manual syncs stay quick.
+   */
+  async syncDailyExports(siteId: string, now: Date = new Date()): Promise<{ stored: number }> {
+    const connection = await this.prisma.inverterConnection.findUnique({ where: { siteId } });
+    if (!connection || connection.status === "disconnected") return { stored: 0 };
+    const connector = this.connectorFactory.forVendor(connection.vendor as InverterVendorId);
+    if (!connector.fetchDailyExports) return { stored: 0 };
+    const today = localDayOf(now, await this.siteTimeZone(siteId));
+    if (connection.exportCheckedAt && connection.exportCheckedAt >= today.start) return { stored: 0 };
+
+    // Only the connection this call reads; the owner may switch inverters meanwhile.
+    const same = { siteId, vendor: connection.vendor, externalSystemId: connection.externalSystemId };
+    // Marked before the call: a failing vendor is asked again tomorrow, not every 15 minutes.
+    await this.prisma.inverterConnection.updateMany({ where: same, data: { exportCheckedAt: now } });
+
+    const latest = await this.prisma.siteDayExport.findFirst({
+      where: { siteId, source: connection.vendor },
+      orderBy: { date: "desc" },
+      select: { date: true }
+    });
+    const oldest = shiftLocalDate(today.date, -EXPORT_BACKFILL_DAYS);
+    const resume = latest ? shiftLocalDate(latest.date.toISOString().slice(0, 10), -EXPORT_OVERLAP_DAYS) : oldest;
+    const days = await connector.fetchDailyExports(
+      { apiKey: decryptCredential(connection.apiKeyEncrypted), externalSystemId: connection.externalSystemId ?? undefined },
+      resume > oldest ? resume : oldest,
+      shiftLocalDate(today.date, -1)
+    );
+    if (days.length === 0) return { stored: 0 };
+
+    return this.prisma.$transaction(async (tx) => {
+      // Locks the connection row, so a switch waits and then clears these days.
+      const current = await tx.inverterConnection.updateMany({ where: same, data: { exportCheckedAt: now } });
+      if (current.count === 0) return { stored: 0 };
+      const rows = days.map((d) => ({
+        siteId, source: connection.vendor, date: new Date(d.date), producedWh: d.producedWh, exportedWh: d.exportedWh
+      }));
+      await tx.siteDayExport.deleteMany({ where: { siteId, source: connection.vendor, date: { in: rows.map((r) => r.date) } } });
+      const { count } = await tx.siteDayExport.createMany({ data: rows, skipDuplicates: true });
+      return { stored: count };
+    });
   }
 
   /** Write a vendor's answer over its own stored rows; other vendors' rows are never touched. */

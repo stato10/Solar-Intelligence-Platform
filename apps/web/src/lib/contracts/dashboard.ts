@@ -268,7 +268,7 @@ export interface DashboardAggregateData {
     exportRate?: number;
     /** Percent of the production valued as used at home; the rest as sold. */
     selfUsePercent?: number;
-    selfUseSource?: "owner" | "default";
+    selfUseSource?: "measured" | "owner" | "estimated" | "default";
   };
   /**
    * Real inverter telemetry summary (Phase 9). Present only on the
@@ -314,7 +314,7 @@ export interface ProductionAlert {
     perDay: number;
     perMonth: number;
     selfUsePercent: number;
-    selfUseSource: "owner" | "default";
+    selfUseSource: "measured" | "owner" | "estimated" | "default";
   } | null;
 }
 

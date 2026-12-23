@@ -4,8 +4,6 @@ export interface OnboardingStep2CreateTariffRequest {
   siteId: string;
   selfConsumptionRate: number;
   exportRate: number;
-  /** Null = not entered: the default share is used. */
-  selfUsePercent: number | null;
   currency: string;
   effectiveFrom: string;
 }

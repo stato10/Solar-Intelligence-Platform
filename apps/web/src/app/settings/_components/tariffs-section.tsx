@@ -222,7 +222,7 @@ export function TariffsSection({ initial, suggestedCountryCode, onSave }: Tariff
       </FormRow>
 
       <FormRow
-        label="Solar used at home"
+        label="Solar used at home (optional)"
         htmlFor="self-use-percent"
         hint="%"
         helper={SELF_USE_HELPER}

@@ -1,6 +1,5 @@
 "use client";
 
-import { SELF_USE_HELPER, parseSelfUsePercent } from "@/lib/view-models/self-use";
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
@@ -84,7 +83,6 @@ function Step2Fields({ snapshot }: { snapshot: OnboardingStep1Snapshot | null })
   const defaultTariff = getDefaultTariff(snapshot?.countryCode);
   const [selfConsumptionRate, setSelfConsumptionRate] = useState(() => String(defaultTariff.selfConsumptionRate));
   const [exportRate, setExportRate] = useState(() => String(defaultTariff.exportRate));
-  const [selfUsePercent, setSelfUsePercent] = useState("");
   const [currency, setCurrency] = useState(defaultTariff.currency);
   const [effectiveFrom, setEffectiveFrom] = useState("");
   const [hasBoiler, setHasBoiler] = useState(false);
@@ -119,11 +117,6 @@ function Step2Fields({ snapshot }: { snapshot: OnboardingStep1Snapshot | null })
     const exportRateNumber = toNumber(exportRate);
     if (!Number.isFinite(exportRateNumber) || exportRateNumber < 0) {
       return "Export rate must be a number greater than or equal to 0.";
-    }
-    try {
-      parseSelfUsePercent(selfUsePercent);
-    } catch (error) {
-      return setupErrorMessage(error);
     }
     if (!currency.trim()) {
       return "Currency is required.";
@@ -168,7 +161,6 @@ function Step2Fields({ snapshot }: { snapshot: OnboardingStep1Snapshot | null })
         tariff: {
           selfConsumptionRate: toNumber(selfConsumptionRate),
           exportRate: toNumber(exportRate),
-          selfUsePercent: parseSelfUsePercent(selfUsePercent),
           currency: currency.trim(),
           effectiveFrom: new Date(effectiveFrom).toISOString()
         },
@@ -252,22 +244,6 @@ function Step2Fields({ snapshot }: { snapshot: OnboardingStep1Snapshot | null })
                 disabled={pending}
                 placeholder="e.g. 0.28"
               />
-            </label>
-
-            <label className="space-y-2 text-sm">
-              <span className="font-medium">Solar used at home (%, optional)</span>
-              <input
-                type="text"
-                inputMode="numeric"
-                className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm"
-                value={selfUsePercent}
-                onChange={(event) => {
-                  clearMessages();
-                  setSelfUsePercent(event.target.value);
-                }}
-                disabled={pending}
-              />
-              <span className="block text-sm text-muted-foreground">{SELF_USE_HELPER}</span>
             </label>
 
             <label className="space-y-2 text-sm">

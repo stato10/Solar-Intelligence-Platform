@@ -9,6 +9,7 @@ import { CALIBRATION_WINDOW_DAYS, RECENT_WINDOW_DAYS } from "../engine/recurring
 import { PrismaService, type InverterVendor } from "../prisma/prisma.service";
 import { formatSiteTime, shiftLocalDate, startOfLocalDay } from "../telemetry/connectors/site-time";
 import { coversDaylight } from "./production-gap";
+import { SelfUseService } from "../self-use/self-use.service";
 import { isoDate, toProductionAlertView, type ProductionMonitoringView } from "./production-alert.view";
 
 /** Days the detector looks at: its calibration window plus the judged days. */
@@ -50,7 +51,8 @@ export class SitePerformanceService {
     private readonly lossPeriods: LossPeriodService,
     private readonly sites: SitesService,
     private readonly solarSystems: SolarSystemsService,
-    private readonly tariffs: TariffsService
+    private readonly tariffs: TariffsService,
+    private readonly selfUse: SelfUseService
   ) {}
 
   /** Sites with a live inverter. The mock vendor is never a measurement. */
@@ -97,7 +99,7 @@ export class SitePerformanceService {
                   currency: tariff.currency,
                   importRate: tariff.selfConsumptionRate,
                   exportRate: tariff.exportRate,
-                  selfUsePercent: tariff.selfUsePercent
+                  ...(await this.selfUse.forSite(siteId, tariff.selfUsePercent))
                 }
               : null
           )

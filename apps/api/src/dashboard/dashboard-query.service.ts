@@ -4,6 +4,7 @@ import { SitesService } from "../domain/sites/sites.service";
 import { SolarSystemsService } from "../domain/solar-systems/solar-systems.service";
 import { TariffsService } from "../domain/tariffs/tariffs.service";
 import { SitePerformanceService } from "../performance/site-performance.service";
+import { SelfUseService } from "../self-use/self-use.service";
 import { TelemetryService } from "../telemetry/telemetry.service";
 import { DashboardService } from "./dashboard.service";
 import { AggregateDashboardRequestDto } from "./dto/aggregate-dashboard.dto";
@@ -18,7 +19,8 @@ export class DashboardQueryService {
     private readonly solarSystemsService: SolarSystemsService,
     private readonly tariffsService: TariffsService,
     private readonly telemetryService: TelemetryService,
-    private readonly performanceService: SitePerformanceService
+    private readonly performanceService: SitePerformanceService,
+    private readonly selfUse: SelfUseService
   ) {}
 
   /**
@@ -65,10 +67,11 @@ export class DashboardQueryService {
       payload.tariff = {
         currency: tariff.currency,
         importRate: tariff.selfConsumptionRate,
-        exportRate: tariff.exportRate,
-        ...(tariff.selfUsePercent !== null ? { selfUsePercent: tariff.selfUsePercent } : {})
+        exportRate: tariff.exportRate
       };
     }
+
+    const selfUse = await this.selfUse.forSite(siteId, tariff?.selfUsePercent ?? null);
 
     // The summaries and the modeled aggregate are independent — run them in
     // parallel. Their failures must never break the dashboard. They stay out
@@ -77,7 +80,8 @@ export class DashboardQueryService {
       this.dashboardService.aggregate(payload, correlationId, {
         persistence: "site",
         lastCleaningDate: system.lastCleaningDate,
-        systemUpdatedAt: system.updatedAt
+        systemUpdatedAt: system.updatedAt,
+        selfUse
       }),
       this.telemetryService.getSummary(siteId).catch(() => null),
       this.performanceService.getSummary(siteId).catch((error: unknown) => {

@@ -1,18 +1,26 @@
 import type { DashboardAggregateData } from "@/lib/contracts/dashboard";
 
-/** Which share of the solar production the money values treat as used at home, and whether it is a guess. */
+/** Which share of the solar production the money values treat as used at home, and where that share comes from. */
 export function selfUseNote(
   tariff: Pick<NonNullable<DashboardAggregateData["tariff"]>, "selfUsePercent" | "selfUseSource"> | undefined,
 ): string | null {
   if (typeof tariff?.selfUsePercent !== "number") return null;
-  return tariff.selfUseSource === "owner"
-    ? `Based on ${tariff.selfUsePercent}% of your solar used at home, as set in Settings.`
-    : `Assumes ${tariff.selfUsePercent}% of your solar is used at home. Enter your own share in Settings for a better figure.`;
+  const share = `${tariff.selfUsePercent}% of your solar used at home`;
+  switch (tariff.selfUseSource) {
+    case "measured":
+      return `Based on ${share}, as measured by your meter.`;
+    case "owner":
+      return `Based on ${share}, as set in Settings.`;
+    case "estimated":
+      return `Based on about ${share}. We estimate this from your system size and a typical home until a meter reports it.`;
+    default:
+      return `Assumes ${tariff.selfUsePercent}% of your solar is used at home.`;
+  }
 }
 
-/** Shared by Settings and onboarding. */
+/** The Settings field. */
 export const SELF_USE_HELPER =
-  "How much of your solar production you use yourself. The rest is sold at the export rate. Leave empty if you don't know: we assume 40%, typical for a home without a battery.";
+  "Leave empty: we work it out for you, from your meter or from your system size. Enter a value only if you know a better one. A connected meter always comes first.";
 
 /** The form text: null when empty, otherwise a whole number from 0 to 100. Throws on anything else. */
 export function parseSelfUsePercent(text: string): number | null {

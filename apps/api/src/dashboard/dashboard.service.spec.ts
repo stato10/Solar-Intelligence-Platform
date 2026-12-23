@@ -48,6 +48,8 @@ describe("DashboardService cached snapshot", () => {
     // The default is also 40, but it is a guess and the screen says so.
     expect(await rebuilds(resolveTariff({ ...tariff, selfUsePercent: undefined }))).toBe(1);
     expect(await rebuilds(undefined)).toBe(1);
+    // A meter now confirms the same 40 %: the note on the screen changes.
+    expect(await rebuilds(resolveTariff(tariff, { selfUsePercent: 40, selfUseSource: "measured" }))).toBe(1);
   });
 
   it("rebuilds after the owner edits the system, such as the cleaning date (X46)", async () => {

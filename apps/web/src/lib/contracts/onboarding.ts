@@ -33,7 +33,7 @@ export interface Tariff {
   siteId: string;
   selfConsumptionRate: number;
   exportRate: number;
-  /** Percent of the production used at home; null = not entered. */
+  /** The owner's own figure for the percent used at home; null = calculated for them. */
   selfUsePercent: number | null;
   currency: string;
   effectiveFrom: string;

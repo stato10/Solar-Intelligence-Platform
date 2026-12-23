@@ -1,4 +1,4 @@
-import { gapMoney, selfUseBasis, selfUseRatio } from "../engine/loss.engine";
+import { gapMoney, selfUseRatio, type SelfUse } from "../engine/loss.engine";
 import type { ProductionAlertKind } from "../engine/production-alert.engine";
 import type { IrradianceSource } from "../integrations/providers/contracts/period-weather-provider.interface";
 
@@ -22,14 +22,11 @@ export interface ProductionAlertView {
   /** "cams" must be shown with the Copernicus credit (ADR-0013). */
   irradianceSource: IrradianceSource;
   /** Null when the site has no tariff: money is never guessed. */
-  money: {
+  money: ({
     currency: string;
     perDay: number;
     perMonth: number;
-    /** The self-use share the money is based on, and whether the owner entered it. */
-    selfUsePercent: number;
-    selfUseSource: "owner" | "default";
-  } | null;
+  } & SelfUse) | null;
 }
 
 export interface ProductionMonitoringView {
@@ -64,7 +61,7 @@ export const isoDate = (date: Date): string => date.toISOString().slice(0, 10);
 
 export function toProductionAlertView(
   alert: StoredProductionAlert,
-  tariff: { currency: string; importRate: number; exportRate: number; selfUsePercent?: number | null } | null
+  tariff: ({ currency: string; importRate: number; exportRate: number } & SelfUse) | null
 ): ProductionAlertView {
   // From the rounded values, so the figures on the card add up.
   const expectedKwh = round1(alert.expectedKwh);
@@ -93,7 +90,8 @@ export function toProductionAlertView(
           currency: tariff.currency,
           perDay,
           perMonth: round2(perDay * alert.affectedDaysPerMonth),
-          ...selfUseBasis(tariff.selfUsePercent)
+          selfUsePercent: tariff.selfUsePercent,
+          selfUseSource: tariff.selfUseSource
         }
       : null
   };

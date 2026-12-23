@@ -188,7 +188,7 @@ def compute_risk_alerts(
     return alerts
 
 
-# Percent of production used on site when the owner entered none. Homes without a
+# Percent of production used on site when the caller sends none. Homes without a
 # battery measure about 20-45 % (ADR-0016). The API sends the value it used, so
 # this only covers direct calls; keep it equal to DEFAULT_SELF_USE_PERCENT there.
 DEFAULT_SELF_USE_PERCENT = 40.0

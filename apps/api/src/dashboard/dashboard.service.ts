@@ -1,4 +1,4 @@
-import { selfUseBasis } from "../engine/loss.engine";
+import { selfUseBasis, type SelfUse } from "../engine/loss.engine";
 import { Injectable, Logger } from "@nestjs/common";
 import { daysSinceCleaning } from "./days-since-cleaning";
 import { EngineClientService } from "../integrations/engine/engine-client.service";
@@ -34,6 +34,8 @@ export interface AggregateOptions {
   lastCleaningDate?: string | Date | null;
   /** When the owner last edited the system; a snapshot from before that is not reused. */
   systemUpdatedAt?: string;
+  /** The site's own share (SelfUseService); without it, the payload's or the default one. */
+  selfUse?: SelfUse;
 }
 
 @Injectable()
@@ -60,7 +62,7 @@ export class DashboardService {
     const generatedAt = payload.generatedAt ?? new Date().toISOString();
     const lossPercent = payload.lossPercent ?? 14;
     const startedAt = Date.now();
-    const tariff = resolveTariff(payload.tariff);
+    const tariff = resolveTariff(payload.tariff, options.selfUse);
 
     // ─── Step 1: Check for fresh cached snapshot ──────────────────────
     const existingSnapshot = siteBacked
@@ -414,21 +416,18 @@ export class DashboardService {
 }
 
 /** The tariff every money value of one aggregate is computed with. */
-export interface ResolvedTariff {
+export interface ResolvedTariff extends SelfUse {
   currency: string;
   importRate: number;
   exportRate: number;
-  selfUsePercent: number;
-  /** "default": the owner has not entered a share, so the money is less certain. */
-  selfUseSource: "owner" | "default";
 }
 
-export function resolveTariff(tariff: AggregateDashboardRequestDto["tariff"]): ResolvedTariff {
+export function resolveTariff(tariff: AggregateDashboardRequestDto["tariff"], selfUse?: SelfUse): ResolvedTariff {
   return {
     currency: tariff?.currency ?? "ILS",
     importRate: tariff?.importRate ?? 0.6,
     exportRate: tariff?.exportRate ?? 0.2,
-    ...selfUseBasis(tariff?.selfUsePercent)
+    ...(selfUse ?? selfUseBasis(tariff?.selfUsePercent))
   };
 }
 
