@@ -17,7 +17,7 @@ const SOURCE_REF_LABELS: Partial<Record<AggregateSourceRef, string>> = {
   "financial.monthlyEstimatedSavings": "Monthly estimated savings",
   "financial.yearlyOptimizationPotential": "Yearly optimization potential",
   "benchmark.expectedProductionKwh": "Expected production (kWh)",
-  "benchmark.actualProductionKwh": "Actual production (kWh)",
+  "benchmark.actualProductionKwh": "Production after losses (kWh)",
   "benchmark.expectedExportKwh": "Expected export (kWh)",
   "benchmark.actualExportKwh": "Actual export (kWh)",
   "benchmark.productionDeviationPercent": "Production deviation",

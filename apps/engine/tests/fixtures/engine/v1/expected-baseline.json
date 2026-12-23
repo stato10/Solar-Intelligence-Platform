@@ -39,14 +39,17 @@
         "source_module": "opportunity"
       }
     ],
-    "estimatedValue": 5.28
+    "estimatedValue": 4.57
   },
   "financial": {
-    "dailyEstimatedSavings": 3.82,
-    "monthlyEstimatedSavings": 114.6,
-    "yearlyOptimizationPotential": 91.59
+    "dailyEstimatedSavings": 2.96,
+    "dailySelfConsumptionValue": 2.4,
+    "dailyExportValue": 0.56,
+    "monthlyEstimatedSavings": 88.8,
+    "yearlyOptimizationPotential": 70.97
   },
   "benchmark": {
+    "production_source": "estimated",
     "expected_production_kwh": 20.0,
     "actual_production_kwh": 19.02,
     "expected_export_kwh": 4.4,
@@ -54,7 +57,7 @@
     "production_deviation_percent": -4.9,
     "export_deviation_percent": -10.23,
     "performance_status": "good",
-    "insight": "Production and export are within the expected operating range."
+    "insight": "Estimated from dirt and heat losses; no inverter readings are used here."
   },
   "self_consumption": {
     "recommended_usage_window": {
