@@ -290,7 +290,7 @@ Canonical `data` shape (camelCase for public payload):
   - `monthlyEstimatedSavings` (number)
   - `yearlyOptimizationPotential` (number)
 - `benchmark`:
-  - `productionSource` (`measured` | `estimated`) — `estimated`: the `actual*` fields are the expectation minus modelled losses, not readings. The dashboard always sends `estimated` today; measured days are in `intelligence.lossBreakdown`
+  - `productionSource` (`measured` | `estimated`) — `estimated`: the `actual*` fields are the expectation minus modelled losses, not readings. The dashboard always sends `estimated` today; measured days are in `intelligence.lossBreakdown`. Its `causes` name `dust` only for an estimate (0 without a cleaning date); on a measured day the part the weather does not explain is `equipment`, which may be dirt, shading or a fault
   - `expectedProductionKwh` (number)
   - `actualProductionKwh` (number)
   - `expectedExportKwh` (number)

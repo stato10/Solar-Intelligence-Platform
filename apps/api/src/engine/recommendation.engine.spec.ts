@@ -11,7 +11,7 @@ describe("RecommendationEngine cleaning rule (X46)", () => {
     confidence: "high",
     confidenceScore: 1,
     causeConfidence: "medium",
-    causes: { dust: 12 },
+    causes: { equipment: 12 },
     attribution: { available: false, reason: "weather_unknown" }
   };
   const cleaning = (recommended: boolean) =>

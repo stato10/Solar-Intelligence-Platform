@@ -130,6 +130,8 @@ export interface IntelligenceLossBreakdown {
   /** How well the cause is known, apart from the size of the loss. Missing on older snapshots. */
   causeConfidence?: IntelligenceConfidence;
   causes?: {
+    /** Measured days: the loss the weather does not explain (dirt, shading or a fault). */
+    equipment?: number;
     dust?: number;
     temperature?: number;
     clouds?: number;

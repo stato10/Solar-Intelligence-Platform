@@ -8,6 +8,11 @@ export interface EnvironmentalData {
   maxTemperature: number;
   pm10: number;
   daysWithoutRain: number;
+  /**
+   * False without a cleaning date: air dust and dry days do not show what is on
+   * the panels, so no dirt loss is claimed (X46).
+   */
+  dirtEstimated: boolean;
 }
 
 export interface EstimatedProductionResult {
@@ -43,10 +48,10 @@ export class EstimatedProductionEngine {
     const tempFactor = 1 - (tempDelta * 0.004);
 
     // 4. Dust Factor (PM10 particle blockage)
-    const dustFactor = 1 - (data.pm10 / 1000);
+    const dustFactor = data.dirtEstimated ? 1 - (data.pm10 / 1000) : 1;
 
     // 5. Soiling Factor (Accumulation over dry days)
-    const soilingLoss = Math.min(0.2, data.daysWithoutRain * 0.002);
+    const soilingLoss = data.dirtEstimated ? Math.min(0.2, data.daysWithoutRain * 0.002) : 0;
     const soilingFactor = 1 - soilingLoss;
 
     // Final mathematical aggregation

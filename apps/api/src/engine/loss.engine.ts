@@ -48,6 +48,9 @@ export interface LossBreakdown {
   /** How well its causes are known; a measured loss can still have an unclear cause. */
   causeConfidence: ConfidenceLevel;
   causes: {
+    /** Measured days: what the weather does not explain (dirt, shading or a fault). */
+    equipment?: number;
+    /** Estimated only, and 0 when dirt is not estimated. */
     dust?: number;
     temperature?: number;
     clouds?: number;
@@ -237,12 +240,13 @@ export class LossEngine {
     const causes: LossBreakdown["causes"] = {};
     if (attribution.available && lossKwh > 0) {
       // With a measured period the split is the better evidence; keep causes
-      // consistent with it. Weather (clouds, heat) is the weather error, the
-      // rest is on the system (dust/soiling bucket).
+      // consistent with it. Weather (clouds, heat) is the weather error. The rest
+      // is on the system, and one day cannot tell dirt from a fault, so it is
+      // not called dust.
       const weather = Math.min(Math.max(attribution.weatherErrorKwh, 0), lossKwh);
       causes.clouds = weather;
       causes.temperature = 0;
-      causes.dust = lossKwh - weather;
+      causes.equipment = lossKwh - weather;
     } else if (totalDegradation > 0 && lossKwh > 0) {
       causes.clouds = (degCloud / totalDegradation) * lossKwh;
       causes.temperature = (degTemp / totalDegradation) * lossKwh;

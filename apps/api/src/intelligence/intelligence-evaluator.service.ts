@@ -62,6 +62,7 @@ export class IntelligenceEvaluatorService {
     };
     
     // 3. Estimated production
+    const dirtEstimated = data.soiling.basis !== "unknown";
     const estimation = this.estimatedProductionEngine.estimate({
       expectedKwh: expected,
       ghi: context.ghi ?? 1000,
@@ -69,7 +70,8 @@ export class IntelligenceEvaluatorService {
       cloudCoverPercent: context.cloudCover ?? 0,
       maxTemperature: context.temperature ?? 25,
       pm10: context.pm10 ?? 10,
-      daysWithoutRain: context.daysWithoutRain ?? 0
+      daysWithoutRain: context.daysWithoutRain ?? 0,
+      dirtEstimated
     });
 
     // 4. Determine mode. A measured day (telemetry + that day's weather, ADR-0011)
@@ -96,7 +98,8 @@ export class IntelligenceEvaluatorService {
         // Dust and soiling change over days, so today's values stand in for
         // yesterday's; they only shape `causes`, not the split (ADR-0011).
         pm10: context.pm10 ?? 10,
-        daysWithoutRain: context.daysWithoutRain ?? 0
+        daysWithoutRain: context.daysWithoutRain ?? 0,
+        dirtEstimated
       }).factors;
     }
 
