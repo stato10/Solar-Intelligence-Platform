@@ -1,4 +1,4 @@
-import { gapMoney, selfUseRatio } from "../engine/loss.engine";
+import { gapMoney, selfUseBasis, selfUseRatio } from "../engine/loss.engine";
 import type { ProductionAlertKind } from "../engine/production-alert.engine";
 import type { IrradianceSource } from "../integrations/providers/contracts/period-weather-provider.interface";
 
@@ -22,7 +22,14 @@ export interface ProductionAlertView {
   /** "cams" must be shown with the Copernicus credit (ADR-0013). */
   irradianceSource: IrradianceSource;
   /** Null when the site has no tariff: money is never guessed. */
-  money: { currency: string; perDay: number; perMonth: number } | null;
+  money: {
+    currency: string;
+    perDay: number;
+    perMonth: number;
+    /** The self-use share the money is based on, and whether the owner entered it. */
+    selfUsePercent: number;
+    selfUseSource: "owner" | "default";
+  } | null;
 }
 
 export interface ProductionMonitoringView {
@@ -82,7 +89,12 @@ export function toProductionAlertView(
     affectedDaysPerMonth: alert.affectedDaysPerMonth,
     irradianceSource: alert.irradianceSource,
     money: tariff
-      ? { currency: tariff.currency, perDay, perMonth: round2(perDay * alert.affectedDaysPerMonth) }
+      ? {
+          currency: tariff.currency,
+          perDay,
+          perMonth: round2(perDay * alert.affectedDaysPerMonth),
+          ...selfUseBasis(tariff.selfUsePercent)
+        }
       : null
   };
 }

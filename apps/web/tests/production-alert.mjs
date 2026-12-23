@@ -17,6 +17,7 @@ const load = (file, require) => {
 };
 const modules = {
   '@/lib/utils/formatters': load('src/lib/utils/formatters.ts'),
+  './self-use': load('src/lib/view-models/self-use.ts'),
   './loss-card': load('src/lib/view-models/loss-card.ts'),
 };
 const {productionAlertView, productionMonitoringNote, withProductionAlert} = load('src/lib/view-models/production-alert.ts', (id) => modules[id]);
@@ -24,7 +25,7 @@ const {deriveNavBadgeCounts} = load('src/lib/view-models/nav-badges.ts');
 
 const alert = {id: 'a', kind: 'single_day_drop', severity: 'moderate', since: '2026-12-21', lastDate: '2026-12-21',
   evidenceDays: 1, expectedKwh: 48.2, actualKwh: 39.4, dropPercent: 18.3, lostKwh: 8.8, affectedDaysPerMonth: 30,
-  money: {currency: 'ILS', perDay: 4.4, perMonth: 132}};
+  money: {currency: 'ILS', perDay: 4.4, perMonth: 132, selfUsePercent: 40, selfUseSource: 'default'}};
 
 const view = productionAlertView(alert);
 assert.deepEqual([...view.figures].map((f) => f.value), ['48.2 kWh', '39.4 kWh', '18.3%', '8.8 kWh a day', '₪4.40', '₪132.00']);
@@ -41,6 +42,8 @@ assert.equal(lasting.caveat, null);
 assert.match(productionAlertView({...alert, dropPercent: 80, severity: 'high'}).advice, /inverter is running/);
 
 const noTariff = productionAlertView({...alert, money: null});
+assert.match(view.selfUseNote, /^Assumes 40%/, 'an assumed share is said next to the money');
+assert.equal(noTariff.selfUseNote, null);
 assert.equal(noTariff.figures.length, 4);
 assert.match(noTariff.tariffNote, /Add your tariff/);
 

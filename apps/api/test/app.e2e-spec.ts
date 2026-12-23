@@ -61,7 +61,7 @@ describe("API (e2e)", () => {
       const siteId = await createSite(token, "Parallel");
       const prisma = app.get(PrismaService);
       const system = { siteId, systemSizeKw: 8, tilt: 20, azimuth: 180, panelWattage: 400, panelEfficiency: 20 };
-      const tariff = { siteId, selfConsumptionRate: 0.6, exportRate: 0, currency: "ILS", effectiveFrom: "2026-12-01T00:00:00.000Z" };
+      const tariff = { siteId, selfConsumptionRate: 0.6, exportRate: 0, selfUsePercent: 30, currency: "ILS", effectiveFrom: "2026-12-01T00:00:00.000Z" };
 
       /** Another create holds the site and has inserted its row, but not committed, when the request arrives. */
       const postDuring = async (path: string, body: object, insert: (tx: Prisma.TransactionClient) => Promise<unknown>) => {

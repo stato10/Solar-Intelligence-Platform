@@ -113,7 +113,8 @@ export class DashboardDemoSeedService {
       tariff: {
         currency: seeded.tariff.currency,
         importRate: seeded.tariff.selfConsumptionRate,
-        exportRate: seeded.tariff.exportRate
+        exportRate: seeded.tariff.exportRate,
+        ...(seeded.tariff.selfUsePercent !== null ? { selfUsePercent: seeded.tariff.selfUsePercent } : {})
       }
     };
 

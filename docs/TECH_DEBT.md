@@ -105,6 +105,7 @@ in the PRs linked from those ADRs.
 | 34 | X55 | Tests | `responsive-check.mjs` waits for network idle on the signed-out dashboard, where the `/login` prefetches stay pending, so it can time out before measuring | `apps/web/tests/responsive-check.mjs` | 1 | 2 | 1 | **15** | Wait for `load` and the page content; check why the prefetch hangs |
 | 35 | X56 | Web | An empty latitude or longitude in onboarding counts as 0, so a site can be saved in the Atlantic | `onboarding-wizard.tsx` `toNum`, `onboarding-step1-form.tsx` `toNumber` | 3 | 2 | 1 | **25** | Treat an empty field as missing in the step validation |
 | 36 | X57 | Data | The self-use share is entered by hand or assumed; metered export/consumption (SolarEdge meters, PVOutput consumption) is not read or stored | `telemetry/connectors`, `TelemetryReading` | 3 | 2 | 3 | **15** | Store exported energy per interval and use the measured share instead of the default (ADR-0016) |
+| 37 | X58 | Engine | The self-consumption score comes from the shiftable load and the price gap, not from the owner's self-use share, so it can read 57 at a 100 % share | `main.py` `compute_self_consumption_module` | 2 | 2 | 2 | **16** | Base the score on `selfUsePercent` and rename what is left of the old one |
 
 **Watch** (no work until something changes; re-check weekly):
 - Final Israeli decision on the urban premium and on low-voltage PV regulation → update the

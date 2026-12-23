@@ -1,4 +1,4 @@
-import { DEFAULT_SELF_USE_PERCENT } from "../engine/loss.engine";
+import { selfUseBasis } from "../engine/loss.engine";
 import { Injectable, Logger } from "@nestjs/common";
 import { daysSinceCleaning } from "./days-since-cleaning";
 import { EngineClientService } from "../integrations/engine/engine-client.service";
@@ -428,8 +428,7 @@ export function resolveTariff(tariff: AggregateDashboardRequestDto["tariff"]): R
     currency: tariff?.currency ?? "ILS",
     importRate: tariff?.importRate ?? 0.6,
     exportRate: tariff?.exportRate ?? 0.2,
-    selfUsePercent: tariff?.selfUsePercent ?? DEFAULT_SELF_USE_PERCENT,
-    selfUseSource: typeof tariff?.selfUsePercent === "number" ? "owner" : "default"
+    ...selfUseBasis(tariff?.selfUsePercent)
   };
 }
 

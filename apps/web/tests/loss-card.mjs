@@ -99,11 +99,16 @@ assert.equal(typical.irradianceCredit, null);
 console.log('loss-card irradiance credit ok');
 
 // X50: the money says which self-use share it is based on, and when that share is a guess.
-const {selfUseNote, selfUseError} = load('src/lib/view-models/self-use.ts');
+const {selfUseNote, parseSelfUsePercent} = load('src/lib/view-models/self-use.ts');
 assert.match(selfUseNote({selfUsePercent: 40, selfUseSource: 'default'}), /^Assumes 40%.*Settings/);
 assert.match(selfUseNote({selfUsePercent: 0, selfUseSource: 'owner'}), /^Based on 0%/);
 assert.equal(selfUseNote({currency: 'ILS'}), null, 'older snapshots do not say');
 assert.equal(selfUseNote(undefined), null);
-for (const ok of ['', 0, 35, 100]) assert.equal(selfUseError(ok), null);
-for (const bad of [-1, 101, 33.5, Number.NaN]) assert.match(selfUseError(bad), /0 to 100/);
+assert.equal(parseSelfUsePercent(' '), null);
+for (const ok of ['0', '35', '100']) assert.equal(parseSelfUsePercent(ok), Number(ok));
+// A typo is an error, never "empty": that would erase the saved share.
+for (const bad of ['-', '3e', '-1', '101', '33.5']) assert.throws(() => parseSelfUsePercent(bad), /0 to 100/);
+const {fitsExampleEnergy} = load('src/lib/view-models/upgrades.ts');
+assert.equal(fitsExampleEnergy(80), true);
+assert.equal(fitsExampleEnergy(90), false, 'the planner refuses more self-use than consumption');
 console.log('loss-card self-use ok');

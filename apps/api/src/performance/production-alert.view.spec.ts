@@ -39,7 +39,7 @@ describe("toProductionAlertView", () => {
       { ...alert, kind: "repeated_outages", actualKwh: 38.2, affectedDaysPerMonth: 3 },
       { currency: "ILS", importRate: 0.5, exportRate: 0.5 }
     );
-    expect(outage.money).toEqual({ currency: "ILS", perDay: 5, perMonth: 15 });
+    expect(outage.money).toEqual({ currency: "ILS", perDay: 5, perMonth: 15, selfUsePercent: 40, selfUseSource: "default" });
     expect(outage.severity).toBe("high");
     expect(toProductionAlertView({ ...alert, actualKwh: 30 }, null).severity).toBe("high");
     expect(toProductionAlertView({ ...alert, actualKwh: 45 }, null).severity).toBe("low");

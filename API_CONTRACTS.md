@@ -165,7 +165,7 @@ match the asset (`applicability_unknown` never binds). `IL-URBAN-PREMIUM-2026` i
 ### Production alert **[JWT, ownership-scoped via site]** (ADR-0014)
 - `GET /api/v1/performance/sites/:siteId/alert` — `{ siteId, status, lastMeasuredDate, measuredDays, alert }`.
   - `status`: `not_connected` (no inverter, or the mock vendor), `waiting_for_data`, `active`.
-  - `alert` (null when none is open): `{ id, kind, severity, since, lastDate, evidenceDays, expectedKwh, actualKwh, dropPercent, lostKwh, affectedDaysPerMonth, irradianceSource, money }`. `kind`: `single_day_drop`, `persistent_underperformance`, `gradual_decline`, `repeated_outages`. Energy values are averages of the evidence days. `money` is `{ currency, perDay, perMonth }`, or null without a tariff.
+  - `alert` (null when none is open): `{ id, kind, severity, since, lastDate, evidenceDays, expectedKwh, actualKwh, dropPercent, lostKwh, affectedDaysPerMonth, irradianceSource, money }`. `kind`: `single_day_drop`, `persistent_underperformance`, `gradual_decline`, `repeated_outages`. Energy values are averages of the evidence days. `money` is `{ currency, perDay, perMonth, selfUsePercent, selfUseSource }`, or null without a tariff.
 - The site-backed dashboard aggregate additively includes the same object as `productionMonitoring`.
 - Evaluated in the background every 15 minutes for the last complete local day; never from estimated or mock production.
 

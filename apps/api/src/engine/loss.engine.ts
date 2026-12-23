@@ -142,6 +142,13 @@ export function selfUseRatio(percent: number | null | undefined): number {
   return clampRatio((percent ?? DEFAULT_SELF_USE_PERCENT) / 100);
 }
 
+/** The share behind a money value, for screens that say when it is assumed. */
+export function selfUseBasis(percent: number | null | undefined): { selfUsePercent: number; selfUseSource: "owner" | "default" } {
+  return typeof percent === "number"
+    ? { selfUsePercent: percent, selfUseSource: "owner" }
+    : { selfUsePercent: DEFAULT_SELF_USE_PERCENT, selfUseSource: "default" };
+}
+
 /** Signed money value of a kWh gap, with the same tariff blend as the totals. */
 export function gapMoney(kwh: number, ratio: number, tariff: Pick<SystemTariff, "importRate" | "exportRate">): number {
   return kwh * ratio * tariff.importRate + kwh * (1 - ratio) * tariff.exportRate;

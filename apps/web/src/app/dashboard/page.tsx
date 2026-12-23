@@ -391,7 +391,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
             <MaintenancePanel maintenance={dashboardVm.maintenance} />
           </EstimatedSurface>
           <EstimatedSurface active={isEstimated}>
-            <SavingsPanel savings={dashboardVm.savings} />
+            <SavingsPanel savings={dashboardVm.savings} selfUseNote={selfUseNote(dashboard?.tariff)} />
           </EstimatedSurface>
           {/* Part of the cockpit before: dimmed in zero-data like it. */}
           <EstimatedSurface active={isEstimated} className={replaceHero ? "opacity-75" : undefined}>

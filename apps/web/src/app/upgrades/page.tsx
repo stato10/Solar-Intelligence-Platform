@@ -3,7 +3,7 @@ import { getSessionCookies, getSessionTariff } from "@/lib/api/session-data";
 import { fetchSolarSystemBySite } from "@/lib/api/settings-persist";
 import { UpgradePlanner } from "./_components/upgrade-planner";
 import { HourlyPlanner } from "./_components/hourly-planner";
-import type { UpgradeDraft } from "@/lib/view-models/upgrades";
+import { fitsExampleEnergy, type UpgradeDraft } from "@/lib/view-models/upgrades";
 import type { HourlyProfile } from "@/lib/view-models/hourly-profile";
 
 export const metadata: Metadata = {
@@ -28,7 +28,9 @@ export default async function UpgradesPage() {
     if (tariff.status === "fulfilled" && tariff.value) {
       prefill.importRate = String(tariff.value.selfConsumptionRate);
       prefill.exportRate = String(tariff.value.exportRate);
-      if (tariff.value.selfUsePercent !== null) prefill.selfConsumptionPercent = String(tariff.value.selfUsePercent);
+      if (tariff.value.selfUsePercent !== null && fitsExampleEnergy(tariff.value.selfUsePercent)) {
+        prefill.selfConsumptionPercent = String(tariff.value.selfUsePercent);
+      }
       profile.importRate = tariff.value.selfConsumptionRate;
       profile.exportRate = tariff.value.exportRate;
       profile.tariffCurrency = tariff.value.currency;

@@ -309,7 +309,13 @@ export interface ProductionAlert {
   affectedDaysPerMonth: number;
   irradianceSource: "open_meteo" | "cams";
   /** Null without a tariff. */
-  money: { currency: string; perDay: number; perMonth: number } | null;
+  money: {
+    currency: string;
+    perDay: number;
+    perMonth: number;
+    selfUsePercent: number;
+    selfUseSource: "owner" | "default";
+  } | null;
 }
 
 export interface ProductionMonitoring {

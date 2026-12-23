@@ -1,5 +1,6 @@
 "use client";
 
+import { SELF_USE_HELPER, parseSelfUsePercent } from "@/lib/view-models/self-use";
 import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -202,6 +203,7 @@ export function OnboardingWizard() {
 
   // Step 5 — Tariff
   const [selfConsumptionRate, setSelfConsumptionRate] = useState("0.62");
+  const [selfUsePercent, setSelfUsePercent] = useState("");
   const [exportRate, setExportRate] = useState("0.28");
   const [currency, setCurrency] = useState("ILS");
   // Country the tariff defaults come from ("" = Other / manual entry).
@@ -357,6 +359,7 @@ export function OnboardingWizard() {
       if (!isFinite(sc) || sc < 0) return "Self-consumption rate must be ≥ 0.";
       if (!isFinite(ex) || ex < 0) return "Export rate must be ≥ 0.";
       if (!currency.trim()) return "Currency is required.";
+      try { parseSelfUsePercent(selfUsePercent); } catch (e) { return setupErrorMessage(e); }
       if (sc === 0 && ex === 0) return "At least one rate must be greater than 0.";
     }
     return null;
@@ -419,6 +422,7 @@ export function OnboardingWizard() {
           onFirstSave: () => setTariffTried(true),
           tariff: {
             selfConsumptionRate: toNum(selfConsumptionRate), exportRate: toNum(exportRate),
+            selfUsePercent: parseSelfUsePercent(selfUsePercent),
             currency: currency.trim(), effectiveFrom: new Date().toISOString(),
           },
           devices: {
@@ -850,6 +854,14 @@ export function OnboardingWizard() {
                   onChange={e => setExportRate(e.target.value)}
                   placeholder="0.28" disabled={pending} />
                 <HelperText>Rate you receive per kWh fed back to the grid.</HelperText>
+              </FieldGroup>
+              <FieldGroup>
+                <Label htmlFor="selfUsePercent">Solar used at home (%, optional)</Label>
+                <Input id="selfUsePercent" type="text" inputMode="numeric"
+                  value={selfUsePercent}
+                  onChange={e => setSelfUsePercent(e.target.value)}
+                  disabled={pending} />
+                <HelperText>{SELF_USE_HELPER}</HelperText>
               </FieldGroup>
             </div>
 

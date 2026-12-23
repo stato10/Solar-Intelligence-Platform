@@ -22,6 +22,7 @@ import {
   getTariffDefaultsForCountry,
   SUPPORTED_TARIFF_COUNTRY_CODES,
 } from "@/lib/utils/tariff-defaults";
+import { SELF_USE_HELPER } from "@/lib/view-models/self-use";
 import { FormRow, NumberInput, Select, Toggle, TextInput } from "./form-row";
 import { SettingsSection } from "./settings-section";
 
@@ -31,8 +32,8 @@ export interface TariffsFormValues {
   currency: "ILS" | "USD" | "EUR" | "GBP" | "CAD" | "AUD";
   importRate: number | "";
   exportRate: number | "";
-  /** Empty = the default share. */
-  selfUsePercent: number | "";
+  /** As typed, so a mistyped value is reported instead of clearing the saved one. Empty = the default share. */
+  selfUsePercent: string;
   touEnabled: boolean;
   peakStart: string;
   peakEnd: string;
@@ -224,15 +225,13 @@ export function TariffsSection({ initial, suggestedCountryCode, onSave }: Tariff
         label="Solar used at home"
         htmlFor="self-use-percent"
         hint="%"
-        helper="How much of your solar production you use yourself. The rest is sold at the export rate. Leave empty if you don't know: we assume 40%, typical for a home without a battery."
+        helper={SELF_USE_HELPER}
       >
-        <NumberInput
+        <TextInput
           id="self-use-percent"
-          min={0}
-          max={100}
-          step={1}
+          inputMode="numeric"
           value={values.selfUsePercent}
-          onChange={(e) => update("selfUsePercent", e.target.value === "" ? "" : Number(e.target.value))}
+          onChange={(e) => update("selfUsePercent", e.target.value)}
         />
       </FormRow>
 

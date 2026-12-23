@@ -25,7 +25,8 @@ export class OpportunityEngineService {
       });
     }
 
-    if (data.selfConsumption.selfConsumptionScore < 60) {
+    // No savings: everything is already used at home, or both rates are equal.
+    if (data.selfConsumption.selfConsumptionScore < 60 && data.selfConsumption.estimatedSavingsIls > 0) {
       opportunities.push({
         id: `opp.automation.${data.siteId}`,
         type: "automation",

@@ -62,9 +62,9 @@
     "expected_production_kwh": 24.0,
     "actual_production_kwh": 22.83,
     "expected_export_kwh": 14.4,
-    "actual_export_kwh": 14.13,
+    "actual_export_kwh": 13.7,
     "production_deviation_percent": -4.88,
-    "export_deviation_percent": -1.87,
+    "export_deviation_percent": -4.86,
     "performance_status": "good",
     "insight": "Estimated from heat loss; dirt is not estimated; no inverter readings are used here."
   },

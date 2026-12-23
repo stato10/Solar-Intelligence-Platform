@@ -20,7 +20,7 @@ What homes measure without a battery:
 The connected inverters give us production only, so the share cannot be measured today.
 
 ## Decision
-The tariff gets an optional `selfUsePercent` (0-100), entered in Settings. Null means "not entered" and
+The tariff gets an optional `selfUsePercent` (0-100), asked in onboarding and editable in Settings. Null means "not entered" and
 counts as 40 %, and the pages that show money say that it is an assumption. All calculations use this one
 value, including the modelled export and the energy that can still be shifted.
 

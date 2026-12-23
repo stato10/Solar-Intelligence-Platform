@@ -79,9 +79,9 @@ def test_the_owners_share_sets_the_mix():
     # 0 is an answer; a missing share is 40 %: 20 x 0.6 + 30 x 0.2.
     assert at(selfUsePercent=0)["financial"]["dailyEstimatedSavings"] == 10
     assert at()["financial"]["dailyEstimatedSavings"] == 18
-    # Strong wind raises the modelled export, but never above the production.
-    windy = run(tariff={**tariff, "selfUsePercent": 5}, solar=solar, weather={**weather, "windSpeed": 90})
-    assert windy["benchmark"]["actual_export_kwh"] <= windy["benchmark"]["actual_production_kwh"]
+    # The modelled export never takes from what is used at home, however windy.
+    windy = run(tariff={**tariff, "selfUsePercent": 40}, solar=solar, weather={**weather, "windSpeed": 60})
+    assert windy["benchmark"]["actual_export_kwh"] == 30
 
 
 def test_benchmark_says_where_production_comes_from():
@@ -90,6 +90,8 @@ def test_benchmark_says_where_production_comes_from():
     out = run(benchmark=measured)["benchmark"]
     assert out["production_source"] == "measured"
     assert out["performance_status"] == "underperforming"
+    much_export = {**measured, "actual_production_kwh": 20, "actual_export_kwh": 5}
+    assert run(benchmark=much_export)["benchmark"]["performance_status"] == "overexporting"
 
 
 if __name__ == "__main__":

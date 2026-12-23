@@ -665,8 +665,8 @@ def calculate_v1(payload: EngineCalculateV1Input) -> EngineCalculateV1Output:
                 _clamp(
                     expected_export * (1 + export_bias),
                     0.0,
-                    # No more can be sold than was produced.
-                    actual_production,
+                    # Only what is not used on site can be sold.
+                    actual_production * (1 - self_use_share),
                 )
             ),
         )

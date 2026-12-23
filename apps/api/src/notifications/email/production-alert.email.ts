@@ -49,6 +49,9 @@ export function productionAlertEmail(
   }
   const notes = [alertAdvice(alert)];
   if (alert.kind === "single_day_drop") notes.push("This is one day so far. We will email you again only if it lasts.");
+  if (alert.money?.selfUseSource === "default") {
+    notes.push(`The amounts assume that ${alert.money.selfUsePercent}% of your solar is used at home. Enter your own share in Settings for a better figure.`);
+  }
   if (!alert.money) notes.push("Add your tariff in Settings to see what this costs you.");
   const url = publicAlertsUrl(webAppUrl);
   const footer = [
