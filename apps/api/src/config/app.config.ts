@@ -1,4 +1,5 @@
 import { registerAs } from "@nestjs/config";
+import { parseCorsOrigins } from "./cors";
 
 export default registerAs("app", () => ({
   nodeEnv: process.env.NODE_ENV ?? "development",
@@ -39,6 +40,19 @@ export default registerAs("app", () => ({
     exclude: process.env.OPENWEATHER_EXCLUDE ?? "minutely",
     oneCallPath: process.env.OPENWEATHER_ONECALL_PATH ?? "/data/3.0/onecall"
   },
+  // Alerts outside the app (ADR-0015). Off without a host.
+  email: {
+    host: process.env.SMTP_HOST?.trim() ?? "",
+    port: Number(process.env.SMTP_PORT || 587),
+    user: process.env.SMTP_USER?.trim() ?? "",
+    password: process.env.SMTP_PASSWORD ?? "",
+    from: process.env.EMAIL_FROM?.trim() || process.env.SMTP_USER?.trim() || ""
+  },
+  /** Origin of the web app, for links in messages. */
+  webAppUrl:
+    process.env.WEB_APP_URL?.trim().replace(/\/+$/, "") ||
+    parseCorsOrigins(process.env.CORS_ORIGINS, process.env.NODE_ENV)[0] ||
+    "",
   geolocationProviderMode: process.env.GEOLOCATION_PROVIDER_MODE ?? "auto",
   openCage: {
     baseUrl: process.env.OPENCAGE_BASE_URL ?? "https://api.opencagedata.com",

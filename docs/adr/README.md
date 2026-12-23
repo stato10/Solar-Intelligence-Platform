@@ -24,3 +24,4 @@ API ↔ engine or API ↔ web contract model; choosing or changing a deploy targ
 | [0012](0012-recurring-fault-detection.md) | Recurring-fault detection on clear days with per-site calibration | Proposed |
 | [0013](0013-cams-satellite-irradiance-second-source.md) | CAMS satellite irradiance as a second, commercially usable source for the loss split | Proposed |
 | [0014](0014-measured-daily-performance-and-production-alert.md) | Stored daily performance and one production alert per site | Proposed |
+| [0015](0015-production-alerts-by-email.md) | Production alerts by email first, browser push once hosted | Proposed |

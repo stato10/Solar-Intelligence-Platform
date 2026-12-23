@@ -72,6 +72,11 @@ canonical definitions live in `apps/api/prisma/schema.prisma`.
 - `ProductionAlert`: a drop in measured production. `openKey` = `siteId` while open and null once resolved (unique: one open alert per site). Energy only; money is computed on read.
 - Migration: `20261222180000_production_alerts`.
 
+### Alerts outside the app (ADR-0015): `NotificationSettings`, `AlertDelivery`
+- `NotificationSettings`: one row per user: `emailAlerts`, `verifiedEmail` (emails go out only while it equals `User.email`), quiet hours, and the pending confirmation code (keyed hash, expiry, attempts, sending limits).
+- `AlertDelivery`: one message per `(alertId, channel, stage)`: `status` (`pending`, `sent`, `failed`), `attempts`, `nextAttemptAt` (also the claim that keeps replicas from sending twice), `sentAt`.
+- Migration: `20261222200000_alert_delivery`.
+
 ## Target Tables (Not Yet Implemented)
 
 These remain design targets for future telemetry/history phases and do not
@@ -104,6 +109,7 @@ exist in the live schema yet:
 - `Site (1) -> (N) SiteMonthlySummary`
 - `Site (1) -> (N) SiteDayPerformance`
 - `Site (1) -> (N) ProductionAlert`
+- `User (1) -> (0..1) NotificationSettings`, `ProductionAlert (1) -> (N) AlertDelivery`
 - `LeadIntent` has real FKs: deleting a user deletes their leads; deleting a site keeps its leads with `siteId = null`. Leads raised on the shared demo site (`site-demo-001`) are stored with `siteId = null`.
 - Money is stored as NUMERIC (Prisma `Decimal`): tariff rates (12,4); product prices, lead values and daily/monthly savings (12,2). The API converts them to JSON numbers at the repository boundary.
 - `RecommendationLink (N) -> (0..1) Provider / Product`
