@@ -188,7 +188,7 @@ export class AiInsightsFallbackService {
       id: "current-state-production-gap",
       insightType: "behavior",
       title: "Production transparency",
-      message: `Production deviation is ${benchmark.productionDeviationPercent.toFixed(2)}% with status "${benchmark.performanceStatus}".`,
+      message: `Estimated production deviation is ${benchmark.productionDeviationPercent.toFixed(2)}% with status "${benchmark.performanceStatus}".`,
       severity: productionSeverity,
       confidence: "high",
       actionability: "informational",

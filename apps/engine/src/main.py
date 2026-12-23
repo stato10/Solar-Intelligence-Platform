@@ -200,9 +200,29 @@ def compute_risk_alerts(
     return alerts
 
 
-def _monthly_loss_value(expected_monthly_kwh: float, loss_percent: float, import_rate: float) -> float:
-    """Money a loss costs per month: lost kWh x the tariff (TECH_DEBT X18)."""
-    return _round2(max(expected_monthly_kwh, 0.0) * max(loss_percent, 0.0) / 100.0 * max(import_rate, 0.0))
+# Share of production used on site when nothing better is known. The API's
+# loss split uses the same share, so every money figure uses one mix.
+SELF_CONSUMPTION_SHARE = 0.7
+
+
+def split_energy_value(kwh: float, import_rate: float, export_rate: float) -> tuple[float, float]:
+    """Money of produced (or lost) energy: (used on site, exported).
+
+    Each kWh counts once: it either replaces a bought kWh or is sold.
+    """
+    energy = max(kwh, 0.0)
+    return (
+        energy * SELF_CONSUMPTION_SHARE * max(import_rate, 0.0),
+        energy * (1 - SELF_CONSUMPTION_SHARE) * max(export_rate, 0.0),
+    )
+
+
+def _monthly_loss_value(
+    expected_monthly_kwh: float, loss_percent: float, import_rate: float, export_rate: float
+) -> float:
+    """Money a loss costs per month: the lost kWh at the site's tariffs (TECH_DEBT X18)."""
+    lost_kwh = max(expected_monthly_kwh, 0.0) * max(loss_percent, 0.0) / 100.0
+    return _round2(sum(split_energy_value(lost_kwh, import_rate, export_rate)))
 
 
 def compute_opportunity_module(
@@ -214,6 +234,7 @@ def compute_opportunity_module(
     alerts: list["RiskAlert"],
     expected_monthly_kwh: float,
     import_rate: float,
+    export_rate: float,
 ) -> dict:
     mitigation_potential = (soiling_loss * 0.55) + (heat_loss * 0.45)
     risk_pressure = len(alerts) * 8.5
@@ -229,7 +250,7 @@ def compute_opportunity_module(
                 message="Moderate to high soiling impact is expected.",
                 severity=_severity_from_loss(soiling_loss),
                 priority=2 if soiling_loss >= 6 else 3,
-                estimated_value=_monthly_loss_value(expected_monthly_kwh, soiling_loss, import_rate),
+                estimated_value=_monthly_loss_value(expected_monthly_kwh, soiling_loss, import_rate, export_rate),
                 valid_from=generated_at,
                 valid_until=generated_at,
                 source_module="soiling",
@@ -244,7 +265,7 @@ def compute_opportunity_module(
                 message="Panel thermal conditions indicate notable efficiency impact.",
                 severity=_severity_from_loss(heat_loss),
                 priority=2 if heat_loss >= 7 else 3,
-                estimated_value=_monthly_loss_value(expected_monthly_kwh, heat_loss, import_rate),
+                estimated_value=_monthly_loss_value(expected_monthly_kwh, heat_loss, import_rate, export_rate),
                 valid_from=generated_at,
                 valid_until=generated_at,
                 source_module="heat",
@@ -283,7 +304,7 @@ def compute_opportunity_module(
             )
         )
 
-    estimated_value = _monthly_loss_value(expected_monthly_kwh, soiling_loss + heat_loss, import_rate)
+    estimated_value = _monthly_loss_value(expected_monthly_kwh, soiling_loss + heat_loss, import_rate, export_rate)
 
     return {
         "opportunityScore": opportunity_score,
@@ -301,15 +322,14 @@ def compute_financial_module(
     import_rate: float,
     export_rate: float,
 ) -> dict:
-    # Deterministic tariff-aware financial estimation.
-    effective_import_rate = import_rate if import_rate > 0 else 0.18
-    effective_export_rate = export_rate if export_rate > 0 else effective_import_rate * 0.55
-
     retained_energy_ratio = _clamp(1 - (soiling_loss + heat_loss) / 100, 0.0, 1.0)
-    bill_offset_daily = expected_daily_kwh * retained_energy_ratio * effective_import_rate
-    export_revenue_daily = expected_daily_kwh * 0.2 * effective_export_rate
+    self_use_value, export_value = split_energy_value(
+        expected_daily_kwh * retained_energy_ratio, import_rate, export_rate
+    )
 
-    daily_estimated_savings = _round2(bill_offset_daily + export_revenue_daily)
+    daily_self_consumption_value = _round2(self_use_value)
+    daily_export_value = _round2(export_value)
+    daily_estimated_savings = _round2(daily_self_consumption_value + daily_export_value)
     monthly_estimated_savings = _round2(daily_estimated_savings * 30)
     yearly_optimization_potential = _round2(
         monthly_estimated_savings * 12 * _clamp(opportunity_score / 100, 0.0, 1.0)
@@ -317,6 +337,8 @@ def compute_financial_module(
 
     return {
         "dailyEstimatedSavings": daily_estimated_savings,
+        "dailySelfConsumptionValue": daily_self_consumption_value,
+        "dailyExportValue": daily_export_value,
         "monthlyEstimatedSavings": monthly_estimated_savings,
         "yearlyOptimizationPotential": yearly_optimization_potential,
     }
@@ -354,7 +376,7 @@ def _extract_shiftable_actions(device_profile: dict[str, object]) -> list[str]:
     return ["Run boiler", "Run dishwasher"]
 
 
-def compute_benchmark_module(payload: "BenchmarkInput") -> dict:
+def compute_benchmark_module(payload: "BenchmarkInput", production_source: Literal["measured", "estimated"]) -> dict:
     expected_production = max(0.0, _safe_float(payload.expected_production_kwh, 0.0))
     actual_production = max(0.0, _safe_float(payload.actual_production_kwh, 0.0))
     expected_export = max(0.0, _safe_float(payload.expected_export_kwh, 0.0))
@@ -383,8 +405,11 @@ def compute_benchmark_module(payload: "BenchmarkInput") -> dict:
     else:
         status = "good"
         insight = "Production and export are within the expected operating range."
+    if production_source == "estimated":
+        insight = "Estimated from dirt and heat losses; no inverter readings are used here."
 
     return {
+        "production_source": production_source,
         "expected_production_kwh": _round2(expected_production),
         "actual_production_kwh": _round2(actual_production),
         "expected_export_kwh": _round2(expected_export),
@@ -462,6 +487,8 @@ class MaintenanceInput(BaseModel):
 
 
 class BenchmarkInput(BaseModel):
+    """Measured production and export; leave the block out when nothing was measured."""
+
     model_config = ConfigDict(extra="forbid")
 
     expected_production_kwh: float = Field(ge=0)
@@ -521,6 +548,8 @@ class RecommendationItem(BaseModel):
 
 
 class BenchmarkOutput(BaseModel):
+    # "estimated": actual_* are the expectation minus modelled losses, never a reading.
+    production_source: Literal["measured", "estimated"]
     expected_production_kwh: float
     actual_production_kwh: float
     expected_export_kwh: float
@@ -589,7 +618,9 @@ def calculate_v1(payload: EngineCalculateV1Input) -> EngineCalculateV1Output:
         payload.tariff.importRate if payload.tariff and payload.tariff.importRate is not None else 0.18
     )
     export_rate = (
-        payload.tariff.exportRate if payload.tariff and payload.tariff.exportRate is not None else 0.0
+        payload.tariff.exportRate
+        if payload.tariff and payload.tariff.exportRate is not None
+        else import_rate * 0.55
     )
     opportunity = compute_opportunity_module(
         site_id=payload.siteId,
@@ -599,6 +630,7 @@ def calculate_v1(payload: EngineCalculateV1Input) -> EngineCalculateV1Output:
         alerts=alerts,
         expected_monthly_kwh=monthly,
         import_rate=import_rate,
+        export_rate=export_rate,
     )
     financial = compute_financial_module(
         expected_daily_kwh=daily,
@@ -609,6 +641,7 @@ def calculate_v1(payload: EngineCalculateV1Input) -> EngineCalculateV1Output:
         export_rate=export_rate,
     )
     benchmark_input = payload.benchmark
+    production_source = "measured" if benchmark_input is not None else "estimated"
     if benchmark_input is None:
         expected_export = _round2(daily * 0.22)
         export_bias = _clamp(
@@ -630,7 +663,7 @@ def calculate_v1(payload: EngineCalculateV1Input) -> EngineCalculateV1Output:
                 )
             ),
         )
-    benchmark = BenchmarkOutput(**compute_benchmark_module(benchmark_input))
+    benchmark = BenchmarkOutput(**compute_benchmark_module(benchmark_input, production_source))
 
     self_consumption_input = payload.self_consumption
     if self_consumption_input is None:
@@ -646,7 +679,7 @@ def calculate_v1(payload: EngineCalculateV1Input) -> EngineCalculateV1Output:
             },
             tariffs={
                 "import_rate_ils": import_rate,
-                "export_rate_ils": export_rate if export_rate > 0 else import_rate * 0.55,
+                "export_rate_ils": export_rate,
             },
         )
     self_consumption = SelfConsumptionOutput(

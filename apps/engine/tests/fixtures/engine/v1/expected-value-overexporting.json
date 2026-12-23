@@ -39,14 +39,17 @@
         "source_module": "opportunity"
       }
     ],
-    "estimatedValue": 7.15
+    "estimatedValue": 6.19
   },
   "financial": {
-    "dailyEstimatedSavings": 5.36,
-    "monthlyEstimatedSavings": 160.8,
-    "yearlyOptimizationPotential": 133.53
+    "dailyEstimatedSavings": 4.15,
+    "dailySelfConsumptionValue": 3.36,
+    "dailyExportValue": 0.79,
+    "monthlyEstimatedSavings": 124.5,
+    "yearlyOptimizationPotential": 103.38
   },
   "benchmark": {
+    "production_source": "measured",
     "expected_production_kwh": 28.0,
     "actual_production_kwh": 28.5,
     "expected_export_kwh": 6.0,

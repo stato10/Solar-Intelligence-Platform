@@ -59,7 +59,7 @@ canonical definitions live in `apps/api/prisma/schema.prisma`.
 
 ### Snapshot & summary cache: `SiteCurrentSnapshot`, `SiteDailySummary`, `SiteMonthlySummary`
 - `SiteCurrentSnapshot`: one per site — `fetchedAt`, `weatherJson?`, `solarJson?`, `aggregateJson?`, `aiContextJson?`.
-- `SiteDailySummary`: unique per `(siteId, date)` — `expectedKwh`, `actualKwh`, `deviationPercent`, `soilingScore?`, `heatScore?`, `dailySavings?` (NUMERIC(12,2)).
+- `SiteDailySummary`: unique per `(siteId, date)`, modelled values only (`actualKwh` is the expectation minus estimated losses, not a reading) — `expectedKwh`, `actualKwh`, `deviationPercent`, `soilingScore?`, `heatScore?`, `dailySavings?` (NUMERIC(12,2)).
 - `SiteMonthlySummary`: unique per `(siteId, month)` — `totalExpected`, `totalActual`, `totalSavings?`, `avgDeviation`.
 
 ### Telemetry (Phase 9): `InverterConnection`, `TelemetryReading`

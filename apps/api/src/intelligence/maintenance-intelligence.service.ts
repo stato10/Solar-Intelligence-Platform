@@ -37,18 +37,6 @@ export class MaintenanceIntelligenceService {
       });
     }
 
-    const absDev = Math.abs(data.benchmark.productionDeviationPercent ?? 0);
-    if (data.benchmark.performanceStatus === "underperforming" && absDev > 10) {
-      alerts.push({
-        id: "production.underperforming",
-        severity: "high",
-        category: "production",
-        title: "System is underperforming",
-        message: data.benchmark.insight,
-        actionHint: "Check inverters, connections, and recent cleaning date"
-      });
-    }
-
     return alerts;
   }
 }

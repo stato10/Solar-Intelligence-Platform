@@ -1,4 +1,4 @@
-import { Target, Users, Activity, TrendingDown, TrendingUp, Minus } from "lucide-react";
+import { Target, Activity, TrendingDown, TrendingUp, Minus } from "lucide-react";
 import type { PerformanceVm, PerformanceCardVm } from "@/lib/view-models/dashboard";
 import type { SemanticStatus } from "@/lib/utils/formatters";
 import { Badge } from "@/components/ui/badge";
@@ -9,7 +9,7 @@ interface PerformanceStatsGridProps {
 }
 
 /**
- * Splits a label like "Optimal (100%)" → { title: "Optimal", sublabel: "100%" }.
+ * Splits a label like "Estimated after losses (-5%)" → { title: "Estimated after losses", sublabel: "-5%" }.
  * Keeps the view-model contract stable while giving the UI two targets to style.
  */
 function splitLabel(raw: string): { title: string; sublabel?: string } {
@@ -38,8 +38,8 @@ interface PerformanceRowProps {
   icon: React.ElementType;
   card: PerformanceCardVm;
   /**
-   * When true the row uses a stronger visual treatment — this is the "You"
-   * row so it must read as the hero measurement at a glance.
+   * When true the row uses a stronger visual treatment — this is the
+   * production row, so it must read as the main figure at a glance.
    */
   emphasized?: boolean;
   /** Hide the bottom divider on the last row. */
@@ -99,26 +99,27 @@ export function PerformanceStatsGrid({ performance }: PerformanceStatsGridProps)
       ? { label: "On Track", class: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/25" }
       : performance.performanceStatus === "underperforming"
         ? { label: "Underperforming", class: "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/25" }
-        : { label: "Over-exporting", class: "bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-500/25" };
+        : performance.performanceStatus === "above"
+          ? { label: "Above expected", class: "bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-500/25" }
+          : { label: "Estimate", class: "bg-muted/40 text-muted-foreground border-border" };
 
   return (
     <section
       id="performance-stats"
-      aria-label="Today's production benchmark"
+      aria-label="Expected and produced energy"
       className="glass-card overflow-hidden rounded-2xl"
     >
       <header className="flex items-center justify-between gap-3 border-b border-border/60 px-4 py-3">
         <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-          Production today
+          {performance.measured ? "Measured production" : "Estimated production"}
         </p>
         <Badge variant="outline" className={cn("border px-2 py-0.5 text-xs", perfBadge.class)}>
           {perfBadge.label}
         </Badge>
       </header>
 
-      <PerformanceRow icon={Target} card={performance.optimal} />
-      <PerformanceRow icon={Users} card={performance.areaAverage} />
-      <PerformanceRow icon={Activity} card={performance.actual} emphasized last />
+      <PerformanceRow icon={Target} card={performance.expected} />
+      <PerformanceRow icon={Activity} card={performance.production} emphasized last />
 
       {performance.insight ? (
         <p className="border-t border-border/60 bg-muted/20 px-4 py-2.5 text-sm leading-snug text-muted-foreground">
