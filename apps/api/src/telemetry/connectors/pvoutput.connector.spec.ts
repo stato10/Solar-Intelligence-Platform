@@ -35,6 +35,15 @@ describe("statusToReadings", () => {
     expect(readings.reduce((sum, r) => sum + r.productionWh, 0)).toBe(95);
   });
 
+  it("starts the first record at local midnight, since it holds everything made so far", () => {
+    const late = statusToReadings([
+      { label: "2026-12-10 09:00:00", cumulativeWh: 2500 },
+      { label: "2026-12-10 09:05:00", cumulativeWh: 2600 }
+    ], "Asia/Jerusalem");
+    expect(late[0]).toEqual({ timestamp: new Date("2026-12-09T22:00:00Z"), productionWh: 2500, intervalMinutes: 540 });
+    expect(late[1]).toEqual({ timestamp: new Date("2026-12-10T07:00:00Z"), productionWh: 100, intervalMinutes: 5 });
+  });
+
   it("skips a drop in the cumulative counter instead of producing negative energy", () => {
     const records = [
       { label: "2026-12-10 10:00:00", cumulativeWh: 1000 },

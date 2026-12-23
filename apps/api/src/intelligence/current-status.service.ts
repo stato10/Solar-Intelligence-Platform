@@ -8,19 +8,17 @@ import {
 @Injectable()
 export class CurrentStatusService {
   derive(data: IntelligenceInput): IntelligenceStatusBlock {
-    const devPercent = data.benchmark.productionDeviationPercent;
-    const absDev = Math.abs(devPercent);
+    const absDev = Math.abs(data.benchmark.productionDeviationPercent);
     const cleaningRec = data.soiling.cleaningRecommended;
     const soilingLoss = data.soiling.estimatedLossPercent;
     const heatLoss = data.heat.estimatedLossPercent;
     const highRisk = data.risks.alerts.find((alert) => alert.severity === "high");
 
+    // The benchmark holds no readings, so its deviation is only the modelled dirt and heat loss.
+    const deviation = `Dirt and heat are estimated to cut production by ${absDev.toFixed(1)}%.`;
+
     if (absDev > 15 || highRisk) {
-      const cause = highRisk
-        ? highRisk.message
-        : devPercent < 0
-          ? `Production is ${absDev.toFixed(1)}% below expected.`
-          : `Production is ${absDev.toFixed(1)}% above expected.`;
+      const cause = highRisk ? highRisk.message : deviation;
 
       return {
         level: "critical",
@@ -40,7 +38,7 @@ export class CurrentStatusService {
           ? `Soiling is costing about ${soilingLoss.toFixed(1)}%.`
           : heatLoss > 5
             ? `Panel heat is costing about ${heatLoss.toFixed(1)}%.`
-            : `Production is drifting by ${absDev.toFixed(1)}%.`;
+            : deviation;
 
       return {
         level: "warning",
@@ -61,7 +59,7 @@ export class CurrentStatusService {
     return {
       level: "good",
       statusLabel: "On Track",
-      headline: "Your system is performing well",
+      headline: "No large losses are estimated",
       primaryCause: data.benchmark.insight,
       moneyImpactIls: roundCurrency(data.financial.monthlyEstimatedSavings),
       moneyPeriod: "monthly",

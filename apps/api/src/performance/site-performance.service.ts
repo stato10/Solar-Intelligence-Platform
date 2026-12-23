@@ -8,7 +8,7 @@ import { assessProduction, type ProductionDrop } from "../engine/production-aler
 import { CALIBRATION_WINDOW_DAYS, RECENT_WINDOW_DAYS } from "../engine/recurring-fault.engine";
 import { PrismaService, type InverterVendor } from "../prisma/prisma.service";
 import { formatSiteTime, shiftLocalDate, startOfLocalDay } from "../telemetry/connectors/site-time";
-import { daylightWindow, longestGapMinutes, MAX_PRODUCTION_GAP_MINUTES } from "./production-gap";
+import { coversDaylight } from "./production-gap";
 import { isoDate, toProductionAlertView, type ProductionMonitoringView } from "./production-alert.view";
 
 /** Days the detector looks at: its calibration window plus the judged days. */
@@ -151,8 +151,7 @@ export class SitePerformanceService {
       where: { siteId, source: vendor, timestamp: { gte: start, lt: end } },
       select: { timestamp: true, productionWh: true, intervalMinutes: true }
     });
-    const daylight = daylightWindow(date, site.latitude, site.longitude);
-    if (!daylight || longestGapMinutes(readings, daylight) > MAX_PRODUCTION_GAP_MINUTES) {
+    if (!coversDaylight(readings, { date, start, end }, site.latitude, site.longitude)) {
       await this.prisma.siteDayPerformance.deleteMany({ where: { siteId, date: dbDate(date) } });
       return "unmeasured";
     }
@@ -199,7 +198,10 @@ export class SitePerformanceService {
     }
     for (let i = 0; i < BACKFILL_DAYS_PER_RUN && run.queue.length > 0; i += 1) {
       if (!this.takeBackfillBudget(yesterday)) return;
-      if ((await this.recordDay(site, run.queue[0])) === "no_weather") {
+      const result = await this.recordDay(site, run.queue[0]);
+      // No weather was asked for, so patchy loggers must not use up the other sites' share.
+      if (result === "unmeasured") this.backfillBudget.left += 1;
+      if (result === "no_weather") {
         run.weatherFailures += 1;
         // The host is probably down: try this day again next run, a few times.
         if (run.weatherFailures < MAX_WEATHER_FAILURES) return;

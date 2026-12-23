@@ -18,8 +18,12 @@
  *    data: no known fault, so nearly all of these are false alarms.
  *
  * Usage (from apps/api):
- *   NODE_USE_ENV_PROXY=1 npx ts-node tests/backtest/pvdaq-fault-backtest.ts --year 2024 10092 10014 10079
+ *   BACKTEST_CACHE=/tmp/bt-cache NODE_USE_ENV_PROXY=1 npx ts-node tests/backtest/pvdaq-fault-backtest.ts --year 2024 10092 10014 10079
  */
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { summarizeDaylightWeather, weatherAdjustedDayKwh } from "../../src/data-ingestion/period-weather";
 import { toPeriodWeatherHours } from "../../src/integrations/providers/adapters/open-meteo-period-weather.provider";
 import { toSouthBasedAzimuth } from "../../src/integrations/providers/common/panel-orientation";
@@ -53,10 +57,16 @@ function asMetadata(value: unknown): PvdaqMetadata {
 const DAY_MS = 86_400_000;
 const dayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / DAY_MS;
 
+/** Downloads are kept in BACKTEST_CACHE when it is set, so a re-run costs no provider quota. */
 async function get(url: string): Promise<string> {
+  const dir = process.env.BACKTEST_CACHE;
+  const file = dir ? join(dir, createHash("sha256").update(url).digest("hex")) : null;
+  if (file && existsSync(file)) return readFileSync(file, "utf8");
   const res = await fetch(url, { signal: AbortSignal.timeout(60_000) });
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
-  return res.text();
+  const body = await res.text();
+  if (file) writeFileSync(file, body);
+  return body;
 }
 
 async function lossDays(systemId: string, year: number): Promise<LossDay[]> {

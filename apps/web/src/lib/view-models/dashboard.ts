@@ -13,6 +13,7 @@ import {
   type SemanticStatus,
 } from "@/lib/utils/formatters";
 import { withProductionAlert } from "./production-alert";
+import { productionComparison, type ProductionComparison } from "./production-comparison";
 
 /**
  * A loss breakdown that can be displayed, or null for a missing one or for the
@@ -89,10 +90,11 @@ export interface PerformanceCardVm {
 }
 
 export interface PerformanceVm {
-  optimal: PerformanceCardVm;
-  areaAverage: PerformanceCardVm;
-  actual: PerformanceCardVm;
-  performanceStatus: "good" | "underperforming" | "overexporting";
+  /** True when the figures are inverter readings, not the engine's estimate. */
+  measured: boolean;
+  expected: PerformanceCardVm;
+  production: PerformanceCardVm;
+  performanceStatus: ProductionComparison["performanceStatus"];
   insight: string;
 }
 
@@ -248,8 +250,8 @@ function deriveHeroFallback(
   if (cleaningRec && Math.abs(devPercent) > 5) {
     const legacyStatus: SemanticStatus = "warning";
     return {
-      headline: "Cleaning recommended — production is below expected",
-      explanation: `Your system is underperforming by ${formatPercent(Math.abs(devPercent))}. Dust accumulation is the likely cause based on soiling analysis.`,
+      headline: "Cleaning recommended: dirt is estimated to cost you energy",
+      explanation: `Dirt and heat are estimated to cut production by ${formatPercent(Math.abs(devPercent))}.`,
       moneyImpact: formatCurrency(data.optimization.estimatedValue, fmt),
       moneyPeriod: "recoverable value",
       status: legacyStatus,
@@ -264,8 +266,8 @@ function deriveHeroFallback(
   if (Math.abs(devPercent) > 10) {
     const legacyStatus: SemanticStatus = "critical";
     return {
-      headline: "Significant production deviation detected",
-      explanation: `Production is ${devPercent < 0 ? "below" : "above"} expected by ${formatPercent(Math.abs(devPercent))}. ${data.benchmark.insight}`,
+      headline: "High estimated losses from dirt and heat",
+      explanation: `Dirt and heat are estimated to cut production by ${formatPercent(Math.abs(devPercent))}.`,
       moneyImpact: formatCurrency(data.financial.monthlyEstimatedSavings, fmt),
       moneyPeriod: "monthly savings at risk",
       status: legacyStatus,
@@ -295,8 +297,8 @@ function deriveHeroFallback(
 
   const legacyStatus: SemanticStatus = "good";
   return {
-    headline: "Your system is performing well",
-    explanation: `Production is within expected range. ${data.benchmark.insight}`,
+    headline: "No large losses are estimated",
+    explanation: "Estimated dirt and heat losses are small. This is not a reading from your inverter.",
     moneyImpact: formatCurrency(data.financial.monthlyEstimatedSavings, fmt),
     moneyPeriod: "monthly estimated savings",
     status: legacyStatus,
@@ -341,6 +343,8 @@ export function toDashboardPageViewModel(
     : deriveHeroFallback(data, fmt, forceNoData);
   const hero = withProductionAlert(modelledHero, data.productionMonitoring?.alert);
 
+  const production = productionComparison(data);
+
   // Build intelligence-enriched alerts for the maintenance summary
   const intelligenceAlerts = intel?.alerts ?? [];
   const maintenanceAlerts = intelligenceAlerts.filter(
@@ -379,23 +383,15 @@ export function toDashboardPageViewModel(
     hero,
 
     performance: {
-      optimal: {
-        label: "Optimal (100%)",
-        value: formatKwh(data.benchmark.expectedProductionKwh),
-        status: "good",
+      measured: production.measured,
+      expected: { label: production.expectedLabel, value: production.expectedProductionText, status: "good" },
+      production: {
+        label: `${production.productionLabel} (${production.productionDeviationText})`,
+        value: production.productionText,
+        status: production.measured ? (production.performanceStatus === "underperforming" ? "warning" : "good") : devStatus,
       },
-      areaAverage: {
-        label: "Area Avg (~97%)",
-        value: formatKwh(data.benchmark.expectedProductionKwh * 0.97),
-        status: "good",
-      },
-      actual: {
-        label: `You (${formatPercent(devPercent)})`,
-        value: formatKwh(data.benchmark.actualProductionKwh),
-        status: devStatus,
-      },
-      performanceStatus: data.benchmark.performanceStatus,
-      insight: data.benchmark.insight,
+      performanceStatus: production.performanceStatus,
+      insight: production.insight,
     },
 
     maintenance: {

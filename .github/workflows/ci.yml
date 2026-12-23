@@ -56,6 +56,9 @@ jobs:
       - name: Production alert tests
         run: node apps/web/tests/production-alert.mjs
 
+      - name: Production comparison tests
+        run: node apps/web/tests/production-comparison.mjs
+
       - name: Battery screen tests
         run: node apps/web/tests/batteries.mjs
 
@@ -155,6 +158,9 @@ jobs:
 
       - name: Soiling and loss value tests
         run: python apps/engine/tests/test_soiling_and_value.py
+
+      - name: Financial value tests
+        run: python apps/engine/tests/test_financial_value.py
 
       - name: Forecast accuracy tests
         run: python apps/engine/tests/test_forecast_evaluation.py

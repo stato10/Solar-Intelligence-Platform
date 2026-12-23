@@ -20,21 +20,35 @@ describe("lastCompleteLocalDay", () => {
 
 describe("measuredDayKwh", () => {
   const day = lastCompleteLocalDay(new Date("2026-12-14T08:00:00Z"), "Asia/Jerusalem");
-  const synced = new Date("2026-12-14T07:45:00Z");
+  const base = { day, lastSyncAt: new Date("2026-12-14T07:45:00Z"), latitude: 32.08, longitude: 34.9 };
+  /** Hourly readings for local hours 0-23, `wh` in each daylight hour (07:00-17:00). */
+  const readings = (wh: number, keep: (hour: number) => boolean = () => true) =>
+    Array.from({ length: 24 }, (_, hour) => hour)
+      .filter(keep)
+      .map((hour) => ({
+        timestamp: new Date(day.start.getTime() + hour * 3_600_000),
+        productionWh: hour >= 7 && hour < 17 ? wh : 0,
+        intervalMinutes: 60
+      }));
 
-  it("sums the day in kWh when it is synced and covers the daylight hours", () => {
-    expect(measuredDayKwh({ day, lastSyncAt: synced, totalWh: 18_432.4, coveredMinutes: 600, daylightHours: 10 })).toBe(18.432);
+  it("sums the day in kWh when it is synced and covers the daylight", () => {
+    expect(measuredDayKwh({ ...base, readings: readings(1843.24) })).toBe(18.432);
   });
 
   it("is null when the day may be incomplete", () => {
-    expect(measuredDayKwh({ day, lastSyncAt: new Date("2026-12-13T15:00:00Z"), totalWh: 9000, coveredMinutes: 600, daylightHours: 10 })).toBeNull();
-    expect(measuredDayKwh({ day, lastSyncAt: null, totalWh: 9000, coveredMinutes: 600, daylightHours: 10 })).toBeNull();
-    expect(measuredDayKwh({ day, lastSyncAt: synced, totalWh: null, coveredMinutes: null, daylightHours: 10 })).toBeNull();
-    // A logger that uploaded only the morning: 4 of 10 daylight hours.
-    expect(measuredDayKwh({ day, lastSyncAt: synced, totalWh: 6000, coveredMinutes: 240, daylightHours: 10 })).toBeNull();
+    expect(measuredDayKwh({ ...base, lastSyncAt: new Date("2026-12-13T15:00:00Z"), readings: readings(900) })).toBeNull();
+    expect(measuredDayKwh({ ...base, lastSyncAt: null, readings: readings(900) })).toBeNull();
+    expect(measuredDayKwh({ ...base, readings: [] })).toBeNull();
+    // A logger that uploaded only the morning.
+    expect(measuredDayKwh({ ...base, readings: readings(900, (hour) => hour >= 7 && hour < 11) })).toBeNull();
+  });
+
+  it("does not let night readings stand in for missing daylight", () => {
+    // 16 of 24 hours are covered, but only 2 of the 10 daylight hours.
+    expect(measuredDayKwh({ ...base, readings: readings(900, (hour) => hour < 9 || hour >= 17) })).toBeNull();
   });
 
   it("keeps a covered zero day", () => {
-    expect(measuredDayKwh({ day, lastSyncAt: synced, totalWh: 0, coveredMinutes: 1440, daylightHours: 10 })).toBe(0);
+    expect(measuredDayKwh({ ...base, readings: readings(0) })).toBe(0);
   });
 });

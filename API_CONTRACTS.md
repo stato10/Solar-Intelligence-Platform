@@ -284,10 +284,12 @@ Canonical `data` shape (camelCase for public payload):
     - `validUntil` (ISO-8601 string)
     - `sourceModule` (string)
 - `financial`:
-  - `dailyEstimatedSavings` (number)
+  - `dailyEstimatedSavings` (number) — produced energy after losses, 70 % at the import rate and 30 % at the export rate
+  - `dailySelfConsumptionValue`, `dailyExportValue` (number) — its two parts
   - `monthlyEstimatedSavings` (number)
   - `yearlyOptimizationPotential` (number)
 - `benchmark`:
+  - `productionSource` (`measured` | `estimated`) — `estimated`: the `actual*` fields are the expectation minus modelled losses, not readings. The dashboard always sends `estimated` today; measured days are in `intelligence.lossBreakdown`
   - `expectedProductionKwh` (number)
   - `actualProductionKwh` (number)
   - `expectedExportKwh` (number)
@@ -384,9 +386,11 @@ This section freezes the first deterministic engine contract used by API-to-engi
     - `source_module` (string)
 - `financial` (object, required)
   - `dailyEstimatedSavings` (number)
+  - `dailySelfConsumptionValue`, `dailyExportValue` (number)
   - `monthlyEstimatedSavings` (number)
   - `yearlyOptimizationPotential` (number)
 - `benchmark` (object, required, internal snake_case)
+  - `production_source` (`measured` when the request has a `benchmark` block, else `estimated`)
   - `expected_production_kwh` (number)
   - `actual_production_kwh` (number)
   - `expected_export_kwh` (number)

@@ -46,7 +46,7 @@ npm run dev                              # web :3001, api :API_PORT, engine :800
 Checks (what CI runs, plus the smoke scripts):
 
 ```bash
-npm run lint:web && npm run build:web && node apps/web/tests/card-grid.mjs && node apps/web/tests/inverter-vendors.mjs && node apps/web/tests/site-selector.mjs && node apps/web/tests/loss-card.mjs && node apps/web/tests/production-alert.mjs && node apps/web/tests/batteries.mjs && node apps/web/tests/text-size.mjs
+npm run lint:web && npm run build:web && node apps/web/tests/card-grid.mjs && node apps/web/tests/inverter-vendors.mjs && node apps/web/tests/site-selector.mjs && node apps/web/tests/loss-card.mjs && node apps/web/tests/production-alert.mjs && node apps/web/tests/production-comparison.mjs && node apps/web/tests/batteries.mjs && node apps/web/tests/text-size.mjs
 npm --workspace @sip/api run prisma:generate && npm run lint:api && npm run build:api   # lint:api = tsc --noEmit
 python -m py_compile apps/engine/src/main.py && python apps/engine/tests/run_golden.py
 # Need a running API + engine:
@@ -94,6 +94,7 @@ PVOutput simulator (`npm run sim:pvoutput`, `PVOUTPUT_API_BASE_URL=http://127.0.
 
 ### Engine (`apps/engine`)
 - Pure and deterministic: no network, no clock, no randomness. Same input → same output. ([ADR-0003](docs/adr/0003-deterministic-engine-ai-explains-only.md))
+- Every produced or lost kWh is valued once, through `split_energy_value`: used on site at the import rate, or sold at the export rate. A rate of 0 is a price. Goldens repeat whatever the code did, so check money with hand-worked tests (`tests/test_financial_value.py`).
 - Any calculation change updates or adds golden fixtures (`input-*.json` / `expected-*.json`) in the same PR.
 
 ### AI
@@ -103,6 +104,7 @@ PVOutput simulator (`npm run sim:pvoutput`, `PVOUTPUT_API_BASE_URL=http://127.0.
 ### Web (`apps/web`)
 - Data fetching in Server Components / `src/lib/api`; mapping in view-models; components stay presentational.
 - Every page has loading, empty and error states.
+- Never label a modelled value as actual or measured: `benchmark.productionSource` says which it is, and `productionComparison()` picks the reading when there is one.
 - Use design tokens and existing `components/ui` primitives; no hardcoded colors/spacing in feature components.
 - Never put tokens or secrets in `NEXT_PUBLIC_*` vars or in `localStorage` for new code (current storage is debt H1).
 - Keep files under ~300 lines; split large components into steps/hooks.

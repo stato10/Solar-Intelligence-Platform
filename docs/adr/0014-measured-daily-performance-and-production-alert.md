@@ -35,8 +35,10 @@ it cannot raise an alert.
    level it opened with, so a long fault does not become the new normal.
 7. **Recovery.** A pattern closes after healthy clear days in a row (2; for
    outages, which come and go, 5 days of running at all). With no clear day in the last week the alert is left as it is.
-8. **Missing data is not a drop.** A hole of more than an hour in the daylight readings (sunrise + 1 h to
-   sunset - 1 h) means the day is not measured. Reported zeros do count.
+8. **Missing data is not a drop.** A day counts as measured only when the time without readings holds at
+   most 5 % of its energy, estimated with a half-sine day between sunrise and sunset (its first and
+   last twelfth left out). Several short holes add up, and nights never make up for daylight. 5 % because the rules
+   act on drops from that size. The loss card uses the same rule. Reported zeros do count.
 9. **Money is computed on read** from the current tariff with the loss card's self-consumption share
    (70 %). No tariff, no money. The monthly figure is the daily loss x 30, or x the outage days
    when the system runs in between.

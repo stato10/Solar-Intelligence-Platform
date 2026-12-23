@@ -165,6 +165,9 @@ export interface IntelligenceInput {
   };
   financial: {
     dailyEstimatedSavings: number;
+    /** Parts of dailyEstimatedSavings; missing on snapshots cached before they existed. */
+    dailySelfConsumptionValue?: number;
+    dailyExportValue?: number;
     monthlyEstimatedSavings: number;
     yearlyOptimizationPotential: number;
   };

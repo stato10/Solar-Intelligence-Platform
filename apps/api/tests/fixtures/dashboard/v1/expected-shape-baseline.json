@@ -7,6 +7,7 @@
     "exportDeviationPercent": "number",
     "insight": "string",
     "performanceStatus": "string",
+    "productionSource": "string",
     "productionDeviationPercent": "number"
   },
   "engineContext": {
@@ -26,6 +27,8 @@
   },
   "financial": {
     "dailyEstimatedSavings": "number",
+    "dailyExportValue": "number",
+    "dailySelfConsumptionValue": "number",
     "monthlyEstimatedSavings": "number",
     "yearlyOptimizationPotential": "number"
   },

@@ -23,9 +23,10 @@ export class ProfitLossService {
     const monthlyIdeal = lossFactor > 0 && monthly > 0 ? monthly / (1 - lossFactor) : monthly;
     const leakage = Math.max(0, monthlyIdeal - monthly);
 
-    // Split of daily savings between export value and direct self-consumption value.
-    const selfConsumptionValue = Math.max(0, data.selfConsumption.estimatedSavingsIls);
-    const exportValue = Math.max(0, daily - selfConsumptionValue);
+    // Both parts come from the engine; selfConsumption.estimatedSavingsIls is
+    // what shifting loads could add, not the value of the energy used on site.
+    const exportValue = data.financial.dailyExportValue ?? 0;
+    const selfConsumptionValue = data.financial.dailySelfConsumptionValue ?? daily - exportValue;
 
     const headroom = Math.max(0, data.optimization.estimatedValue);
     const optimal = monthly + headroom;

@@ -13,6 +13,7 @@ import {
   resolveAggregateCurrency,
   type CurrencyFormatOptions,
 } from "@/lib/utils/formatters";
+import { productionComparison, type ProductionComparison } from "./production-comparison";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -72,12 +73,15 @@ export interface SavingsPageViewModel {
   };
   benchmark: {
     expectedProductionText: string;
-    actualProductionText: string;
+    /** The inverter's reading when a day was measured, otherwise an estimate; the label says which. */
+    productionLabel: string;
+    productionText: string;
+    expectedLabel: string;
     expectedExportText: string;
     actualExportText: string;
     productionDeviationText: string;
     exportDeviationText: string;
-    performanceStatus: string;
+    performanceStatus: ProductionComparison["performanceStatus"];
     insight: string;
   };
   selfConsumption: {
@@ -163,6 +167,8 @@ export function toSavingsPageViewModel(data: DashboardAggregateData): SavingsPag
     ? `You're saving ${formatCurrency(currentMonthly, fmt)}/month. With maintenance optimization, you could reach ${formatCurrency(optimalMonthly, fmt)}/month.`
     : `You're saving ${formatCurrency(currentMonthly, fmt)}/month. Your system is near optimal.`;
 
+  const production = productionComparison(data);
+
   // Map intelligence opportunities
   const opportunities = (intel?.opportunities ?? []).map((item) => toOpportunityVm(item, fmt));
 
@@ -200,14 +206,10 @@ export function toSavingsPageViewModel(data: DashboardAggregateData): SavingsPag
       opportunityScoreText: formatScore(data.optimization.opportunityScore),
     },
     benchmark: {
-      expectedProductionText: formatKwh(data.benchmark.expectedProductionKwh),
-      actualProductionText: formatKwh(data.benchmark.actualProductionKwh),
+      ...production,
       expectedExportText: formatKwh(data.benchmark.expectedExportKwh),
       actualExportText: formatKwh(data.benchmark.actualExportKwh),
-      productionDeviationText: formatPercent(data.benchmark.productionDeviationPercent),
       exportDeviationText: formatPercent(data.benchmark.exportDeviationPercent),
-      performanceStatus: data.benchmark.performanceStatus,
-      insight: data.benchmark.insight,
     },
     selfConsumption: {
       scoreText: formatScore(data.selfConsumption.selfConsumptionScore),
