@@ -64,7 +64,7 @@ canonical definitions live in `apps/api/prisma/schema.prisma`.
 
 ### Telemetry (Phase 9): `InverterConnection`, `TelemetryReading`
 - `InverterConnection`: one per site (`siteId` unique FK → Site, cascade) — `vendor` (`solaredge` | `enphase` | `fronius` | `sma` | `pvoutput` | `mock`), `externalSystemId?`, `apiKeyEncrypted` (AES-256-GCM, never returned by the API), `status` (`pending` | `active` | `error` | `disconnected`), `lastSyncAt?`, `lastError?`.
-- `TelemetryReading`: unique per `(siteId, timestamp)` — `productionWh` for the interval, `intervalMinutes` (default 15), `source` vendor enum. Indexed on `(siteId, timestamp DESC)`.
+- `TelemetryReading`: unique per `(siteId, source, timestamp)`, so readings of an earlier or simulated inverter stay beside the current one's; read them by the connected `vendor` — `productionWh` for the interval, `intervalMinutes` (default 15), `source` vendor enum. Indexed on `(siteId, timestamp DESC)`.
 - Migration: `20260901_telemetry_foundation`.
 
 ### Measured performance (ADR-0014): `SiteDayPerformance`, `ProductionAlert`

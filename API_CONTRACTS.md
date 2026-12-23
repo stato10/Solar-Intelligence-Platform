@@ -156,8 +156,8 @@ match the asset (`applicability_unknown` never binds). `IL-URBAN-PREMIUM-2026` i
 - `POST /api/v1/telemetry/connections` — connect an inverter (`{ siteId, vendor, apiKey, externalSystemId? }`); verifies against the vendor API, encrypts the key at rest, and runs a 7-day backfill. Supported vendors: `solaredge`, `pvoutput` (the owner's own PVOutput.org API key + numeric system id; ADR-0011), `mock`.
 - `GET /api/v1/telemetry/connections/:siteId` — connection status (never returns the key)
 - `DELETE /api/v1/telemetry/connections/:siteId` — disconnect
-- `POST /api/v1/telemetry/connections/:siteId/sync` — manual sync; returns `{ inserted }`
-- `GET /api/v1/telemetry/sites/:siteId/readings?hours={1..168}` — 15-min interval production readings
+- `POST /api/v1/telemetry/connections/:siteId/sync` — manual sync; returns `{ inserted }` (rows added or corrected). Every sync reads yesterday and today again; a moment or day missing from the vendor's answer keeps its readings
+- `GET /api/v1/telemetry/sites/:siteId/readings?hours={1..168}` — interval production readings of the connected inverter (after a disconnect: of the last imported one)
 - A background scheduler syncs all active connections every 15 minutes.
 - The site-backed dashboard aggregate additively includes a `telemetry` block: `{ connected, vendor, status, lastReadingAt, last24hKwh, stale }`.
 

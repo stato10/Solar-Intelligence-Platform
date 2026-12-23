@@ -11,7 +11,6 @@ import {
 
 /** Records per day at PVOutput's finest (5-minute) status interval. */
 const MAX_RECORDS_PER_DAY = 288;
-const DEFAULT_INTERVAL_MINUTES = 5;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface StatusRecord {
@@ -62,11 +61,13 @@ export function statusToReadings(records: StatusRecord[], timeZone: string): Int
     if (i === 0) {
       const midnight = startOfLocalDay(formatSiteTime(current.at, timeZone).slice(0, 10), timeZone);
       const sinceMidnight = Math.round((current.at.getTime() - midnight.getTime()) / 60_000);
-      const length = sinceMidnight > 0 ? sinceMidnight : DEFAULT_INTERVAL_MINUTES;
+      // A 00:00 record is only the day's starting point. As a reading it would
+      // belong to the day before and pass for an answer about that day.
+      if (sinceMidnight <= 0) continue;
       readings.push({
-        timestamp: new Date(current.at.getTime() - length * 60_000),
+        timestamp: new Date(current.at.getTime() - sinceMidnight * 60_000),
         productionWh: current.wh,
-        intervalMinutes: length
+        intervalMinutes: sinceMidnight
       });
       continue;
     }

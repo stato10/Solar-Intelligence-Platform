@@ -122,6 +122,11 @@ describe("PVOutput telemetry (e2e)", () => {
     statusBody = history(() => false);
     await http.post(`/api/v1/telemetry/connections/${siteId}/sync`).set("authorization", `Bearer ${owner}`).expect(201);
     expect(await dayTotalWh()).toBe(12_000);
+
+    // An answer cut short never shrinks a stored day.
+    statusBody = history((i) => i > 24);
+    await http.post(`/api/v1/telemetry/connections/${siteId}/sync`).set("authorization", `Bearer ${owner}`).expect(201);
+    expect(await dayTotalWh()).toBe(12_000);
   });
 
   const system = { systemSizeKw: 5, lossPercent: 14, tilt: 20, azimuth: 180 };
