@@ -5,13 +5,10 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import type { AuthUser } from "@/lib/contracts";
 import type { OnboardingStep1Snapshot } from "@/lib/contracts/onboarding-step1";
-import {
-  OnboardingApiError,
-  createSite,
-  createSolarSystem,
-  resolveDomainUserId
-} from "@/lib/api/onboarding";
+import { resolveDomainUserId } from "@/lib/api/onboarding";
 import { geocodeAddress } from "@/lib/api/geocoding";
+import { saveSiteAndSystem, setupErrorMessage } from "@/lib/onboarding/save-setup";
+import { setupApi } from "@/lib/onboarding/setup-api";
 import { lastCleaningDatePayload, localDateValue, noopSubscribe, noServerDate, validateLastCleaningDate } from "@/lib/utils/cleaning-date";
 
 const AUTH_USER_KEY = "sip.authUser";
@@ -58,6 +55,9 @@ export function OnboardingStep1Form() {
   const [pending, setPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  // The site this form already saved, so submitting again updates it.
+  const [savedSiteId, setSavedSiteId] = useState<string | null>(null);
 
   // Geocoding state
   const [geocoding, setGeocoding] = useState(false);
@@ -180,20 +180,16 @@ export function OnboardingStep1Form() {
 
     try {
       const domainUserId = await resolveDomainUserId(authUser);
-      const createdSite = await createSite(
-        {
+      const { siteId, solarSystemId } = await saveSiteAndSystem(setupApi, {
+        site: {
           userId: domainUserId,
           siteName: siteName.trim(),
           address: address.trim(),
           latitude: toNumber(latitude),
           longitude: toNumber(longitude),
           timezone: timezone.trim()
-        }
-      );
-
-      const createdSolarSystem = await createSolarSystem(
-        {
-          siteId: createdSite.id,
+        },
+        system: {
           systemSizeKw: toNumber(systemSizeKw),
           tilt: toNumber(tilt),
           azimuth: toNumber(azimuth),
@@ -201,27 +197,23 @@ export function OnboardingStep1Form() {
           panelEfficiency: toNumber(panelEfficiency),
           ...lastCleaningDatePayload(lastCleaningDate),
           ...(inverterType.trim() ? { inverterType: inverterType.trim() } : {})
-        }
-      );
+        },
+        knownSiteId: savedSiteId,
+        onSiteSaved: setSavedSiteId
+      });
 
       const snapshot: OnboardingStep1Snapshot = {
-        siteId: createdSite.id,
-        solarSystemId: createdSolarSystem.id,
+        siteId,
+        solarSystemId,
         createdAt: new Date().toISOString(),
         ...(countryCode ? { countryCode } : {})
       };
       localStorage.setItem(STEP1_SNAPSHOT_KEY, JSON.stringify(snapshot));
       setSuccessMessage(
-        "Step 1 completed. Site and solar system were created successfully. Continue to step 2. If the backend was restarted, you may need to recreate step 1 before step 2."
+        "Step 1 completed. Site and solar system were saved. Continue to step 2."
       );
     } catch (error) {
-      if (error instanceof OnboardingApiError) {
-        setErrorMessage(error.message);
-      } else if (error instanceof Error) {
-        setErrorMessage(error.message);
-      } else {
-        setErrorMessage("Unknown onboarding error");
-      }
+      setErrorMessage(setupErrorMessage(error));
     } finally {
       setPending(false);
     }

@@ -6,11 +6,8 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import type { OnboardingStep1Snapshot } from "@/lib/contracts/onboarding-step1";
 import type { OnboardingStep2Snapshot } from "@/lib/contracts/onboarding-step2";
-import {
-  createDeviceProfile,
-  createTariff,
-  OnboardingApiError
-} from "@/lib/api/onboarding";
+import { saveTariffAndDevices, setupErrorMessage } from "@/lib/onboarding/save-setup";
+import { setupApi } from "@/lib/onboarding/setup-api";
 import { getDefaultTariff } from "@/lib/utils/tariff";
 
 const STEP1_SNAPSHOT_KEY = "sip.onboarding.step1";
@@ -154,23 +151,16 @@ function Step2Fields({ snapshot }: { snapshot: OnboardingStep1Snapshot | null })
 
     setPending(true);
 
-    let createdTariffId: string | null = null;
-
     try {
-      const createdTariff = await createTariff(
-        {
-          siteId,
+      const { tariffId, deviceProfileId } = await saveTariffAndDevices(setupApi, {
+        siteId,
+        tariff: {
           selfConsumptionRate: toNumber(selfConsumptionRate),
           exportRate: toNumber(exportRate),
           currency: currency.trim(),
           effectiveFrom: new Date(effectiveFrom).toISOString()
-        }
-      );
-      createdTariffId = createdTariff.id;
-
-      const createdDeviceProfile = await createDeviceProfile(
-        {
-          siteId,
+        },
+        devices: {
           hasBoiler,
           hasEv,
           hasDishwasher,
@@ -178,35 +168,19 @@ function Step2Fields({ snapshot }: { snapshot: OnboardingStep1Snapshot | null })
           hasAc,
           usageFlexibilityLevel: toInteger(usageFlexibilityLevel)
         }
-      );
+      });
 
       const snapshot: OnboardingStep2Snapshot = {
         siteId,
-        tariffId: createdTariff.id,
-        deviceProfileId: createdDeviceProfile.id,
+        tariffId,
+        deviceProfileId,
         createdAt: new Date().toISOString()
       };
       localStorage.setItem(STEP2_SNAPSHOT_KEY, JSON.stringify(snapshot));
-      setSuccessMessage("Step 2 completed. Tariff and device profile were created successfully.");
+      setSuccessMessage("Step 2 completed. Tariff and device profile were saved.");
       router.push("/dashboard");
     } catch (error) {
-      if (error instanceof OnboardingApiError) {
-        const staleSnapshotHint =
-          error.status === 404
-            ? " If this happened after a backend restart, repeat step 1 to refresh the site snapshot."
-            : "";
-        if (createdTariffId) {
-          setErrorMessage(
-            `Tariff was created successfully, but device profile creation failed: ${error.message}. Retry may require updating existing data if a conflict is returned.${staleSnapshotHint}`
-          );
-        } else {
-          setErrorMessage(`${error.message}${staleSnapshotHint}`);
-        }
-      } else if (error instanceof Error) {
-        setErrorMessage(error.message);
-      } else {
-        setErrorMessage("Unknown onboarding step 2 error");
-      }
+      setErrorMessage(setupErrorMessage(error));
     } finally {
       setPending(false);
     }

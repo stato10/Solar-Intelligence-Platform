@@ -47,6 +47,9 @@ jobs:
       - name: Settings creates a missing solar system
         run: node apps/web/tests/new-solar-system.mjs
 
+      - name: Onboarding retry tests
+        run: node apps/web/tests/onboarding-retry.mjs
+
       - name: Site selector tests
         run: node apps/web/tests/site-selector.mjs
 

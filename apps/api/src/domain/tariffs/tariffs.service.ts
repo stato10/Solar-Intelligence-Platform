@@ -29,11 +29,11 @@ export class TariffsService {
 
   async create(payload: CreateTariffDto, requesterId?: string) {
     await this.sitesService.findOne(payload.siteId, requesterId);
-    const existing = await this.tariffsRepository.findBySiteId(payload.siteId);
-    if (existing) {
+    const created = await this.tariffsRepository.createFirst(payload);
+    if (!created) {
       throw new ConflictException(`Tariff already exists for site ${payload.siteId}`);
     }
-    return this.tariffsRepository.create(payload);
+    return created;
   }
 
   async findOne(id: string, requesterId?: string) {

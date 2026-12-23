@@ -38,13 +38,13 @@ export class SolarSystemsService {
 
   async create(payload: CreateSolarSystemDto, requesterId?: string) {
     await this.sitesService.findOne(payload.siteId, requesterId);
-    const existing = await this.systemsRepository.findBySiteId(payload.siteId);
-    if (existing) {
+    const created = await this.systemsRepository.createFirst(payload);
+    if (!created) {
       throw new ConflictException(
         `Solar system already exists for site ${payload.siteId}`
       );
     }
-    return this.systemsRepository.create(payload);
+    return created;
   }
 
   async findOne(id: string, requesterId?: string) {

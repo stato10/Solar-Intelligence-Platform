@@ -17,6 +17,7 @@ export interface SolarSystemsRepository {
   findBySiteId(siteId: string): Promise<SolarSystemEntity | null>;
   /** Sum of systemSizeKw over the site's active systems; null when it has none. */
   sumActiveCapacityKw(siteId: string): Promise<number | null>;
-  create(payload: CreateSolarSystemDto): Promise<SolarSystemEntity>;
+  /** Null when the site already has a system; safe when two requests create one at the same time. */
+  createFirst(payload: CreateSolarSystemDto): Promise<SolarSystemEntity | null>;
   update(id: string, payload: UpdateSolarSystemDto): Promise<SolarSystemEntity>;
 }

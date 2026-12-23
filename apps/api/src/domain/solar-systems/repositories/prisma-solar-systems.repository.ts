@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { lockSite } from "../../common/lock-site";
 import { PageOf, PageWindow } from "../../common/pagination";
 import { Prisma, PrismaService } from "../../../prisma/prisma.service";
 import { CreateSolarSystemDto } from "../dto/create-solar-system.dto";
@@ -83,18 +84,23 @@ export class PrismaSolarSystemsRepository implements SolarSystemsRepository {
     return result._sum.systemSizeKw;
   }
 
-  async create(payload: CreateSolarSystemDto): Promise<SolarSystemEntity> {
+  async createFirst(payload: CreateSolarSystemDto): Promise<SolarSystemEntity | null> {
     const { lastCleaningDate, installationDate, ...rest } = payload;
-    const system = await this.prisma.solarSystem.create({
-      data: {
-        ...rest,
-        lastCleaningDate: lastCleaningDate ? new Date(lastCleaningDate) : null,
-        ...(installationDate !== undefined
-          ? { installationDate: new Date(installationDate) }
-          : {})
-      }
+    const system = await this.prisma.$transaction(async (tx) => {
+      await lockSite(tx, payload.siteId);
+      const existing = await tx.solarSystem.findFirst({ where: { siteId: payload.siteId }, select: { id: true } });
+      if (existing) return null;
+      return tx.solarSystem.create({
+        data: {
+          ...rest,
+          lastCleaningDate: lastCleaningDate ? new Date(lastCleaningDate) : null,
+          ...(installationDate !== undefined
+            ? { installationDate: new Date(installationDate) }
+            : {})
+        }
+      });
     });
-    return toSolarSystemEntity(system);
+    return system ? toSolarSystemEntity(system) : null;
   }
 
   async update(id: string, payload: UpdateSolarSystemDto): Promise<SolarSystemEntity> {
