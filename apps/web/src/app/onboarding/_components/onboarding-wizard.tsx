@@ -210,6 +210,9 @@ export function OnboardingWizard() {
   // The site this wizard already saved, so a retry or going back updates it
   // instead of creating a second one.
   const [savedSiteId, setSavedSiteId] = useState<string | null>(null);
+  const [keptSystemNote, setKeptSystemNote] = useState(false);
+  // True once the tariff step was sent, whatever the answer was.
+  const [tariffTried, setTariffTried] = useState(false);
   // Derived snapshot holder
   const [step1Snapshot, setStep1Snapshot] = useState<OnboardingStep1Snapshot | null>(null);
 
@@ -372,7 +375,7 @@ export function OnboardingWizard() {
         const authUser = parseAuthUser(localStorage.getItem(AUTH_USER_KEY));
         if (!authUser) throw new Error("Not authenticated. Please sign in again.");
         const domainUserId = await resolveDomainUserId(authUser);
-        const { siteId, solarSystemId } = await saveSiteAndSystem(setupApi, {
+        const { siteId, solarSystemId, keptExistingSystem } = await saveSiteAndSystem(setupApi, {
           site: {
             userId: domainUserId, siteName: siteName.trim(),
             address: address.trim(), latitude: toNum(latitude),
@@ -394,6 +397,7 @@ export function OnboardingWizard() {
         };
         localStorage.setItem(STEP1_SNAPSHOT_KEY, JSON.stringify(snapshot));
         setStep1Snapshot(snapshot);
+        setKeptSystemNote(keptExistingSystem);
         // Make the freshly created site the active one so the dashboard
         // aggregates its real data instead of falling back to demo mode.
         await setActiveSite(siteId).catch(() => {});
@@ -411,6 +415,8 @@ export function OnboardingWizard() {
         if (!siteId) throw new Error("Site data missing. Please restart from step 2.");
         const { tariffId, deviceProfileId } = await saveTariffAndDevices(setupApi, {
           siteId,
+          isRetry: tariffTried,
+          onFirstSave: () => setTariffTried(true),
           tariff: {
             selfConsumptionRate: toNum(selfConsumptionRate), exportRate: toNum(exportRate),
             currency: currency.trim(), effectiveFrom: new Date().toISOString(),
@@ -915,6 +921,12 @@ export function OnboardingWizard() {
       <Card className="glass-card rounded-3xl border-0 shadow-lg">
         <CardContent className="p-8 md:p-10">
           {renderStep()}
+
+          {step === 4 && keptSystemNote && (
+            <p className="mt-4 text-sm text-muted-foreground">
+              This site already had a solar system, so its saved details were kept. You can change them in Settings.
+            </p>
+          )}
 
           {/* Error */}
           {error && <div className="mt-4"><ErrorBanner message={error} /></div>}

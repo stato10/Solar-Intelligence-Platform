@@ -83,17 +83,16 @@ async function saveSite(
   site: OnboardingStep1CreateSiteRequest,
   knownSiteId: string | null,
 ): Promise<string> {
-  const siteId = knownSiteId ?? (await findUnfinishedSite(api, site));
-  if (siteId) {
+  if (knownSiteId) {
     const { siteName, address, latitude, longitude, timezone } = site;
     try {
-      return (await api.patchSite(siteId, { siteName, address, latitude, longitude, timezone })).id;
+      return (await api.patchSite(knownSiteId, { siteName, address, latitude, longitude, timezone })).id;
     } catch (error) {
       // The site is gone: start again with a new one.
       if (!hasStatus(error, 404)) throw error;
     }
   }
-  return (await api.createSite(site)).id;
+  return (await findUnfinishedSite(api, site)) ?? (await api.createSite(site)).id;
 }
 
 /**
@@ -101,6 +100,10 @@ async function saveSite(
  * after going back to change a field: it continues with what was saved.
  * `onSiteSaved` runs before the system is saved, so the caller can pass the id
  * back as `knownSiteId` when the system fails.
+ *
+ * Only a system this page saved is updated. One found on an earlier visit's site
+ * may have been completed in Settings since, so it is kept as it is
+ * (`keptExistingSystem`) instead of being replaced by the form's defaults.
  */
 export async function saveSiteAndSystem(
   api: SetupApi,
@@ -110,9 +113,13 @@ export async function saveSiteAndSystem(
     knownSiteId: string | null;
     onSiteSaved: (siteId: string) => void;
   },
-): Promise<{ siteId: string; solarSystemId: string }> {
+): Promise<{ siteId: string; solarSystemId: string; keptExistingSystem: boolean }> {
   const { system } = input;
   const siteId = await saveSite(api, input.site, input.knownSiteId);
+  if (siteId !== input.knownSiteId) {
+    const existing = await api.findSolarSystem(siteId);
+    if (existing) return { siteId, solarSystemId: existing.id, keptExistingSystem: true };
+  }
   input.onSiteSaved(siteId);
   const saved = await createOrUpdate(
     () => api.createSolarSystem({ ...system, siteId }),
@@ -125,19 +132,30 @@ export async function saveSiteAndSystem(
         lastCleaningDate: system.lastCleaningDate ?? null,
       }),
   );
-  return { siteId, solarSystemId: saved.id };
+  return { siteId, solarSystemId: saved.id, keptExistingSystem: false };
 }
 
-/** Save the tariff and the devices. Safe to call again after any failure. */
+/**
+ * Save the tariff and the devices. Safe to call again after any failure; pass
+ * `isRetry` when this page already tried. A first try on a site whose setup is
+ * finished is refused, so the form's defaults never replace the owner's values.
+ */
 export async function saveTariffAndDevices(
   api: SetupApi,
   input: {
     siteId: string;
+    isRetry: boolean;
+    /** Runs once the site may be saved to; from then on this page's tries are retries. */
+    onFirstSave: () => void;
     tariff: Omit<OnboardingStep2CreateTariffRequest, "siteId">;
     devices: Omit<OnboardingStep2CreateDeviceProfileRequest, "siteId">;
   },
 ): Promise<{ tariffId: string; deviceProfileId: string }> {
   const { siteId, tariff, devices } = input;
+  if (!input.isRetry && (await api.findDeviceProfile(siteId))) {
+    throw new Error("This site is already set up. Change its tariff and devices in Settings.");
+  }
+  input.onFirstSave();
   const savedTariff = await createOrUpdate(
     () => api.createTariff({ ...tariff, siteId }),
     () => api.findTariff(siteId),

@@ -71,6 +71,12 @@ function wizard(api) {
   });
 }
 
+/** One tariff page: remembers that it already tried. */
+function tariffPage(api, siteId = 's1') {
+  let isRetry = false;
+  return (rates = tariff) => saveTariffAndDevices(api, {siteId, isRetry, onFirstSave: () => { isRetry = true; }, tariff: rates, devices});
+}
+
 // The system fails: the retry continues with the same site, even if the owner renamed it.
 {
   const {api, db, failures} = server();
@@ -101,7 +107,9 @@ for (const call of ['createSite', 'createSolarSystem']) {
   const {api, db} = server();
   const save = wizard(api);
   await save();
-  const {inverterType: _i, lastCleaningDate: _c, ...required} = system;
+  const required = {...system};
+  delete required.inverterType;
+  delete required.lastCleaningDate;
   await save({system: required});
   assert.equal(db.sites.length, 1);
   assert.equal(db.systems[0].lastCleaningDate, null);
@@ -112,11 +120,19 @@ for (const call of ['createSite', 'createSolarSystem']) {
 {
   const {api, db} = server();
   const first = await wizard(api)();
-  assert.equal((await wizard(api)()).siteId, first.siteId, 'unfinished setup continues');
-  await saveTariffAndDevices(api, {siteId: first.siteId, tariff, devices});
+  // The owner completed the system in Settings meanwhile: the form's values must not replace it.
+  Object.assign(db.systems[0], {systemSizeKw: 11, lastCleaningDate: '2026-11-01T00:00:00.000Z'});
+  const again = await wizard(api)();
+  assert.equal(again.siteId, first.siteId, 'unfinished setup continues');
+  assert.equal(again.keptExistingSystem, true);
+  assert.equal(db.systems[0].systemSizeKw, 11);
+  await tariffPage(api, first.siteId)();
+  // Opening the tariff step again must not reset a finished site.
+  await assert.rejects(tariffPage(api, first.siteId)({...tariff, exportRate: 0.1}), /already set up/);
+  assert.equal(db.tariffs[0].exportRate, 0.3);
   await wizard(api)({system: {...system, systemSizeKw: 3}});
   assert.equal(db.sites.length, 2, 'a finished site is never overwritten');
-  assert.equal(db.systems[0].systemSizeKw, 8);
+  assert.equal(db.systems[0].systemSizeKw, 11);
   await wizard(api)({site: {address: 'Other street 2'}});
   assert.equal(db.sites.length, 3, 'another address is another site');
 }
@@ -135,8 +151,9 @@ for (const call of ['createSite', 'createSolarSystem']) {
 for (const [call, how] of [['createDeviceProfile', 'before'], ['createDeviceProfile', 'after'], ['createTariff', 'after']]) {
   const {api, db, failures} = server();
   failures[call] = how;
-  await assert.rejects(saveTariffAndDevices(api, {siteId: 's1', tariff, devices}));
-  const saved = await saveTariffAndDevices(api, {siteId: 's1', tariff: {...tariff, exportRate: 0}, devices});
+  const save = tariffPage(api);
+  await assert.rejects(save());
+  const saved = await save({...tariff, exportRate: 0});
   assert.equal(db.tariffs.length, 1);
   assert.equal(db.tariffs[0].exportRate, 0, 'a rate of 0 is a price');
   assert.equal(db.devices.length, 1);
@@ -147,7 +164,7 @@ for (const [call, how] of [['createDeviceProfile', 'before'], ['createDeviceProf
 {
   const {api, failures} = server();
   failures.createTariff = 'before';
-  await assert.rejects(saveTariffAndDevices(api, {siteId: 's1', tariff, devices}), /503/);
+  await assert.rejects(tariffPage(api)(), /503/);
 }
 
 // The owner reads why it failed, not the browser's "Failed to fetch".

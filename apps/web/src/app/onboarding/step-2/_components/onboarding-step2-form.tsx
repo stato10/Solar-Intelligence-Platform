@@ -91,6 +91,8 @@ function Step2Fields({ snapshot }: { snapshot: OnboardingStep1Snapshot | null })
   const [hasWashingMachine, setHasWashingMachine] = useState(false);
   const [hasAc, setHasAc] = useState(false);
   const [usageFlexibilityLevel, setUsageFlexibilityLevel] = useState("3");
+  // True once this form was sent, whatever the answer was.
+  const [tried, setTried] = useState(false);
   const [pending, setPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -154,6 +156,8 @@ function Step2Fields({ snapshot }: { snapshot: OnboardingStep1Snapshot | null })
     try {
       const { tariffId, deviceProfileId } = await saveTariffAndDevices(setupApi, {
         siteId,
+        isRetry: tried,
+        onFirstSave: () => setTried(true),
         tariff: {
           selfConsumptionRate: toNumber(selfConsumptionRate),
           exportRate: toNumber(exportRate),

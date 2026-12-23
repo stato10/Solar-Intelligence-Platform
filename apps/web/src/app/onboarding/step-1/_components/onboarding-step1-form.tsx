@@ -180,7 +180,7 @@ export function OnboardingStep1Form() {
 
     try {
       const domainUserId = await resolveDomainUserId(authUser);
-      const { siteId, solarSystemId } = await saveSiteAndSystem(setupApi, {
+      const { siteId, solarSystemId, keptExistingSystem } = await saveSiteAndSystem(setupApi, {
         site: {
           userId: domainUserId,
           siteName: siteName.trim(),
@@ -210,7 +210,9 @@ export function OnboardingStep1Form() {
       };
       localStorage.setItem(STEP1_SNAPSHOT_KEY, JSON.stringify(snapshot));
       setSuccessMessage(
-        "Step 1 completed. Site and solar system were saved. Continue to step 2."
+        keptExistingSystem
+          ? "This site already had a solar system, so its saved details were kept. You can change them in Settings. Continue to step 2."
+          : "Step 1 completed. Site and solar system were saved. Continue to step 2."
       );
     } catch (error) {
       setErrorMessage(setupErrorMessage(error));
