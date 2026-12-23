@@ -67,7 +67,7 @@ weather part and an equipment part.
 | `soiling` | 15 % less all day | Equipment part about 15 % of the weather-adjusted expectation |
 | `string-fault` | 33 % less all day | Equipment part about a third |
 | `outage` | Inverter off 11:00-14:00, counter flat | Large equipment part (the midday hours) |
-| `gap` | Logger offline from 12:00 to the end of the day | Split unavailable (`no_telemetry`): the day covers under 80 % of daylight |
+| `gap` | Logger offline from 12:00 to the end of the day | Split unavailable (`no_telemetry`): over 5 % of the day's energy has no readings |
 | `no-data` | Nothing uploaded | Split unavailable (`no_telemetry`) |
 
 **Production alert (ADR-0014).** With `--yesterday soiling` and a week of history the 15 % drop is

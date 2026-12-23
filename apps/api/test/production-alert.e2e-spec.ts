@@ -3,6 +3,7 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { AppModule } from "../src/app.module";
 import { configureApp } from "../src/app.setup";
+import { LossPeriodService } from "../src/dashboard/loss-period.service";
 import { SitePerformanceService } from "../src/performance/site-performance.service";
 import { PrismaService } from "../src/prisma/prisma.service";
 import { shiftLocalDate, startOfLocalDay } from "../src/telemetry/connectors/site-time";
@@ -161,6 +162,16 @@ describe("Production alert (e2e)", () => {
     const view = await monitoring();
     expect(view.alert).toBeNull();
     expect(view.lastMeasuredDate).toBe("2026-12-20");
+  });
+
+  it("does not call several short holes a production drop", async () => {
+    await setDay("2026-12-21", 1, [10, 12]);
+    await performance.evaluateSite(siteId, NOW);
+    expect((await monitoring()).alert).toBeNull();
+    expect((await monitoring()).lastMeasuredDate).toBe("2026-12-20");
+    const system = { systemSizeKw: 5, lossPercent: 14, tilt: 20, azimuth: 180 };
+    // The loss card uses the same rule.
+    expect(await app.get(LossPeriodService).forSite(siteId, system, NOW)).toBeNull();
   });
 
   it("does not call a day that stopped uploading a production drop", async () => {
