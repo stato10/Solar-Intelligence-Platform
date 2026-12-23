@@ -1,4 +1,4 @@
-import { IsBoolean, IsInt, IsString, Max, Min } from "class-validator";
+import { IsBoolean, IsInt, IsOptional, IsString, Max, Min } from "class-validator";
 
 export class CreateDeviceProfileDto {
   @IsString()
@@ -18,6 +18,11 @@ export class CreateDeviceProfileDto {
 
   @IsBoolean()
   hasAc!: boolean;
+
+  /** Missing = no battery. Details go in the batteries resource. */
+  @IsOptional()
+  @IsBoolean()
+  hasBattery?: boolean;
 
   @IsInt()
   @Min(1)

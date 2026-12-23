@@ -138,8 +138,8 @@ describe("parseDailyOutputs (X50)", () => {
   });
 
   it("skips days whose export is not known", () => {
-    // No consumption uploaded; no figure; more made than used, yet nothing sold.
-    for (const unknown of [day("30000", "0", "0"), day("30000", "NaN", "NaN"), day("30000", "", ""), day("30000", "0", "18000"), "", "x"]) {
+    // No consumption uploaded; no figure.
+    for (const unknown of [day("30000", "0", "0"), day("30000", "NaN", "NaN"), day("30000", "", ""), "", "x"]) {
       expect(parseDailyOutputs(unknown)).toEqual([]);
     }
   });

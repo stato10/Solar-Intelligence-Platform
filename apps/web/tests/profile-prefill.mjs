@@ -20,14 +20,14 @@ function load(relative, dependencies = {}) {
   return exports;
 }
 
-async function page(session, {failSystem = false, selfUsePercent = null} = {}) {
+async function page(session, {failSystem = false, selfUsePercent = 40} = {}) {
   const calls = [];
   const app = load('src/app/upgrades/page.tsx', {
     '@/lib/api/session-data': {
       getSessionCookies: async () => session,
-      getSessionTariff: async () => {calls.push('tariff'); return {selfConsumptionRate: .6, exportRate: .2, currency: 'USD', selfUsePercent};},
+      getSessionTariff: async () => {calls.push('tariff'); return {selfConsumptionRate: .6, exportRate: .2, currency: 'USD'};},
     },
-    '@/lib/api/settings-persist': {fetchSolarSystemBySite: async (site, token) => {
+    '@/lib/api/settings-persist': {fetchSelfUse: async () => ({selfUsePercent}), fetchSolarSystemBySite: async (site, token) => {
       calls.push({site, token}); if (failSystem) throw new Error('Unavailable');
       return {systemSizeKw: 8, inverterType: 'Test inverter'};
     }},
@@ -57,11 +57,10 @@ async function page(session, {failSystem = false, selfUsePercent = null} = {}) {
   assert.equal(rates(result.profile, 'USD').importRate, .6);
   assert.equal(rates(result.profile, 'ILS').importRate, null);
   assert.equal(rates({...result.profile, importRate:0}, 'USD').importRate, 0);
-  // X50: the saved self-use share is prefilled, unless the example energy figures cannot hold it.
+  // X50: the site's calculated self-use share is prefilled, unless the example energy figures cannot hold it.
   const signedIn = {activeSiteId:'site-a', accessToken:'test-token'};
   assert.equal((await page(signedIn, {selfUsePercent: 25})).prefill.selfConsumptionPercent, '25');
   assert.equal((await page(signedIn, {selfUsePercent: 90})).prefill.selfConsumptionPercent, undefined);
-  assert.equal(result.prefill.selfConsumptionPercent, undefined);
   const failed = await page({activeSiteId:'site-a', accessToken:'test-token'}, {failSystem:true});
   assert.equal(failed.profile.warning, true);
   assert.equal(failed.profile.systemSizeKw, null);

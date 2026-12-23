@@ -86,8 +86,7 @@ export function statusToReadings(records: StatusRecord[], timeZone: string): Int
 /**
  * Parse a `getoutput.jsp` body: 0 = date, 1 = energy generated, 3 = energy
  * exported, 4 = energy used, in Wh. PVOutput answers 0 for figures nobody
- * uploaded, so a day without consumption, or whose zero export contradicts it
- * (more was made than used), says nothing about the export.
+ * uploaded, so a day without consumption says nothing about the export.
  */
 export function parseDailyOutputs(body: string): DailyExport[] {
   const days: DailyExport[] = [];
@@ -96,7 +95,7 @@ export function parseDailyOutputs(body: string): DailyExport[] {
     const date = fields[0];
     const [produced, exported, used] = [fields[1], fields[3], fields[4]].map((v) => (v?.trim() ? Number(v) : NaN));
     if (!/^\d{8}$/.test(date) || ![produced, exported, used].every((v) => Number.isFinite(v) && v >= 0)) continue;
-    if (used === 0 || (exported === 0 && produced > used)) continue;
+    if (used === 0) continue;
     days.push({ date: `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}`, producedWh: produced, exportedWh: exported });
   }
   return days;

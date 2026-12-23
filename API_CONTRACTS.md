@@ -60,13 +60,15 @@ return `404`.
 - `POST /api/v1/devices`
 - `GET /api/v1/devices/:id`
 - `PATCH /api/v1/devices/:id`
+- `hasBattery` (optional): the site has a battery, also when none is described under `batteries`; cleared when the last battery is deleted
 
 ### Tariffs **[JWT, ownership-scoped via site]**
 - `GET /api/v1/tariffs`
 - `POST /api/v1/tariffs`
 - `GET /api/v1/tariffs/:id`
 - `PATCH /api/v1/tariffs/:id`
-- `selfUsePercent` (whole number 0-100 or null, optional on create and update) — the owner's own figure for the production used on site; null = calculated. The dashboard `tariff` block returns the value used plus `selfUseSource`: `measured` (site meter, always first), `owner`, `estimated` (system size and a typical home) or `default` (40; ADR-0016)
+- `selfUsePercent` (whole number 0-100 or null, optional on create and update) — the owner's own figure for the production used on site; null = calculated. The dashboard `tariff` block returns the value used plus `selfUseSource`: `measured` (site meter; needs 300 days to replace an owner figure), `owner`, `estimated` (system size and a typical home) or `default` (40; ADR-0016)
+- `GET /api/v1/self-use/sites/:siteId` **[JWT, site owner]** — `{ selfUsePercent, selfUseSource }`, the share every money value of the site uses
 
 ### Solar Systems **[JWT, ownership-scoped via site]**
 - `GET /api/v1/solar-systems`

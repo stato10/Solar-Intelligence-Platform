@@ -134,13 +134,26 @@ describe("Telemetry sync (e2e)", () => {
 
     feedIn = () => 30_000;
     expect(await telemetry.syncDailyExports(siteId, inDays(1))).toEqual({ stored: 365 });
-    // 1 - 30 / 40, whatever the owner guessed.
+    // 1 - 30 / 40, whatever the owner guessed: the meter has a year.
     expect(await selfUse(35)).toEqual({ selfUsePercent: 25, selfUseSource: "measured" });
+
+    const answer = (await http.get(`/api/v1/self-use/sites/${siteId}`).set("authorization", owner).expect(200)).body.data;
+    expect(answer).toEqual({ selfUsePercent: 25, selfUseSource: "measured" });
+    await http.get(`/api/v1/self-use/sites/${siteId}`).expect(401);
+    const other = await http.post("/api/v1/auth/register").send({ email: `other.${run}@e2e.test`, password: "Sup3rSecret!pw", fullName: "Other" }).expect(201);
+    await http.get(`/api/v1/self-use/sites/${siteId}`).set("authorization", `Bearer ${other.body.data.accessToken}`).expect(404);
+
+    // One season is not enough to overrule the owner, but it is better than an estimate.
+    const recent = new Date(now - 60 * 86_400_000);
+    await app.get(PrismaService).siteDayExport.deleteMany({ where: { siteId, date: { lt: recent } } });
+    expect((await selfUse(35)).selfUseSource).toBe("owner");
+    expect(await selfUse()).toEqual({ selfUsePercent: 25, selfUseSource: "measured" });
+    const kept = await days();
 
     // Later only the last week is read again, and corrected.
     feedIn = () => 20_000;
     expect(await telemetry.syncDailyExports(siteId, inDays(2))).toEqual({ stored: 9 });
-    expect(await days()).toBe(366);
+    expect(await days()).toBe(kept + 1);
 
     // Another inverter's meter says nothing about this home.
     await connect({ vendor: "solaredge", externalSystemId: "78" });

@@ -15,6 +15,7 @@ export interface OnboardingStep2CreateDeviceProfileRequest {
   hasDishwasher: boolean;
   hasWashingMachine: boolean;
   hasAc: boolean;
+  hasBattery?: boolean;
   usageFlexibilityLevel: number;
 }
 

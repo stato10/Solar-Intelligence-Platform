@@ -20,7 +20,7 @@ export function selfUseNote(
 
 /** The Settings field. */
 export const SELF_USE_HELPER =
-  "Leave empty: we work it out for you, from your meter or from your system size. Enter a value only if you know a better one. A connected meter always comes first.";
+  "Leave empty: we work it out for you, from your meter or from your system size. Enter a value only if you know a better one. A full year from a connected meter always comes first.";
 
 /** The form text: null when empty, otherwise a whole number from 0 to 100. Throws on anything else. */
 export function parseSelfUsePercent(text: string): number | null {

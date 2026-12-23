@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getSessionCookies, getSessionTariff } from "@/lib/api/session-data";
-import { fetchSolarSystemBySite } from "@/lib/api/settings-persist";
+import { fetchSelfUse, fetchSolarSystemBySite } from "@/lib/api/settings-persist";
 import { UpgradePlanner } from "./_components/upgrade-planner";
 import { HourlyPlanner } from "./_components/hourly-planner";
 import { fitsExampleEnergy, type UpgradeDraft } from "@/lib/view-models/upgrades";
@@ -17,8 +17,9 @@ export default async function UpgradesPage() {
   let prefillWarning = false;
   const profile: HourlyProfile = { systemSizeKw: null, inverter: null, importRate: null, exportRate: null, tariffCurrency: null, warning: false };
   if (session.activeSiteId && session.accessToken) {
-    const [system, tariff] = await Promise.allSettled([
+    const [system, tariff, selfUse] = await Promise.allSettled([
       fetchSolarSystemBySite(session.activeSiteId, session.accessToken), getSessionTariff(),
+      fetchSelfUse(session.activeSiteId, session.accessToken),
     ]);
     if (system.status === "fulfilled" && system.value) {
       prefill.systemSizeKw = String(system.value.systemSizeKw);
@@ -28,12 +29,12 @@ export default async function UpgradesPage() {
     if (tariff.status === "fulfilled" && tariff.value) {
       prefill.importRate = String(tariff.value.selfConsumptionRate);
       prefill.exportRate = String(tariff.value.exportRate);
-      if (tariff.value.selfUsePercent !== null && fitsExampleEnergy(tariff.value.selfUsePercent)) {
-        prefill.selfConsumptionPercent = String(tariff.value.selfUsePercent);
-      }
       profile.importRate = tariff.value.selfConsumptionRate;
       profile.exportRate = tariff.value.exportRate;
       profile.tariffCurrency = tariff.value.currency;
+    }
+    if (selfUse.status === "fulfilled" && fitsExampleEnergy(selfUse.value.selfUsePercent)) {
+      prefill.selfConsumptionPercent = String(selfUse.value.selfUsePercent);
     }
     prefillWarning = system.status === "rejected" || tariff.status === "rejected";
     profile.warning = prefillWarning;

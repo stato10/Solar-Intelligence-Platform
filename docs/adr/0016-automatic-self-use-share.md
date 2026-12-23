@@ -26,15 +26,17 @@ What metered homes without a battery show:
 - No measured Israeli share and no public hourly load profile of Israeli homes was found.
 
 ## Decision
-`SelfUseService` returns one share per site, and all money uses it. In this order:
+`SelfUseService` returns one share per site, and all money uses it (`GET /self-use/sites/:siteId` for the planner). In this order:
 
 1. **Measured** (`measured`): 1 - sold / produced over the past year, from `SiteDayExport`. The scheduler reads the
-   daily figures once a day: a year at first, then the last week again. Needs 30 days. Vendors answer 0 for an export
-   they do not know, so days before the first real export do not count, and a site that never exported is not "100 %".
+   daily figures once a day: a year at first, then the last week again. Needs 30 days, and 300 to overrule the owner's
+   own figure, because one season is not a year. Vendors answer 0 for an export they do not know, so days before
+   the first real export and 14 or more silent days in a row do not count.
 2. **The owner's own figure** (`owner`): `Tariff.selfUsePercent`, optional and only in Settings.
 3. **Estimated** (`estimated`): from yearly production against yearly consumption, `1 / (1 + 2.045 r^0.818)`. The
    curve passes through the UK (r = 0.53) and Victorian (r = 1.41) homes above; r is their coverage divided by their share.
-   A battery adds 0.6 of its usable capacity a day, limited by what is left over and by what the home still buys.
+   A battery adds 0.6 of its usable capacity a day, limited by what is left over and by what the home still buys; its
+   state of health counts, and one that was only ticked in onboarding counts as 10 kWh.
 4. **Default** (`default`): 40 %, for a site that does not look like one home (over 30 kW) and for calls without a site.
 
 Pages and emails that show money say which one it is.
@@ -47,6 +49,7 @@ Estimate inputs, all from stored data:
 | Home consumption, Israel | 9,000 kWh a year | Commercial supplier's customers (757 kWh a month); not official |
 | Home consumption, UK / EU and others / US | 2,700 / 3,900 / 10,500 kWh | Ofgem / Odyssee-Mure / unsourced |
 | Electric car | 2,700 kWh a year | Own assumption |
+| Country, until it is resolved | From the time zone (Israel, UK, US) | Others count as EU |
 | Battery 0.6 of usable a day | | Own assumption |
 
 A 10 kW home system in Israel gives 23 %, and 37 % with a 10 kWh battery.
