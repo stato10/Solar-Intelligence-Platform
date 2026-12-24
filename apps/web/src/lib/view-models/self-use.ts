@@ -18,6 +18,15 @@ export function selfUseNote(
   }
 }
 
+/** What the money on a page is based on: default rates when the site has no tariff, and the self-use share. */
+export function moneyBasisNote(tariff: DashboardAggregateData["tariff"]): string | null {
+  const share = selfUseNote(tariff);
+  if (tariff?.ratesSource !== "default" || tariff.importRate === undefined || tariff.exportRate === undefined) return share;
+  const rate = (value: number) => `${value.toFixed(2)} ${tariff.currency ?? ""}`.trim();
+  const rates = `These amounts use default rates, not your own tariff: ${rate(tariff.importRate)} per kWh bought and ${rate(tariff.exportRate)} per kWh sold. Set your rates in Settings.`;
+  return share ? `${rates} ${share}` : rates;
+}
+
 /** The Settings field. */
 export const SELF_USE_HELPER =
   "Leave empty: we work it out for you, from your meter or from your system size. Enter a value only if you know a better one. A full year from a connected meter always comes first.";

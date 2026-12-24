@@ -1,4 +1,4 @@
-import { selfUseNote } from "./self-use";
+import { moneyBasisNote } from "./self-use";
 import type {
   DashboardAggregateData,
   DashboardRecommendation,
@@ -66,7 +66,7 @@ export interface SavingsPageViewModel {
     dailyEstimatedSavingsText: string;
     monthlyEstimatedSavingsText: string;
     yearlyOptimizationPotentialText: string;
-  selfUseNote: string | null;
+  basisNote: string | null;
   };
   profitVsLoss: ProfitVsLossVm;
   optimization: {
@@ -197,7 +197,7 @@ export function toSavingsPageViewModel(data: DashboardAggregateData): SavingsPag
       dailyEstimatedSavingsText: formatCurrency(data.financial.dailyEstimatedSavings, fmt),
       monthlyEstimatedSavingsText: formatCurrency(data.financial.monthlyEstimatedSavings, fmt),
       yearlyOptimizationPotentialText: formatCurrency(data.financial.yearlyOptimizationPotential, fmt),
-      selfUseNote: selfUseNote(data.tariff),
+      basisNote: moneyBasisNote(data.tariff),
     },
     profitVsLoss: {
       currentMonthly: formatCurrency(currentMonthly, fmt),

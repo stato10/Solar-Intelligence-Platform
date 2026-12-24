@@ -15,6 +15,7 @@
  *     mutators there would creep its surface. Keep settings writes here.
  */
 
+import type { NewTariffPayload } from "@/lib/settings/save-tariff";
 import type { NewSolarSystemPayload } from "@/lib/settings/new-solar-system";
 import type {
   DeviceProfile,
@@ -258,6 +259,11 @@ export async function createSolarSystemForSite(
   accessToken?: string,
 ): Promise<SolarSystem> {
   return settingsRequest<SolarSystem>("POST", API_ENDPOINTS.onboarding.solarSystems, payload, accessToken);
+}
+
+/** Create the site's first tariff from Settings (see lib/settings/save-tariff.ts). */
+export async function createTariffForSite(payload: NewTariffPayload, accessToken?: string): Promise<Tariff> {
+  return settingsRequest<Tariff>("POST", API_ENDPOINTS.onboarding.tariffs, payload, accessToken);
 }
 
 export async function patchTariff(

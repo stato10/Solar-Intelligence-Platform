@@ -12,11 +12,11 @@ import { LossSplitBreakdown } from "./LossSplitBreakdown";
 interface LossIntelligenceCardProps {
   lossBreakdown?: IntelligenceLossBreakdown;
   /** Which self-use share the money is based on. */
-  selfUseNote?: string | null;
+  basisNote?: string | null;
   className?: string;
 }
 
-export function LossIntelligenceCard({ lossBreakdown, selfUseNote, className = "" }: LossIntelligenceCardProps) {
+export function LossIntelligenceCard({ lossBreakdown, basisNote, className = "" }: LossIntelligenceCardProps) {
   const { currency, locale } = useCurrency();
 
   if (!lossBreakdown) {
@@ -98,7 +98,7 @@ export function LossIntelligenceCard({ lossBreakdown, selfUseNote, className = "
               </span>
             </div>
             <p className="text-sm text-muted-foreground">{view.periodDescription}</p>
-            {selfUseNote && <p className="text-sm text-muted-foreground">{selfUseNote}</p>}
+            {basisNote && <p className="text-sm text-muted-foreground">{basisNote}</p>}
             {actionRequired && (
               <div className="flex items-center mt-2 text-rose-600 dark:text-rose-400 font-medium text-sm gap-1 bg-rose-500/10 w-fit px-2 py-1 rounded">
                 <ArrowDownRight className="w-4 h-4" />

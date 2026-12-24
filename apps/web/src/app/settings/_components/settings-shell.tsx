@@ -24,11 +24,14 @@ import { track } from "@/lib/analytics/client";
 import { hasClientSession } from "@/lib/auth/client-session";
 import {
   SettingsApiError,
+  createTariffForSite,
+  fetchTariffBySite,
   patchDeviceProfile,
   patchSite,
   patchSolarSystem,
   patchTariff,
 } from "@/lib/api/settings-persist";
+import { saveSiteTariff } from "@/lib/settings/save-tariff";
 import { localDateValue, validateLastCleaningDate } from "@/lib/utils/cleaning-date";
 import { parseSelfUsePercent } from "@/lib/view-models/self-use";
 import { useCreateMissingSystem } from "./use-create-missing-system";
@@ -239,27 +242,29 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
     [logControlChange, router, deviceProfileId],
   );
 
-  // ── Tariffs — PATCH /tariffs (falls back to create path note) ─────
+  // ── Tariffs — PATCH /tariffs, or POST for the site's first ─────
   const saveTariffs = useCallback(
     async (values: TariffsFormValues) => {
       logControlChange("tariffs", "bulk-save");
 
-      if (!tariffId) {
-        throw new Error(
-          "No tariff on file yet. Complete onboarding step 2 to create one before editing.",
-        );
+      if (!siteId) {
+        throw new Error("No site on file yet. Finish onboarding before editing tariffs.");
       }
 
       const selfUsePercent = parseSelfUsePercent(values.selfUsePercent);
 
       try {
-        await patchTariff(
-          tariffId,
+        await saveSiteTariff(
+          { create: createTariffForSite, patch: patchTariff, find: fetchTariffBySite },
           {
-            selfConsumptionRate: valueOrUndefined(values.importRate),
-            exportRate: valueOrUndefined(values.exportRate),
-            selfUsePercent,
-            currency: values.currency,
+            siteId,
+            tariffId,
+            values: {
+              selfConsumptionRate: valueOrUndefined(values.importRate),
+              exportRate: valueOrUndefined(values.exportRate),
+              selfUsePercent,
+              currency: values.currency,
+            },
           },
         );
         router.refresh();
@@ -267,7 +272,7 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
         formatPatchError(err, "Could not save tariff.");
       }
     },
-    [logControlChange, router, tariffId],
+    [logControlChange, router, siteId, tariffId],
   );
 
   // ── pending-backend stubs — wire when endpoints land ───────────────

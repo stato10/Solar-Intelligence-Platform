@@ -420,6 +420,8 @@ export interface ResolvedTariff extends SelfUse {
   currency: string;
   importRate: number;
   exportRate: number;
+  /** "default": the site has no saved tariff, so the screens say the rates are ours. */
+  ratesSource: "owner" | "default";
 }
 
 export function resolveTariff(tariff: AggregateDashboardRequestDto["tariff"], selfUse?: SelfUse): ResolvedTariff {
@@ -427,6 +429,7 @@ export function resolveTariff(tariff: AggregateDashboardRequestDto["tariff"], se
     currency: tariff?.currency ?? "ILS",
     importRate: tariff?.importRate ?? 0.6,
     exportRate: tariff?.exportRate ?? 0.2,
+    ratesSource: tariff ? "owner" : "default",
     ...(selfUse ?? selfUseBasis(tariff?.selfUsePercent))
   };
 }
