@@ -47,6 +47,8 @@ describe("DashboardService cached snapshot", () => {
     expect(await rebuilds(resolveTariff({ ...tariff, importRate: 0.5 }))).toBe(1);
     // The default is also 40, but it is a guess and the screen says so.
     expect(await rebuilds(resolveTariff({ ...tariff, selfUsePercent: undefined }))).toBe(1);
+    // A saved tariff equal to the default rates: they are now the owner's.
+    expect(await rebuilds({ ...resolveTariff(tariff), ratesSource: "default" })).toBe(1);
     expect(await rebuilds(undefined)).toBe(1);
     // A meter now confirms the same 40 %: the note on the screen changes.
     expect(await rebuilds(resolveTariff(tariff, { selfUsePercent: 40, selfUseSource: "measured" }))).toBe(1);

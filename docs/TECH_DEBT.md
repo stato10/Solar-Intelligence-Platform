@@ -136,6 +136,7 @@ Small PRs that can run alongside feature work, in this order once #1–#3 merge:
 | X44 | SolarEdge readings were never corrected and late uploads after an hour were lost; each sync now reads yesterday and today again and updates what changed | (this PR) |
 | X50 | Every money value assumed 70 % of production is used on site. The share now comes from the site's meter, or is estimated from the system size, with an optional figure of the owner's in Settings; the screens say which (ADR-0016) | (this PR) |
 | X54 | New rates showed only after the cached dashboard expired; a changed rate or share now rebuilds it at once | (this PR) |
+| — | Sites without a tariff showed money at the built-in 0.60 / 0.20 rates without saying so (and, until PR 31, the engine silently used 0.18); the dashboard and savings page now name the default rates | (this PR) |
 | X48 | Onboarding could not be retried after a partial failure (tariff 409, duplicate site). A retry, going back or a reload now continues the unfinished setup, and parallel creates cannot add a second system or tariff | (this PR) |
 | X46 | Cleaning was recommended from momentary clouds or default weather. Dirt is now estimated only from the last cleaning date, which can be set in Settings; without it the app says it is not estimated | (this PR) |
 | X47 | Loss confidence was always "high". It now follows the evidence: estimate = low, measured = medium, measured with that day's weather = high; `causeConfidence` covers the cause separately | (this PR) |

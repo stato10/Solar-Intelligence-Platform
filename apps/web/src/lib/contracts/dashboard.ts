@@ -266,6 +266,8 @@ export interface DashboardAggregateData {
     currency?: string;
     importRate?: number;
     exportRate?: number;
+    /** "default": the site has no saved tariff. */
+    ratesSource?: "owner" | "default";
     /** Percent of the production valued as used at home; the rest as sold. */
     selfUsePercent?: number;
     selfUseSource?: "measured" | "owner" | "estimated" | "default";

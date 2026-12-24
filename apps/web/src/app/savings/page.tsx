@@ -114,8 +114,8 @@ export default async function SavingsPage() {
               </p>
             </div>
           </div>
-          {vm.financial.selfUseNote && (
-            <p className="mt-4 text-sm text-muted-foreground">{vm.financial.selfUseNote}</p>
+          {vm.financial.basisNote && (
+            <p className="mt-4 text-sm text-muted-foreground">{vm.financial.basisNote}</p>
           )}
         </div>
       </article>

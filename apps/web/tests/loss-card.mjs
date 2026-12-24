@@ -99,13 +99,18 @@ assert.equal(typical.irradianceCredit, null);
 console.log('loss-card irradiance credit ok');
 
 // X50: the money says which self-use share it is based on, and when that share is a guess.
-const {selfUseNote, parseSelfUsePercent} = load('src/lib/view-models/self-use.ts');
+const {selfUseNote, moneyBasisNote, parseSelfUsePercent} = load('src/lib/view-models/self-use.ts');
 assert.match(selfUseNote({selfUsePercent: 40, selfUseSource: 'default'}), /^Assumes 40%/);
 assert.match(selfUseNote({selfUsePercent: 25, selfUseSource: 'measured'}), /^Based on 25%.*your meter/);
 assert.match(selfUseNote({selfUsePercent: 23, selfUseSource: 'estimated'}), /^Based on about 23%.*estimate/);
 assert.match(selfUseNote({selfUsePercent: 0, selfUseSource: 'owner'}), /^Based on 0%/);
 assert.equal(selfUseNote({currency: 'ILS'}), null, 'older snapshots do not say');
 assert.equal(selfUseNote(undefined), null);
+// A site without a tariff: the default rates are said, never passed off as the owner's.
+const defaults = {currency: 'ILS', importRate: 0.6, exportRate: 0.2, ratesSource: 'default', selfUsePercent: 39, selfUseSource: 'estimated'};
+assert.match(moneyBasisNote(defaults), /^You have no saved tariff.*0\.60 ILS per kWh bought and 0\.20 ILS per kWh sold.*Settings\. Based on about 39%/);
+assert.equal(moneyBasisNote({...defaults, ratesSource: 'owner'}), selfUseNote(defaults));
+assert.equal(moneyBasisNote(undefined), null);
 assert.equal(parseSelfUsePercent(' '), null);
 for (const ok of ['0', '35', '100']) assert.equal(parseSelfUsePercent(ok), Number(ok));
 // A typo is an error, never "empty": that would erase the saved share.

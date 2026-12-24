@@ -194,6 +194,7 @@
     "currency": "string",
     "exportRate": "number",
     "importRate": "number",
+    "ratesSource": "string",
     "selfUsePercent": "number",
     "selfUseSource": "string"
   }
