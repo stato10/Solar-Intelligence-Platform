@@ -122,7 +122,12 @@ describe("Production alert (e2e)", () => {
     expect((await monitoring()).status).toBe("waiting_for_data");
     expect(await performance.findMonitoredSiteIds()).toContain(siteId);
 
+    await setDay("2026-12-09", 1);
+    await performance.evaluateSite(siteId, new Date("2026-12-10T08:00:00Z"));
+    expect(await monitoring()).toMatchObject({ status: "learning", measuredDays: 1, alert: null });
+
     for (let back = 28; back >= 2; back -= 1) await setDay(shiftLocalDate(TODAY, -back), 1);
+    await setDay("2026-12-20", 0.8);
     await setDay("2026-12-21", 0.8);
     // History fills ten days per run.
     for (let i = 0; i < 3; i += 1) await performance.evaluateSite(siteId, NOW);
@@ -130,7 +135,7 @@ describe("Production alert (e2e)", () => {
     const noTariff = await monitoring();
     expect(noTariff).toMatchObject({ status: "active", measuredDays: 28, lastMeasuredDate: "2026-12-21" });
     expect(noTariff.alert).toMatchObject({
-      kind: "single_day_drop", severity: "moderate", since: "2026-12-21", expectedKwh: 19.9, actualKwh: 15.9, lostKwh: 4, money: null
+      kind: "single_day_drop", severity: "moderate", since: "2026-12-20", evidenceDays: 2, expectedKwh: 19.9, actualKwh: 15.9, lostKwh: 4, money: null
     });
 
     await prisma.tariff.create({
@@ -162,6 +167,8 @@ describe("Production alert (e2e)", () => {
     const view = await monitoring();
     expect(view.alert).toBeNull();
     expect(view.lastMeasuredDate).toBe("2026-12-20");
+    // The day before was low, and one low day is only being checked.
+    expect(view.status).toBe("checking");
   });
 
   it("does not call several short holes a production drop", async () => {

@@ -574,7 +574,7 @@ enum NotificationChannel {
   email
 }
 
-// first_day = "one day so far"; lasting = the drop became a pattern.
+// first_day = the early warning; lasting = the drop became a pattern.
 enum AlertDeliveryStage {
   first_day
   lasting
