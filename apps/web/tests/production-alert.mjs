@@ -64,6 +64,9 @@ for (const status of ['waiting_for_data', 'learning']) {
   assert.match(text, /five clear days/);
   assert.doesNotMatch(text, /No unusual drop/, 'a site that is not judged yet is not called fine');
 }
+const checking = productionMonitoringNote({...monitoring, status: 'checking'}).text;
+assert.match(checking, /lower than usual/);
+assert.doesNotMatch(checking, /No unusual drop/);
 assert.equal(productionMonitoringNote(undefined), null, 'the demo dashboard has no monitoring');
 
 assert.equal(deriveNavBadgeCounts({productionMonitoring: {...monitoring, alert}}).alertCount, 1);

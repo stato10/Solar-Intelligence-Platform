@@ -167,6 +167,8 @@ describe("Production alert (e2e)", () => {
     const view = await monitoring();
     expect(view.alert).toBeNull();
     expect(view.lastMeasuredDate).toBe("2026-12-20");
+    // The day before was low, and one low day is only being checked.
+    expect(view.status).toBe("checking");
   });
 
   it("does not call several short holes a production drop", async () => {

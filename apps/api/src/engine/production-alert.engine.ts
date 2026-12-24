@@ -43,6 +43,8 @@ export type ProductionAssessment =
   | { status: "unknown" }
   /** Too few clear days to know this site's normal level. */
   | { status: "learning" }
+  /** The latest clear day was low; the next one decides. It neither opens an alert nor ends one. */
+  | { status: "checking" }
   | { status: "normal" }
   /** `referenceLevel` is NO_REFERENCE when the site has no normal level yet. */
   | { status: "drop"; drop: ProductionDrop; referenceLevel: number };
@@ -144,19 +146,22 @@ function patternDrop(kind: RecurringFaultKind, since: string, days: JudgedDay[],
   return toDrop(kind, evidence, evidence[0]?.date ?? since, DAYS_PER_MONTH);
 }
 
-/** Before a site has a normal level, only a system that is off can be told apart from a wrong system size. */
-function assessNewSite(usable: LossDay[], clear: { date: string; n: number; ratio: number }[]): ProductionAssessment {
-  const today = dayNumber(usable[usable.length - 1].date);
-  const byDate = new Map(usable.map((d) => [d.date, d]));
-  const evidence = clear
-    .filter((d) => d.n > today - RECENT_WINDOW_DAYS)
-    .slice(-EARLY_DROP_CLEAR_DAYS)
-    .map(({ date, n, ratio }) => {
-      const day = byDate.get(date) as LossDay;
-      return { date, n, level: ratio, expectedKwh: day.baselineKwh, actualKwh: day.actualKwh };
-    });
-  if (evidence.length < EARLY_DROP_CLEAR_DAYS || evidence.some((d) => d.level >= NO_PRODUCTION)) return { status: "learning" };
-  const drop = toDrop("single_day_drop", evidence, evidence[0].date, DAYS_PER_MONTH);
+/**
+ * Before a site has a normal level, only a system that is off can be told apart
+ * from a wrong system size: two clear days with no production, and none since.
+ */
+function assessNewSite(usable: LossDay[], clear: { date: string; n: number }[], alertOpen: boolean): ProductionAssessment {
+  const isOff = (d: LossDay) => d.actualKwh / d.baselineKwh < NO_PRODUCTION;
+  const today = usable[usable.length - 1];
+  if (!isOff(today)) return { status: "learning" };
+  const recent = clear.filter((d) => d.n > dayNumber(today.date) - RECENT_WINDOW_DAYS).slice(-EARLY_DROP_CLEAR_DAYS);
+  const offSince = usable.filter((d) => recent.length > 0 && d.date >= recent[0].date);
+  if (recent.length < EARLY_DROP_CLEAR_DAYS || !offSince.every(isOff)) return { status: alertOpen ? "unknown" : "learning" };
+  const clearDates = new Set(recent.map((d) => d.date));
+  const evidence = offSince
+    .filter((d) => clearDates.has(d.date))
+    .map((d) => ({ date: d.date, n: dayNumber(d.date), level: 0, expectedKwh: d.baselineKwh, actualKwh: d.actualKwh }));
+  const drop = toDrop("single_day_drop", evidence, recent[0].date, DAYS_PER_MONTH);
   return drop ? { status: "drop", drop, referenceLevel: NO_REFERENCE } : { status: "learning" };
 }
 
@@ -172,7 +177,7 @@ export function assessProduction(input: LossDay[], options: { reference?: number
   const report = detectRecurringFaults(usable, options);
   const calibrated = report.status === "evaluated";
   const normal = calibrated ? report.calibration : earlyLevel(clear.slice(0, -EARLY_DROP_CLEAR_DAYS).map((d) => d.ratio));
-  if (normal === null) return assessNewSite(usable, clear);
+  if (normal === null) return assessNewSite(usable, clear, options.reference !== undefined);
   const byDate = new Map(usable.map((d) => [d.date, d]));
   const days: JudgedDay[] = clear.map(({ date, n, ratio }) => {
     const day = byDate.get(date) as LossDay;
@@ -181,7 +186,9 @@ export function assessProduction(input: LossDay[], options: { reference?: number
   const today = dayNumber(usable[usable.length - 1].date);
 
   const latest = days[days.length - 1];
-  if (latest.n < today - LATEST_CLEAR_DAY_MAX_AGE_DAYS) return { status: "unknown" };
+  const threshold = calibrated ? EARLY_DROP : EARLY_DROP_UNCALIBRATED;
+  const latestIsLow = latest.level <= 1 - threshold;
+  if (latest.n < today - LATEST_CLEAR_DAY_MAX_AGE_DAYS) return { status: latestIsLow ? "checking" : "unknown" };
 
   const findings = report.status === "evaluated" ? report.findings : [];
   for (const kind of PRIORITY) {
@@ -190,13 +197,10 @@ export function assessProduction(input: LossDay[], options: { reference?: number
     if (drop) return { status: "drop", drop, referenceLevel: normal };
   }
 
-  const threshold = calibrated ? EARLY_DROP : EARLY_DROP_UNCALIBRATED;
   const evidence = days.filter((d) => d.n > today - RECENT_WINDOW_DAYS).slice(-EARLY_DROP_CLEAR_DAYS);
-  // One low day is left in the window: it neither opens an alert nor ends one.
-  if (evidence.length < EARLY_DROP_CLEAR_DAYS && latest.level <= 1 - threshold) return { status: "unknown" };
   if (evidence.length === EARLY_DROP_CLEAR_DAYS && evidence.every((d) => d.level <= 1 - threshold)) {
     const drop = toDrop("single_day_drop", evidence, evidence[0].date, DAYS_PER_MONTH);
     if (drop) return { status: "drop", drop, referenceLevel: normal };
   }
-  return { status: "normal" };
+  return { status: latestIsLow ? "checking" : "normal" };
 }

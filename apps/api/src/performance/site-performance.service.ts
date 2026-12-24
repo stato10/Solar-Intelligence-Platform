@@ -84,9 +84,12 @@ export class SitePerformanceService {
           where: { siteId, irradianceSource: "cams", date: { gte: alert.since, lte: alert.lastDate } }
         })
       : 0;
+    let status: ProductionMonitoringView["status"] = "active";
+    if (!days._max.date) status = "waiting_for_data";
+    else if (!alert) status = await this.statusWithoutAlert(siteId, days._max.date);
     return {
       siteId,
-      status: days._max.date === null ? "waiting_for_data" : !alert && (await this.isLearning(siteId, days._max.date)) ? "learning" : "active",
+      status,
       lastMeasuredDate: days._max.date ? isoDate(days._max.date) : null,
       measuredDays: days._count,
       alert: alert
@@ -100,15 +103,16 @@ export class SitePerformanceService {
     };
   }
 
-  /** Whether the site still has no normal level to judge its production against. */
-  private async isLearning(siteId: string, lastDay: Date): Promise<boolean> {
+  /** What can be said about a site that has measured days and no open alert. */
+  private async statusWithoutAlert(siteId: string, lastDay: Date): Promise<"learning" | "checking" | "active"> {
     const rows = await this.prisma.siteDayPerformance.findMany({
       where: { siteId, date: { gte: dbDate(shiftLocalDate(isoDate(lastDay), -HISTORY_DAYS)) } },
       orderBy: { date: "asc" }
     });
     // Days computed for earlier system details do not count.
     const { modelKey } = rows[rows.length - 1] ?? {};
-    return assessProduction(rows.filter((r) => r.modelKey === modelKey).map(toLossDay)).status === "learning";
+    const { status } = assessProduction(rows.filter((r) => r.modelKey === modelKey).map(toLossDay));
+    return status === "learning" || status === "checking" ? status : "active";
   }
 
   /** Record yesterday (again, in case of late uploads), fill missing days, then update the alert. */
@@ -265,7 +269,7 @@ export class SitePerformanceService {
       orderBy: { date: "asc" }
     });
     const assessment = assessProduction(rows.map(toLossDay), open ? { reference: open.referenceLevel } : {});
-    if (assessment.status === "unknown") return;
+    if (assessment.status === "unknown" || assessment.status === "checking") return;
     // "learning" ends the alert of a new site that was off and runs again.
     if (assessment.status === "normal" || assessment.status === "learning") {
       if (open) await this.resolve(open.id);

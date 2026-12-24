@@ -110,6 +110,8 @@ export function productionMonitoringNote(monitoring: ProductionMonitoring | unde
       return { text: "Inverter connected. Drop alerts start after at least five clear days." };
     case "learning":
       return { text: "Learning what is normal for your system. Drop alerts start after at least five clear days." };
+    case "checking":
+      return { text: "Your last clear day was lower than usual. We will alert you if the next clear day is low too." };
     case "active":
       return { text: `No unusual drop in production. Last measured day: ${shortDate(monitoring.lastMeasuredDate ?? undefined) ?? "unknown"}.` };
   }

@@ -31,6 +31,7 @@ it cannot raise an alert.
    median of its earlier clear days stands in). With fewer than three of those, or a median under half
    the model (an outage, or a wrong system size), it is not judged yet
    (`learning`), except that a system that makes nothing on two clear days is reported. The owner is told it is an early warning.
+   After one low clear day the app says it is being checked (`checking`), without an alert or email.
    The first version alerted on one clear day; the backtest below ruled that out. The stored kind
    keeps its first name, `single_day_drop`.
 5. **The last complete day, not today.** A day in progress has no final production or weather.

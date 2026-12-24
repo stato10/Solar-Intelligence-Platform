@@ -27,8 +27,12 @@ export interface ProductionAlertView {
 
 export interface ProductionMonitoringView {
   siteId: string;
-  /** waiting_for_data = connected, but no full day measured yet. learning = too few clear days to know the site's normal level. */
-  status: "not_connected" | "waiting_for_data" | "learning" | "active";
+  /**
+   * waiting_for_data = connected, but no full day measured yet. learning = too
+   * few clear days to know the site's normal level. checking = the last clear
+   * day was low and the next one decides.
+   */
+  status: "not_connected" | "waiting_for_data" | "learning" | "checking" | "active";
   lastMeasuredDate: string | null;
   measuredDays: number;
   alert: ProductionAlertView | null;

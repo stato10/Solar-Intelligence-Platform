@@ -34,17 +34,20 @@ describe("assessProduction", () => {
 
   it("does not alert on one bad clear day, however large, nor on two with a normal one between", () => {
     for (const level of [0.8, 0.4, 0]) {
-      expect(assessProduction(series(30, (i) => (i === 29 ? level : 1))).status).toBe("normal");
-      expect(assessProduction(series(5, (i) => (i === 4 ? level : 1))).status).toBe("normal");
+      expect(assessProduction(series(30, (i) => (i === 29 ? level : 1))).status).toBe("checking");
+      expect(assessProduction(series(5, (i) => (i === 4 ? level : 1))).status).not.toBe("drop");
+      // Clouds after it do not turn it into "all is fine".
+      const cloudyAfter = series(40, (i) => (i >= 29 ? level : 1), (i) => (i > 29 ? 80 : 10));
+      expect(assessProduction(cloudyAfter).status).toBe("checking");
     }
-    expect(assessProduction(series(30, (i) => (i === 27 || i === 29 ? 0.8 : 1))).status).toBe("normal");
+    expect(assessProduction(series(30, (i) => (i === 27 || i === 29 ? 0.8 : 1))).status).toBe("checking");
   });
 
   it("skips cloudy days between the two, but not a gap of weeks", () => {
     const low = (first: number) => (i: number) => (i === first || i === 39 ? 0.8 : 1);
     const cloudyBetween = (first: number) => (i: number) => (i > first && i < 39 ? 80 : 10);
     expect(dropOf(assessProduction(series(40, low(34), cloudyBetween(34)))).drop).toMatchObject({ since: date(34), evidenceDays: 2 });
-    expect(assessProduction(series(40, low(24), cloudyBetween(24))).status).toBe("normal");
+    expect(assessProduction(series(40, low(24), cloudyBetween(24))).status).toBe("checking");
   });
 
   it("does not alert on a healthy site, normal noise, or no data", () => {
@@ -86,11 +89,23 @@ describe("assessProduction", () => {
     expect(assessProduction(series(60, repaired), { reference: referenceLevel }).status).toBe("normal");
   });
 
+  it("keeps a new site's alert through clouds while it is off, and opens none once it runs", () => {
+    const cloudyFrom = (day: number) => (i: number) => (i >= day ? 80 : 10);
+    expect(assessProduction(series(19, () => 0, cloudyFrom(5)), { reference: NO_REFERENCE }).status).toBe("unknown");
+    expect(assessProduction(series(14, (i) => (i >= 3 ? 1 : 0), cloudyFrom(3))).status).toBe("learning");
+  });
+
+  it("does not close a lasting drop on a low day after clouds", () => {
+    const level = (i: number) => (i < 30 ? 1 : i === 45 ? 0.86 : 0.8);
+    const cloud = (i: number) => (i >= 33 && i < 45 ? 80 : 10);
+    expect(assessProduction(series(47, level, cloud), { reference: 1 }).status).not.toBe("normal");
+  });
+
   it("keeps an early warning open through clouds until a normal clear day", () => {
     const level = (i: number) => (i === 30 || i === 40 ? 0.8 : 1);
     const cloud = (i: number) => (i > 30 && i !== 40 && i !== 46 ? 80 : 10);
     const at = (count: number) => assessProduction(series(count, level, cloud), { reference: 1 }).status;
-    expect([at(41), at(44), at(45), at(46), at(47)]).toEqual(["drop", "drop", "unknown", "unknown", "normal"]);
+    expect([at(41), at(44), at(45), at(46), at(47)]).toEqual(["drop", "drop", "checking", "checking", "normal"]);
   });
 
   it("never judges a cloudy day, and says unknown after a long cloudy spell", () => {
