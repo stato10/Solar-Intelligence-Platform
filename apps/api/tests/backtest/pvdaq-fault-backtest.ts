@@ -14,8 +14,10 @@
  *    calendar days. Cases where the detector was already alarming before the
  *    fault are left out.
  *
- *  - counts the days the one-day rule (ADR-0014) opens an alert on the real
- *    data: no known fault, so nearly all of these are false alarms.
+ *  - replays the owner's alerts (ADR-0014) over the real year, one open at a
+ *    time, and counts how many open and how long they stay. No fault is known,
+ *    so nearly all early warnings are false alarms. It uses daily totals, so
+ *    the rule about holes in the readings is not covered.
  *
  * Usage (from apps/api):
  *   BACKTEST_CACHE=/tmp/bt-cache NODE_USE_ENV_PROXY=1 npx ts-node tests/backtest/pvdaq-fault-backtest.ts --year 2024 10092 10014 10079
@@ -32,9 +34,10 @@ import {
   CLEAR_DAY_MAX_CLOUD_PERCENT,
   detectRecurringFaults,
   type LossDay,
+  CALIBRATION_WINDOW_DAYS,
+  RECENT_WINDOW_DAYS,
   type RecurringFaultKind
 } from "../../src/engine/recurring-fault.engine";
-
 import { assessProduction } from "../../src/engine/production-alert.engine";
 
 const S3 = "https://oedi-data-lake.s3.amazonaws.com/pvdaq/csv";
@@ -164,14 +167,19 @@ async function main(): Promise<void> {
       if (report.findings.length) alarmsByMonth[days[i].date.slice(5, 7)] = (alarmsByMonth[days[i].date.slice(5, 7)] ?? 0) + 1;
       for (const f of report.findings) alarmsByKind[f.kind] = (alarmsByKind[f.kind] ?? 0) + 1;
     }
-    const oneDay = { calibrated: 0, uncalibrated: 0 };
-    let assessed = 0;
+    const opened: Record<string, number> = {};
+    let openReference: number | null = null;
+    let openDays = 0;
     for (let i = 0; i < days.length; i += 1) {
-      if (days[i].cloudCoverPercent >= CLEAR_DAY_MAX_CLOUD_PERCENT) continue;
-      assessed += 1;
-      const result = assessProduction(days.slice(0, i + 1));
-      if (result.status !== "drop" || result.drop.kind !== "single_day_drop") continue;
-      oneDay[result.referenceLevel === null ? "uncalibrated" : "calibrated"] += 1;
+      const from = dayNumber(days[i].date) - CALIBRATION_WINDOW_DAYS - RECENT_WINDOW_DAYS;
+      const history = days.slice(0, i + 1).filter((d) => dayNumber(d.date) >= from);
+      const result = assessProduction(history, openReference === null ? {} : { reference: openReference });
+      if (result.status === "normal") openReference = null;
+      if (result.status === "drop" && openReference === null) {
+        openReference = result.referenceLevel;
+        opened[result.drop.kind] = (opened[result.drop.kind] ?? 0) + 1;
+      }
+      if (openReference !== null) openDays += 1;
     }
     const alarmDays = Object.values(alarmsByMonth).reduce((a, b) => a + b, 0);
 
@@ -208,7 +216,7 @@ async function main(): Promise<void> {
     const medianDelay = (d: number[]) => (d.length ? [...d].sort((a, b) => a - b)[Math.floor(d.length / 2)] : null);
     console.log(`\nPVDAQ ${systemId}, ${year}: ${days.length} days, ${evaluated} evaluated`);
     console.log(`  alarm days on the real data: ${alarmDays} (${((100 * alarmDays) / Math.max(evaluated, 1)).toFixed(1)} %)`, alarmsByKind, "by month:", alarmsByMonth);
-    console.log(`  one-day alerts on ${assessed} clear days:`, oneDay);
+    console.log(`  alerts opened on the real data (first kind):`, opened, `open on ${openDays} days`);
     for (const [kind, p] of Object.entries(planted)) {
       console.log(`  planted ${kind}: found ${p.found}/${p.cases}, median delay ${medianDelay(p.delays)} days, other finding only ${p.other}`);
     }

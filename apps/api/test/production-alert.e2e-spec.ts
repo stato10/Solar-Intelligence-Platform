@@ -123,6 +123,7 @@ describe("Production alert (e2e)", () => {
     expect(await performance.findMonitoredSiteIds()).toContain(siteId);
 
     for (let back = 28; back >= 2; back -= 1) await setDay(shiftLocalDate(TODAY, -back), 1);
+    await setDay("2026-12-20", 0.8);
     await setDay("2026-12-21", 0.8);
     // History fills ten days per run.
     for (let i = 0; i < 3; i += 1) await performance.evaluateSite(siteId, NOW);
@@ -130,7 +131,7 @@ describe("Production alert (e2e)", () => {
     const noTariff = await monitoring();
     expect(noTariff).toMatchObject({ status: "active", measuredDays: 28, lastMeasuredDate: "2026-12-21" });
     expect(noTariff.alert).toMatchObject({
-      kind: "single_day_drop", severity: "moderate", since: "2026-12-21", expectedKwh: 19.9, actualKwh: 15.9, lostKwh: 4, money: null
+      kind: "single_day_drop", severity: "moderate", since: "2026-12-20", evidenceDays: 2, expectedKwh: 19.9, actualKwh: 15.9, lostKwh: 4, money: null
     });
 
     await prisma.tariff.create({

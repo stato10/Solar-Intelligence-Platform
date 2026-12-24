@@ -1,6 +1,6 @@
 import type { ProductionAlertView } from "../../performance/production-alert.view";
 
-/** A one-day drop this large looks like downtime, not dirt. */
+/** An early warning this large looks like downtime, not dirt. */
 const LIKELY_OFF_DROP_PERCENT = 50;
 
 /**

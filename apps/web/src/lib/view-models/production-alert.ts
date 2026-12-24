@@ -15,7 +15,7 @@ export interface ProductionAlertViewModel {
   figures: { label: string; value: string; emphasis?: boolean }[];
   /** Likely cause and what to do; suspected, never stated as fact. */
   advice: string;
-  /** How sure we are, when it is only one day. */
+  /** How sure we are, when it is only an early warning. */
   caveat: string | null;
   /** Set when there is no tariff, so no money is shown. */
   tariffNote: string | null;
@@ -28,7 +28,7 @@ export interface ProductionMonitoringNote {
   action?: { label: string; href: string };
 }
 
-/** A one-day drop this large looks like downtime, not dirt. */
+/** An early warning this large looks like downtime, not dirt. */
 const LIKELY_OFF_DROP_PERCENT = 50;
 
 function advice(alert: ProductionAlert): string {
@@ -91,7 +91,7 @@ export function productionAlertView(alert: ProductionAlert): ProductionAlertView
         : []),
     ],
     advice: advice(alert),
-    caveat: oneDay ? "This is one day so far. It closes by itself if the next clear day is normal." : null,
+    caveat: alert.kind === "single_day_drop" ? "This is an early warning. It closes by itself after a normal clear day." : null,
     tariffNote: alert.money ? null : "Add your tariff in Settings to see what this costs you.",
     credit: irradianceCredit({ irradianceSource: alert.irradianceSource, periodDate: alert.lastDate }),
   };

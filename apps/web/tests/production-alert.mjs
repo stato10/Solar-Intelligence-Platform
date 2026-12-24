@@ -1,5 +1,5 @@
 /* Production alert view-model (ADR-0014): the brief's figures, honest wording
-   for one day, no money without a tariff, and the monitoring note. */
+   for an early warning, no money without a tariff, and the monitoring note. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,15 +22,15 @@ const modules = {
 const {productionAlertView, productionMonitoringNote, withProductionAlert} = load('src/lib/view-models/production-alert.ts', (id) => modules[id]);
 const {deriveNavBadgeCounts} = load('src/lib/view-models/nav-badges.ts');
 
-const alert = {id: 'a', kind: 'single_day_drop', severity: 'moderate', since: '2026-12-21', lastDate: '2026-12-21',
-  evidenceDays: 1, expectedKwh: 48.2, actualKwh: 39.4, dropPercent: 18.3, lostKwh: 8.8, affectedDaysPerMonth: 30,
+const alert = {id: 'a', kind: 'single_day_drop', severity: 'moderate', since: '2026-12-20', lastDate: '2026-12-21',
+  evidenceDays: 2, expectedKwh: 48.2, actualKwh: 39.4, dropPercent: 18.3, lostKwh: 8.8, affectedDaysPerMonth: 30,
   money: {currency: 'ILS', perDay: 4.4, perMonth: 132}};
 
 const view = productionAlertView(alert);
 assert.deepEqual([...view.figures].map((f) => f.value), ['48.2 kWh', '39.4 kWh', '18.3%', '8.8 kWh a day', '₪4.40', '₪132.00']);
-assert.equal(view.period, 'Measured on 21 Dec');
+assert.equal(view.period, 'Since 20 Dec, average of 2 clear days');
 assert.match(view.advice, /Suspected dirt or shade/);
-assert.match(view.caveat, /one day so far/);
+assert.match(view.caveat, /early warning/);
 assert.equal(view.tone, 'warning');
 
 const lasting = productionAlertView({...alert, kind: 'persistent_underperformance', since: '2026-12-08', evidenceDays: 6});
