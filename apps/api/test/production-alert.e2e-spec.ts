@@ -211,6 +211,25 @@ describe("Production alert (e2e)", () => {
     expect((await monitoring()).alert).toBeNull();
   });
 
+  it("closes a drop that last year's days show to be the season", async () => {
+    await setDay("2026-12-21", 0.8 * 0.82);
+    await performance.evaluateSite(siteId, NOW);
+    const { modelKey } = await prisma.siteDayPerformance.findFirstOrThrow({ where: { siteId }, orderBy: { date: "desc" } });
+    await prisma.siteDayPerformance.deleteMany({ where: { siteId } });
+    const rows = (yearsBack: number) =>
+      Array.from({ length: 104 }, (_, i) => i + 2).map((back) => ({
+        siteId, date: new Date(`${shiftLocalDate(TODAY, -back - 365 * yearsBack)}T00:00:00Z`), modelKey, cloudCoverPercent: 10,
+        weatherAdjustedKwh: 16, actualKwh: back <= 15 ? 16 * 0.82 : 16, irradianceSource: "open_meteo" as const
+      }));
+    await prisma.siteDayPerformance.createMany({ data: rows(0) });
+    await performance.evaluateSite(siteId, NOW);
+    expect((await monitoring()).alert).toMatchObject({ kind: "persistent_underperformance" });
+
+    await prisma.siteDayPerformance.createMany({ data: rows(1) });
+    await performance.evaluateSite(siteId, NOW);
+    expect((await monitoring())).toMatchObject({ status: "active", alert: null });
+  });
+
   it("never alerts from the simulated vendor", async () => {
     await prisma.inverterConnection.update({ where: { siteId }, data: { vendor: "mock" } });
     expect(await performance.findMonitoredSiteIds()).not.toContain(siteId);

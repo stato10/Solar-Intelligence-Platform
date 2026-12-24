@@ -58,10 +58,51 @@ describe("detectRecurringFaults", () => {
     expect(evaluated(detectRecurringFaults(days)).calibration).toBeCloseTo(1.08, 1);
   });
 
-  it("finds a gradual decline such as soiling", () => {
-    // Loses 12 % over the last 30 days.
+  describe("with the season a year earlier", () => {
+    const N = 480;
+    const dayOfYear = (i: number) => (i >= 365 ? i - 365 : i);
+    /** Healthy, but every year loses `share` over the days 85 to 114 (low sun behind a tree). */
+    const season = (share: number) => (i: number) => {
+      const n = dayOfYear(i);
+      return n < 85 ? 1 : 1 - (share * Math.min(30, n - 84)) / 30;
+    };
+    const dirt = (i: number) => (i >= N - 30 ? 1 - (0.12 * (i - N + 31)) / 30 : 1);
+
+    it("finds a gradual decline such as soiling", () => {
+      expect(kinds(series(N, (i) => wobble(i) * dirt(i)))).toEqual(["gradual_decline"]);
+    });
+
+    it("does not report a drop that comes back every year", () => {
+      const days = series(N, (i) => wobble(i) * season(0.18)(i));
+      // The same days without last year look like a fault.
+      expect(kinds(days.slice(-104))).toEqual(["persistent_underperformance"]);
+      expect(kinds(days)).toEqual([]);
+    });
+
+    it("still finds dirt that comes on top of the season", () => {
+      expect(kinds(series(N, (i) => wobble(i) * season(0.1)(i) * dirt(i)))).toContain("gradual_decline");
+    });
+
+    it("lets last year explain a fifth at most, so an old fault does not hide a new one", () => {
+      const days = series(N, (i) => wobble(i) * (dayOfYear(i) >= 100 ? 0.65 : 1));
+      expect(kinds(days)).toEqual(["persistent_underperformance"]);
+    });
+
+    it("does not call a drop a decline when the same weeks last year were not measured", () => {
+      const days = series(N, (i) => wobble(i) * dirt(i)).filter((_, i) => i < 75 || i > 140);
+      expect(kinds(days)).toEqual([]);
+    });
+
+    it("never turns a better season last year into a drop now", () => {
+      expect(kinds(series(N, (i) => wobble(i) * (i >= 85 && i < 200 ? 1.2 : 1)))).toEqual([]);
+    });
+  });
+
+  it("does not call a slow drop a decline without last year's days, until it is a persistent drop", () => {
     const days = series(90, (i) => wobble(i) * (i >= 60 ? 1 - (0.12 * (i - 59)) / 30 : 1));
-    expect(kinds(days)).toContain("gradual_decline");
+    expect(kinds(days)).toEqual([]);
+    const deeper = series(90, (i) => wobble(i) * (i >= 60 ? 1 - (0.2 * (i - 59)) / 30 : 1));
+    expect(kinds(deeper)).toEqual(["persistent_underperformance"]);
   });
 
   it("does not call a slope a decline while the site is still at its normal level", () => {
