@@ -41,7 +41,10 @@ export interface ProductionDrop {
 export type ProductionAssessment =
   /** No recent clear day to judge: an open alert stays as it is. */
   | { status: "unknown" }
+  /** Too few clear days to know this site's normal level. */
+  | { status: "learning" }
   | { status: "normal" }
+  /** `referenceLevel` is NO_REFERENCE when the site has no normal level yet. */
   | { status: "drop"; drop: ProductionDrop; referenceLevel: number };
 
 /** The latest clear days must each be this far below the site's own normal level. */
@@ -61,6 +64,10 @@ export const LATEST_CLEAR_DAY_MAX_AGE_DAYS = 7;
 /** Smaller average drops are not worth the owner's attention. */
 export const MIN_SHOWN_DROP = 0.05;
 const DAYS_PER_MONTH = 30;
+/** Below this share of the model a system is off; no wrong system size explains it. */
+const NO_PRODUCTION = 0.02;
+/** Stored with an alert that was judged without a normal level; the detector ignores it. */
+export const NO_REFERENCE = 0;
 /** Days that describe the current state of a decline, rather than its start. */
 const DECLINE_FIGURE_DAYS = 5;
 
@@ -137,6 +144,22 @@ function patternDrop(kind: RecurringFaultKind, since: string, days: JudgedDay[],
   return toDrop(kind, evidence, evidence[0]?.date ?? since, DAYS_PER_MONTH);
 }
 
+/** Before a site has a normal level, only a system that is off can be told apart from a wrong system size. */
+function assessNewSite(usable: LossDay[], clear: { date: string; n: number; ratio: number }[]): ProductionAssessment {
+  const today = dayNumber(usable[usable.length - 1].date);
+  const byDate = new Map(usable.map((d) => [d.date, d]));
+  const evidence = clear
+    .filter((d) => d.n > today - RECENT_WINDOW_DAYS)
+    .slice(-EARLY_DROP_CLEAR_DAYS)
+    .map(({ date, n, ratio }) => {
+      const day = byDate.get(date) as LossDay;
+      return { date, n, level: ratio, expectedKwh: day.baselineKwh, actualKwh: day.actualKwh };
+    });
+  if (evidence.length < EARLY_DROP_CLEAR_DAYS || evidence.some((d) => d.level >= NO_PRODUCTION)) return { status: "learning" };
+  const drop = toDrop("single_day_drop", evidence, evidence[0].date, DAYS_PER_MONTH);
+  return drop ? { status: "drop", drop, referenceLevel: NO_REFERENCE } : { status: "learning" };
+}
+
 /**
  * `reference` is the site's normal level stored with an open alert, so a long
  * fault is still judged against how the system worked before it.
@@ -144,12 +167,12 @@ function patternDrop(kind: RecurringFaultKind, since: string, days: JudgedDay[],
 export function assessProduction(input: LossDay[], options: { reference?: number } = {}): ProductionAssessment {
   const usable = usableLossDays(input);
   const clear = clearDayLevels(usable);
-  if (clear.length === 0) return { status: "unknown" };
+  if (clear.length === 0) return { status: options.reference === undefined ? "learning" : "unknown" };
 
   const report = detectRecurringFaults(usable, options);
   const calibrated = report.status === "evaluated";
   const normal = calibrated ? report.calibration : earlyLevel(clear.slice(0, -EARLY_DROP_CLEAR_DAYS).map((d) => d.ratio));
-  if (normal === null) return { status: "unknown" };
+  if (normal === null) return assessNewSite(usable, clear);
   const byDate = new Map(usable.map((d) => [d.date, d]));
   const days: JudgedDay[] = clear.map(({ date, n, ratio }) => {
     const day = byDate.get(date) as LossDay;
@@ -169,6 +192,8 @@ export function assessProduction(input: LossDay[], options: { reference?: number
 
   const threshold = calibrated ? EARLY_DROP : EARLY_DROP_UNCALIBRATED;
   const evidence = days.filter((d) => d.n > today - RECENT_WINDOW_DAYS).slice(-EARLY_DROP_CLEAR_DAYS);
+  // One low day is left in the window: it neither opens an alert nor ends one.
+  if (evidence.length < EARLY_DROP_CLEAR_DAYS && latest.level <= 1 - threshold) return { status: "unknown" };
   if (evidence.length === EARLY_DROP_CLEAR_DAYS && evidence.every((d) => d.level <= 1 - threshold)) {
     const drop = toDrop("single_day_drop", evidence, evidence[0].date, DAYS_PER_MONTH);
     if (drop) return { status: "drop", drop, referenceLevel: normal };

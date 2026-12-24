@@ -311,7 +311,7 @@ export interface ProductionAlert {
 
 export interface ProductionMonitoring {
   siteId: string;
-  status: "not_connected" | "waiting_for_data" | "active";
+  status: "not_connected" | "waiting_for_data" | "learning" | "active";
   lastMeasuredDate: string | null;
   measuredDays: number;
   alert: ProductionAlert | null;

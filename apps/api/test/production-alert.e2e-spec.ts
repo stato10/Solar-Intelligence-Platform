@@ -122,6 +122,10 @@ describe("Production alert (e2e)", () => {
     expect((await monitoring()).status).toBe("waiting_for_data");
     expect(await performance.findMonitoredSiteIds()).toContain(siteId);
 
+    await setDay("2026-12-09", 1);
+    await performance.evaluateSite(siteId, new Date("2026-12-10T08:00:00Z"));
+    expect(await monitoring()).toMatchObject({ status: "learning", measuredDays: 1, alert: null });
+
     for (let back = 28; back >= 2; back -= 1) await setDay(shiftLocalDate(TODAY, -back), 1);
     await setDay("2026-12-20", 0.8);
     await setDay("2026-12-21", 0.8);

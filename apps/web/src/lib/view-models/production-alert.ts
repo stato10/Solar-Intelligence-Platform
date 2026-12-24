@@ -107,7 +107,9 @@ export function productionMonitoringNote(monitoring: ProductionMonitoring | unde
         action: { label: "Connect inverter", href: "/settings#integrations" },
       };
     case "waiting_for_data":
-      return { text: "Inverter connected. Drop alerts start after the first full measured day." };
+      return { text: "Inverter connected. Drop alerts start after at least five clear days." };
+    case "learning":
+      return { text: "Learning what is normal for your system. Drop alerts start after at least five clear days." };
     case "active":
       return { text: `No unusual drop in production. Last measured day: ${shortDate(monitoring.lastMeasuredDate ?? undefined) ?? "unknown"}.` };
   }

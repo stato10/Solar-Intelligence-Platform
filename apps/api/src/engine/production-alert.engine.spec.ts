@@ -1,4 +1,4 @@
-import { assessProduction, type ProductionAssessment } from "./production-alert.engine";
+import { assessProduction, NO_REFERENCE, type ProductionAssessment } from "./production-alert.engine";
 import type { LossDay } from "./recurring-fault.engine";
 
 const date = (i: number) => new Date(Date.UTC(2026, 6, 1 + i)).toISOString().slice(0, 10);
@@ -50,7 +50,7 @@ describe("assessProduction", () => {
   it("does not alert on a healthy site, normal noise, or no data", () => {
     expect(assessProduction(series(40, () => 1)).status).toBe("normal");
     expect(assessProduction(series(40, (i) => (i >= 38 ? 0.88 : 1))).status).toBe("normal");
-    expect(assessProduction([]).status).toBe("unknown");
+    expect(assessProduction([]).status).toBe("learning");
   });
 
   it("measures against the site's own level, not the model", () => {
@@ -71,10 +71,26 @@ describe("assessProduction", () => {
   });
 
   it("does not judge a new site against the model alone", () => {
-    expect(assessProduction(series(4, (i) => (i >= 2 ? 0.6 : 1))).status).toBe("unknown");
+    expect(assessProduction(series(4, (i) => (i >= 2 ? 0.6 : 1))).status).toBe("learning");
     // A real system with a wrong size on file made a quarter of the model all year.
-    for (const count of [2, 5, 10, 20]) expect(assessProduction(series(count, () => 0.25)).status).toBe("unknown");
+    for (const count of [2, 5, 10, 20]) expect(assessProduction(series(count, () => 0.25)).status).toBe("learning");
     expect(assessProduction(series(60, () => 0.25)).status).toBe("normal");
+  });
+
+  it("reports a new site that produces nothing, and closes when it runs, at any level", () => {
+    const { drop, referenceLevel } = dropOf(assessProduction(series(5, () => 0)));
+    expect(drop).toMatchObject({ kind: "single_day_drop", actualKwh: 0, expectedKwh: 50, evidenceDays: 2 });
+    expect(referenceLevel).toBe(NO_REFERENCE);
+    const repaired = (i: number) => (i >= 5 ? 0.7 : 0);
+    expect(assessProduction(series(6, repaired), { reference: referenceLevel }).status).toBe("learning");
+    expect(assessProduction(series(60, repaired), { reference: referenceLevel }).status).toBe("normal");
+  });
+
+  it("keeps an early warning open through clouds until a normal clear day", () => {
+    const level = (i: number) => (i === 30 || i === 40 ? 0.8 : 1);
+    const cloud = (i: number) => (i > 30 && i !== 40 && i !== 46 ? 80 : 10);
+    const at = (count: number) => assessProduction(series(count, level, cloud), { reference: 1 }).status;
+    expect([at(41), at(44), at(45), at(46), at(47)]).toEqual(["drop", "drop", "unknown", "unknown", "normal"]);
   });
 
   it("never judges a cloudy day, and says unknown after a long cloudy spell", () => {

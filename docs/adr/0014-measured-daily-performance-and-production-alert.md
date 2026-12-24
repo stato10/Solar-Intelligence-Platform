@@ -29,7 +29,8 @@ it cannot raise an alert.
    latest two clear days in a row, both within 14 days, open an early warning when each is at least
    15 % below normal, or 20 % while the site has too little history for a calibrated level (then the
    median of its earlier clear days stands in). With fewer than three of those, or a median under half
-   the model (an outage, or a wrong system size), it is not judged yet. The owner is told it is an early warning.
+   the model (an outage, or a wrong system size), it is not judged yet
+   (`learning`), except that a system that makes nothing on two clear days is reported. The owner is told it is an early warning.
    The first version alerted on one clear day; the backtest below ruled that out. The stored kind
    keeps its first name, `single_day_drop`.
 5. **The last complete day, not today.** A day in progress has no final production or weather.

@@ -59,6 +59,11 @@ const monitoring = {siteId: 's', status: 'active', lastMeasuredDate: '2026-12-21
 assert.match(productionMonitoringNote(monitoring).text, /Last measured day: 21 Dec/);
 assert.equal(productionMonitoringNote({...monitoring, status: 'not_connected'}).action.href, '/settings#integrations');
 assert.equal(productionMonitoringNote({...monitoring, alert}), null);
+for (const status of ['waiting_for_data', 'learning']) {
+  const {text} = productionMonitoringNote({...monitoring, status});
+  assert.match(text, /five clear days/);
+  assert.doesNotMatch(text, /No unusual drop/, 'a site that is not judged yet is not called fine');
+}
 assert.equal(productionMonitoringNote(undefined), null, 'the demo dashboard has no monitoring');
 
 assert.equal(deriveNavBadgeCounts({productionMonitoring: {...monitoring, alert}}).alertCount, 1);
