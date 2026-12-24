@@ -1,5 +1,5 @@
 import type { ConfigService } from "@nestjs/config";
-import { localDays, parseStatusHistory, PvOutputConnector, statusToReadings } from "./pvoutput.connector";
+import { localDays, parseDailyOutputs, parseStatusHistory, PvOutputConnector, statusToReadings } from "./pvoutput.connector";
 
 // getstatus.jsp?h=1 history format: date,time,energy(Wh, cumulative today),efficiency,
 // instantaneous power,average power,normalised output,consumption,power used,temperature,voltage
@@ -124,5 +124,23 @@ describe("PvOutputConnector", () => {
     expect(await connector().verify(credentials)).toEqual({ ok: false, error: "PVOutput rejected the API key or system id." });
     fetchMock.mockResolvedValue(new Response("My Roof,5000,4000,20,250,LG,1,5000,Fronius", { status: 200 }));
     expect(await connector().verify(credentials)).toEqual({ ok: true, systemName: "My Roof" });
+  });
+});
+
+describe("parseDailyOutputs (X50)", () => {
+  const day = (generated: string, exported: string, used: string) => `20261220,${generated},0.5,${exported},${used},2070,11:00,Showers,-3,6,1,2,3,4`;
+
+  it("reads what was made and sold", () => {
+    expect(parseDailyOutputs(`${day("30000", "21000", "18000")};${day("1000", "0", "15000")}`)).toEqual([
+      { date: "2026-12-20", producedWh: 30000, exportedWh: 21000 },
+      { date: "2026-12-20", producedWh: 1000, exportedWh: 0 }
+    ]);
+  });
+
+  it("skips days whose export is not known", () => {
+    // No consumption uploaded; no figure.
+    for (const unknown of [day("30000", "0", "0"), day("30000", "NaN", "NaN"), day("30000", "", ""), "", "x"]) {
+      expect(parseDailyOutputs(unknown)).toEqual([]);
+    }
   });
 });

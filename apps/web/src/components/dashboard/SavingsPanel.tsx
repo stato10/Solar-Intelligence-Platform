@@ -3,9 +3,11 @@ import type { SavingsSummaryVm } from "@/lib/view-models/dashboard";
 
 interface SavingsPanelProps {
   savings: SavingsSummaryVm;
+  /** Which self-use share the money is based on. */
+  selfUseNote: string | null;
 }
 
-export function SavingsPanel({ savings }: SavingsPanelProps) {
+export function SavingsPanel({ savings, selfUseNote }: SavingsPanelProps) {
   return (
     <article id="savings-panel" className="glass-card rounded-2xl p-5 md:p-6">
       <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
@@ -71,6 +73,8 @@ export function SavingsPanel({ savings }: SavingsPanelProps) {
             </p>
           </div>
         )}
+
+        {selfUseNote && <p className="text-sm text-muted-foreground">{selfUseNote}</p>}
 
         {/* Opportunity */}
         <div className="flex items-center gap-3 rounded-xl border border-border/80 bg-card/60 px-3 py-2.5">

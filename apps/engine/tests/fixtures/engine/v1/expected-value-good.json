@@ -40,14 +40,14 @@
         "source_module": "opportunity"
       }
     ],
-    "estimatedValue": 9.28
+    "estimatedValue": 7.17
   },
   "financial": {
-    "dailyEstimatedSavings": 13.03,
-    "dailySelfConsumptionValue": 11.2,
-    "dailyExportValue": 1.83,
-    "monthlyEstimatedSavings": 390.9,
-    "yearlyOptimizationPotential": 136.97
+    "dailyEstimatedSavings": 10.06,
+    "dailySelfConsumptionValue": 6.4,
+    "dailyExportValue": 3.66,
+    "monthlyEstimatedSavings": 301.8,
+    "yearlyOptimizationPotential": 105.75
   },
   "benchmark": {
     "production_source": "measured",

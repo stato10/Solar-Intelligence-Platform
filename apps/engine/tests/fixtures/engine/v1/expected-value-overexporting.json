@@ -40,14 +40,14 @@
         "source_module": "opportunity"
       }
     ],
-    "estimatedValue": 1.7
+    "estimatedValue": 1.43
   },
   "financial": {
-    "dailyEstimatedSavings": 4.3,
-    "dailySelfConsumptionValue": 3.48,
-    "dailyExportValue": 0.82,
-    "monthlyEstimatedSavings": 129.0,
-    "yearlyOptimizationPotential": 25.39
+    "dailyEstimatedSavings": 3.63,
+    "dailySelfConsumptionValue": 1.99,
+    "dailyExportValue": 1.64,
+    "monthlyEstimatedSavings": 108.9,
+    "yearlyOptimizationPotential": 21.43
   },
   "benchmark": {
     "production_source": "measured",
@@ -66,7 +66,7 @@
       "end": "15:30"
     },
     "self_consumption_score": 72.7,
-    "estimated_savings_ils": 7.38,
+    "estimated_savings_ils": 7.14,
     "actions": [
       "Run boiler",
       "Charge EV",

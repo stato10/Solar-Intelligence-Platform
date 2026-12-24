@@ -60,12 +60,15 @@ return `404`.
 - `POST /api/v1/devices`
 - `GET /api/v1/devices/:id`
 - `PATCH /api/v1/devices/:id`
+- `hasBattery` (optional): the site has a battery, also when none is described under `batteries`; cleared when the last battery is deleted
 
 ### Tariffs **[JWT, ownership-scoped via site]**
 - `GET /api/v1/tariffs`
 - `POST /api/v1/tariffs`
 - `GET /api/v1/tariffs/:id`
 - `PATCH /api/v1/tariffs/:id`
+- `selfUsePercent` (whole number 0-100 or null, optional on create and update) — the owner's own figure for the production used on site; null = calculated. The dashboard `tariff` block returns the value used plus `selfUseSource`: `measured` (site meter; needs 300 days to replace an owner figure), `owner`, `estimated` (system size and a typical home) or `default` (40; ADR-0016)
+- `GET /api/v1/self-use/sites/:siteId` **[JWT, site owner]** — `{ selfUsePercent, selfUseSource }`, the share every money value of the site uses
 
 ### Solar Systems **[JWT, ownership-scoped via site]**
 - `GET /api/v1/solar-systems`
@@ -164,7 +167,7 @@ match the asset (`applicability_unknown` never binds). `IL-URBAN-PREMIUM-2026` i
 ### Production alert **[JWT, ownership-scoped via site]** (ADR-0014)
 - `GET /api/v1/performance/sites/:siteId/alert` — `{ siteId, status, lastMeasuredDate, measuredDays, alert }`.
   - `status`: `not_connected` (no inverter, or the mock vendor), `waiting_for_data` (no full day measured yet), `learning` (too few clear days to know the site's normal level; only a system that is off opens an alert), `checking` (the last clear day was low; the next one decides), `active`.
-  - `alert` (null when none is open): `{ id, kind, severity, since, lastDate, evidenceDays, expectedKwh, actualKwh, dropPercent, lostKwh, affectedDaysPerMonth, irradianceSource, money }`. `kind`: `single_day_drop`, `persistent_underperformance`, `gradual_decline`, `repeated_outages`. Energy values are averages of the evidence days. `money` is `{ currency, perDay, perMonth }`, or null without a tariff.
+  - `alert` (null when none is open): `{ id, kind, severity, since, lastDate, evidenceDays, expectedKwh, actualKwh, dropPercent, lostKwh, affectedDaysPerMonth, irradianceSource, money }`. `kind`: `single_day_drop`, `persistent_underperformance`, `gradual_decline`, `repeated_outages`. Energy values are averages of the evidence days. `money` is `{ currency, perDay, perMonth, selfUsePercent, selfUseSource }`, or null without a tariff.
 - The site-backed dashboard aggregate additively includes the same object as `productionMonitoring`.
 - Evaluated in the background every 15 minutes for the last complete local day; never from estimated or mock production.
 
@@ -240,6 +243,7 @@ Request (`AggregateDashboardRequestDto`):
   - `currency` (string, optional)
   - `importRate` (number, optional)
   - `exportRate` (number, optional)
+  - `selfUsePercent` (number 0-100, optional) — share of the production used on site; missing = 40
 
 Success envelope:
 - `success` (`true`)
@@ -285,7 +289,7 @@ Canonical `data` shape (camelCase for public payload):
     - `validUntil` (ISO-8601 string)
     - `sourceModule` (string)
 - `financial`:
-  - `dailyEstimatedSavings` (number) — produced energy after losses, 70 % at the import rate and 30 % at the export rate
+  - `dailyEstimatedSavings` (number) — produced energy after losses, the site's self-use share at the import rate and the rest at the export rate (ADR-0016)
   - `dailySelfConsumptionValue`, `dailyExportValue` (number) — its two parts
   - `monthlyEstimatedSavings` (number)
   - `yearlyOptimizationPotential` (number)
@@ -354,6 +358,7 @@ This section freezes the first deterministic engine contract used by API-to-engi
   - `currency` (string, optional)
   - `importRate` (number, optional)
   - `exportRate` (number, optional)
+  - `selfUsePercent` (number 0-100, optional) — share of the production used on site; missing = 40
 
 ### Response Schema (`EngineCalculateV1Output`)
 - `siteId` (string, required)

@@ -22,6 +22,7 @@ import {
   getTariffDefaultsForCountry,
   SUPPORTED_TARIFF_COUNTRY_CODES,
 } from "@/lib/utils/tariff-defaults";
+import { SELF_USE_HELPER } from "@/lib/view-models/self-use";
 import { FormRow, NumberInput, Select, Toggle, TextInput } from "./form-row";
 import { SettingsSection } from "./settings-section";
 
@@ -31,6 +32,8 @@ export interface TariffsFormValues {
   currency: "ILS" | "USD" | "EUR" | "GBP" | "CAD" | "AUD";
   importRate: number | "";
   exportRate: number | "";
+  /** As typed, so a mistyped value is reported instead of clearing the saved one. Empty = the default share. */
+  selfUsePercent: string;
   touEnabled: boolean;
   peakStart: string;
   peakEnd: string;
@@ -215,6 +218,20 @@ export function TariffsSection({ initial, suggestedCountryCode, onSave }: Tariff
           step={0.01}
           value={values.exportRate === "" ? "" : values.exportRate}
           onChange={(e) => update("exportRate", e.target.value === "" ? "" : Number(e.target.value))}
+        />
+      </FormRow>
+
+      <FormRow
+        label="Solar used at home (optional)"
+        htmlFor="self-use-percent"
+        hint="%"
+        helper={SELF_USE_HELPER}
+      >
+        <TextInput
+          id="self-use-percent"
+          inputMode="numeric"
+          value={values.selfUsePercent}
+          onChange={(e) => update("selfUsePercent", e.target.value)}
         />
       </FormRow>
 

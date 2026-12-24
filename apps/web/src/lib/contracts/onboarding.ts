@@ -33,6 +33,8 @@ export interface Tariff {
   siteId: string;
   selfConsumptionRate: number;
   exportRate: number;
+  /** The owner's own figure for the percent used at home; null = calculated for them. */
+  selfUsePercent: number | null;
   currency: string;
   effectiveFrom: string;
 }
@@ -45,6 +47,7 @@ export interface DeviceProfile {
   hasDishwasher: boolean;
   hasWashingMachine: boolean;
   hasAc: boolean;
+  hasBattery?: boolean;
   usageFlexibilityLevel: number;
   createdAt: string;
 }

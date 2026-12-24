@@ -45,7 +45,7 @@ it cannot raise an alert.
    last twelfth left out). Several short holes add up, and nights never make up for daylight. 5 % because the rules
    act on drops from that size. The loss card uses the same rule. Reported zeros do count.
 9. **Money is computed on read** from the current tariff with the loss card's self-consumption share
-   (70 %). No tariff, no money. The monthly figure is the daily loss x 30, or x the outage days
+   (metered or estimated; ADR-0016). No tariff, no money. The monthly figure is the daily loss x 30, or x the outage days
    when the system runs in between.
 10. **The API returns codes and numbers;** the web holds all wording, so it can be translated.
 

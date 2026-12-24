@@ -424,7 +424,7 @@ export function OnboardingWizard() {
           devices: {
             hasBoiler: devices.hasBoiler, hasEv: devices.hasEv,
             hasDishwasher: devices.hasDishwasher, hasWashingMachine: devices.hasWashingMachine,
-            hasAc: devices.hasAc, usageFlexibilityLevel: flexLevel,
+            hasAc: devices.hasAc, hasBattery: devices.hasBattery, usageFlexibilityLevel: flexLevel,
           },
         });
         localStorage.setItem(STEP2_SNAPSHOT_KEY, JSON.stringify({

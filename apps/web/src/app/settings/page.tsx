@@ -252,6 +252,7 @@ function buildInitialValues(
       currency,
       importRate: tariff?.selfConsumptionRate ?? "",
       exportRate: tariff?.exportRate ?? "",
+      selfUsePercent: tariff?.selfUsePercent?.toString() ?? "",
       touEnabled: false,
       peakStart: "17:00",
       peakEnd: "22:00",

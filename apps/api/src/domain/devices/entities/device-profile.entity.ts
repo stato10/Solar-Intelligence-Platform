@@ -6,6 +6,7 @@ export interface DeviceProfileEntity {
   hasDishwasher: boolean;
   hasWashingMachine: boolean;
   hasAc: boolean;
+  hasBattery: boolean;
   usageFlexibilityLevel: number;
   createdAt: string;
 }

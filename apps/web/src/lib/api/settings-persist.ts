@@ -202,6 +202,8 @@ export interface SolarSystemPatch {
 export interface TariffPatch {
   selfConsumptionRate?: number;
   exportRate?: number;
+  /** Null = calculated from the meter or the system size. */
+  selfUsePercent?: number | null;
   currency?: string;
   effectiveFrom?: string;
 }
@@ -243,6 +245,11 @@ export async function patchSolarSystem(
     stripUndefined(payload),
     accessToken,
   );
+}
+
+/** The share of the solar the site uses at home, as every money value uses it (ADR-0016). */
+export async function fetchSelfUse(siteId: string, accessToken?: string): Promise<{ selfUsePercent: number }> {
+  return settingsRequest("GET", `/self-use/sites/${encodeURIComponent(siteId)}`, undefined, accessToken);
 }
 
 /** Create the site's first solar system from Settings (see lib/settings/new-solar-system.ts). */

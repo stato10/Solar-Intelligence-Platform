@@ -98,7 +98,13 @@ export class PrismaBatteriesRepository implements BatteriesRepository {
 
   async delete(id: string): Promise<boolean> {
     try {
-      await this.prisma.battery.delete({ where: { id } });
+      await this.prisma.$transaction(async (tx) => {
+        const { siteId } = await tx.battery.delete({ where: { id }, select: { siteId: true } });
+        // Else the self-use estimate would count the battery ticked in onboarding again.
+        if ((await tx.battery.count({ where: { siteId } })) === 0) {
+          await tx.siteDeviceProfile.updateMany({ where: { siteId }, data: { hasBattery: false } });
+        }
+      });
       return true;
     } catch (error) {
       if (isNotFound(error)) return false;

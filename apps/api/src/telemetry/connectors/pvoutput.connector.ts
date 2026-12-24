@@ -1,16 +1,19 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { formatSiteTime, resolveSiteTimeSeries, startOfLocalDay } from "./site-time";
+import { formatSiteTime, resolveSiteTimeSeries, shiftLocalDate, startOfLocalDay } from "./site-time";
 import {
   ConnectorContext,
   ConnectorCredentials,
   ConnectorVerifyResult,
+  DailyExport,
   IntervalReading,
   InverterConnector
 } from "./inverter-connector.interface";
 
 /** Records per day at PVOutput's finest (5-minute) status interval. */
 const MAX_RECORDS_PER_DAY = 288;
+/** Most daily outputs a free account gets in one answer. */
+const MAX_OUTPUTS = 50;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface StatusRecord {
@@ -80,6 +83,24 @@ export function statusToReadings(records: StatusRecord[], timeZone: string): Int
   return readings;
 }
 
+/**
+ * Parse a `getoutput.jsp` body: 0 = date, 1 = energy generated, 3 = energy
+ * exported, 4 = energy used, in Wh. PVOutput answers 0 for figures nobody
+ * uploaded, so a day without consumption says nothing about the export.
+ */
+export function parseDailyOutputs(body: string): DailyExport[] {
+  const days: DailyExport[] = [];
+  for (const raw of body.trim().split(";")) {
+    const fields = raw.trim().split(",");
+    const date = fields[0];
+    const [produced, exported, used] = [fields[1], fields[3], fields[4]].map((v) => (v?.trim() ? Number(v) : NaN));
+    if (!/^\d{8}$/.test(date) || ![produced, exported, used].every((v) => Number.isFinite(v) && v >= 0)) continue;
+    if (used === 0) continue;
+    days.push({ date: `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}`, producedWh: produced, exportedWh: exported });
+  }
+  return days;
+}
+
 /** Local calendar days (yyyymmdd) that overlap [since, until] in `timeZone`. */
 export function localDays(since: Date, until: Date, timeZone: string): string[] {
   const day = (ms: number) => formatSiteTime(new Date(ms), timeZone).slice(0, 10).replace(/-/g, "");
@@ -96,7 +117,7 @@ export function localDays(since: Date, until: Date, timeZone: string): string[] 
  *
  * One `getstatus` request per local day (5-minute history). Free accounts get
  * 60 requests per hour, so the 7-day backfill costs 8 and each 15-minute sync
- * costs 1-2.
+ * costs 1-2. The daily exports cost one more a day, and 8 for the first year.
  */
 @Injectable()
 export class PvOutputConnector implements InverterConnector {
@@ -152,6 +173,26 @@ export class PvOutputConnector implements InverterConnector {
     return readings
       .filter((r) => r.timestamp >= since && r.timestamp <= until)
       .sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+  }
+
+  async fetchDailyExports(credentials: ConnectorCredentials, from: string, to: string): Promise<DailyExport[]> {
+    if (!credentials.externalSystemId) return [];
+    const days: DailyExport[] = [];
+    for (let start = from; start <= to; start = shiftLocalDate(start, MAX_OUTPUTS)) {
+      const last = shiftLocalDate(start, MAX_OUTPUTS - 1);
+      const params = new URLSearchParams({
+        df: start.replace(/-/g, ""),
+        dt: (last < to ? last : to).replace(/-/g, ""),
+        limit: String(MAX_OUTPUTS)
+      });
+      const res = await this.request("getoutput.jsp", params, credentials);
+      const body = await res.text();
+      // "Bad request 400: No system or data found" is an empty range, not a failure.
+      if (res.status === 400 && /no (system or data|outputs?) found/i.test(body)) continue;
+      if (!res.ok) throw new Error(`PVOutput getoutput returned HTTP ${res.status}`);
+      days.push(...parseDailyOutputs(body));
+    }
+    return days;
   }
 
   private request(path: string, params: URLSearchParams, credentials: ConnectorCredentials): Promise<Response> {

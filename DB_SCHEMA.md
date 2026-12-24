@@ -42,7 +42,7 @@ canonical definitions live in `apps/api/prisma/schema.prisma`.
 - `id`, `siteId` (unique FK → Site), `hasBoiler`, `hasEv`, `hasBattery`, `hasDishwasher`, `hasWashingMachine`, `hasAc`, `usageFlexibilityLevel` (1–5), `flexibleLoadShiftingPossible`, `openToUpgrades`, `homeOccupancyProfile` (`mostly_day` | `mostly_evening` | `mixed`), `createdAt`, `updatedAt`
 
 ### `Tariff`
-- `id`, `siteId` (FK → Site, cascade), `selfConsumptionRate` / `exportRate` (NUMERIC(12,4), money per kWh), `currency`, `isActive`, `effectiveFrom`, `effectiveUntil?`, `createdAt`, `updatedAt`
+- `id`, `siteId` (FK → Site, cascade), `selfConsumptionRate` / `exportRate` (NUMERIC(12,4), money per kWh), `selfUsePercent?` (0-100, CHECK; the owner's own figure; null = metered or estimated, ADR-0016), `currency`, `isActive`, `effectiveFrom`, `effectiveUntil?`, `createdAt`, `updatedAt`
 
 ### `Battery` (N per site, ADR-0009)
 - `id`, `siteId` (FK → Site, cascade), `label?`, Battery Passport fields (`manufacturer?`, `model?`, `serialNumber?`, `chemistry?` (`lfp`/`nmc`/`nca`/`lto`/`lead_acid`/`sodium_ion`/`other`), `manufacturedAt?`, `installedAt?`, `nominalCapacityKwh`, `usableCapacityKwh?`, `nominalVoltageV?`, `maxChargeKw?`, `maxDischargeKw?`, `roundTripEfficiencyPercent?`, `stateOfHealthPercent?`, `stateOfHealthMeasuredAt?`, `cycleCount?`, `firmwareVersion?`, `carbonFootprintKgCo2ePerKwh?`, `recycledContentPercent?`, `warrantyYears?`, `warrantyThroughputMwh?`, `passportUrl?`), `dataAccessLevel` (`public`/`restricted`/`private`, default `private`), `provenance` (JSONB map field → `{source, reliability, observedAt?, note?}`), `createdAt`, `updatedAt`.
@@ -63,9 +63,10 @@ canonical definitions live in `apps/api/prisma/schema.prisma`.
 - `SiteMonthlySummary`: unique per `(siteId, month)` — `totalExpected`, `totalActual`, `totalSavings?`, `avgDeviation`.
 
 ### Telemetry (Phase 9): `InverterConnection`, `TelemetryReading`
-- `InverterConnection`: one per site (`siteId` unique FK → Site, cascade) — `vendor` (`solaredge` | `enphase` | `fronius` | `sma` | `pvoutput` | `mock`), `externalSystemId?`, `apiKeyEncrypted` (AES-256-GCM, never returned by the API), `status` (`pending` | `active` | `error` | `disconnected`), `lastSyncAt?`, `lastError?`.
+- `InverterConnection`: one per site (`siteId` unique FK → Site, cascade) — `vendor` (`solaredge` | `enphase` | `fronius` | `sma` | `pvoutput` | `mock`), `externalSystemId?`, `apiKeyEncrypted` (AES-256-GCM, never returned by the API), `status` (`pending` | `active` | `error` | `disconnected`), `lastSyncAt?`, `lastError?`, `exportCheckedAt?` (last daily export read).
 - `TelemetryReading`: unique per `(siteId, source, timestamp)`, so readings of an earlier or simulated inverter stay beside the current one's; read them by the connected `vendor` — `productionWh` for the interval, `intervalMinutes` (default 15), `source` vendor enum. Indexed on `(siteId, timestamp DESC)`.
-- Migration: `20260901_telemetry_foundation`.
+- `SiteDayExport`: energy produced and sold on one site-local day, from the site's meter (ADR-0016): `date`, `producedWh`, `exportedWh`. Unique per `(siteId, source, date)`; only days for which the vendor reports both.
+- Migration: `20260901_telemetry_foundation`; exports: `20261223150000_site_day_export`.
 
 ### Measured performance (ADR-0014): `SiteDayPerformance`, `ProductionAlert`
 - `SiteDayPerformance`: one measured local day per site: `actualKwh`, `weatherAdjustedKwh`, `cloudCoverPercent`, `irradianceSource`, `provisional`, `modelKey` (location, time zone, system and inverter source it was computed for). Unique on `(siteId, date)`. A missing row means the day was not measured.

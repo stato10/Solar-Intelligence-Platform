@@ -1,3 +1,4 @@
+import { selfUseBasis, type SelfUse } from "../engine/loss.engine";
 import { Injectable, Logger } from "@nestjs/common";
 import { daysSinceCleaning } from "./days-since-cleaning";
 import { EngineClientService } from "../integrations/engine/engine-client.service";
@@ -33,6 +34,8 @@ export interface AggregateOptions {
   lastCleaningDate?: string | Date | null;
   /** When the owner last edited the system; a snapshot from before that is not reused. */
   systemUpdatedAt?: string;
+  /** The site's own share (SelfUseService); without it, the payload's or the default one. */
+  selfUse?: SelfUse;
 }
 
 @Injectable()
@@ -59,6 +62,7 @@ export class DashboardService {
     const generatedAt = payload.generatedAt ?? new Date().toISOString();
     const lossPercent = payload.lossPercent ?? 14;
     const startedAt = Date.now();
+    const tariff = resolveTariff(payload.tariff, options.selfUse);
 
     // ─── Step 1: Check for fresh cached snapshot ──────────────────────
     const existingSnapshot = siteBacked
@@ -77,7 +81,8 @@ export class DashboardService {
     ) {
       const cachedAggregate = existingSnapshot.aggregateJson as Record<string, unknown> | null;
 
-      if (cachedAggregate) {
+      // New rates or a new self-use share change every money value in it.
+      if (cachedAggregate && sameTariff(cachedAggregate.tariff, tariff)) {
         this.logger.log(
           JSON.stringify({
             event: "dashboard.aggregate.cache_hit",
@@ -169,7 +174,12 @@ export class DashboardService {
           generatedAt,
           weather: weatherForEngine,
           solar: solarForEngine,
-          tariff: payload.tariff,
+          tariff: {
+            currency: tariff.currency,
+            importRate: tariff.importRate,
+            exportRate: tariff.exportRate,
+            selfUsePercent: tariff.selfUsePercent
+          },
           ...(cleaningDays !== undefined ? { maintenance: { daysSinceCleaning: cleaningDays } } : {})
         },
         { correlationId }
@@ -197,11 +207,7 @@ export class DashboardService {
         },
         // Echo the tariff used for the calculation so clients can render
         // money values in the user's actual currency without a second fetch.
-        tariff: {
-          currency: payload.tariff?.currency ?? "ILS",
-          importRate: payload.tariff?.importRate ?? 0.6,
-          exportRate: payload.tariff?.exportRate ?? 0.2
-        }
+        tariff
       };
 
       // ─── Step 4b: Attach Intelligence Layer (additive, non-breaking) ────
@@ -222,8 +228,9 @@ export class DashboardService {
           ...(lossPeriod && hasModelledExpectation(solarBaseline) ? { lossPeriod } : {})
         },
         engineTariff: {
-          importRate: payload.tariff?.importRate ?? 0.6,
-          exportRate: payload.tariff?.exportRate ?? 0.2
+          importRate: tariff.importRate,
+          exportRate: tariff.exportRate,
+          selfUsePercent: tariff.selfUsePercent
         }
       });
 
@@ -406,6 +413,29 @@ export class DashboardService {
       return null;
     }
   }
+}
+
+/** The tariff every money value of one aggregate is computed with. */
+export interface ResolvedTariff extends SelfUse {
+  currency: string;
+  importRate: number;
+  exportRate: number;
+}
+
+export function resolveTariff(tariff: AggregateDashboardRequestDto["tariff"], selfUse?: SelfUse): ResolvedTariff {
+  return {
+    currency: tariff?.currency ?? "ILS",
+    importRate: tariff?.importRate ?? 0.6,
+    exportRate: tariff?.exportRate ?? 0.2,
+    ...(selfUse ?? selfUseBasis(tariff?.selfUsePercent))
+  };
+}
+
+/** Whether a stored aggregate was computed with this tariff. */
+export function sameTariff(stored: unknown, tariff: ResolvedTariff): boolean {
+  if (!stored || typeof stored !== "object") return false;
+  const values = stored as Record<string, unknown>;
+  return (Object.keys(tariff) as (keyof ResolvedTariff)[]).every((key) => values[key] === tariff[key]);
 }
 
 /** A PVGIS expectation (not the size x 4 fallback, not the mock provider). */

@@ -1,4 +1,4 @@
-import { IsDateString, IsNumber, IsOptional, IsString, Min } from "class-validator";
+import { IsDateString, IsInt, IsNumber, IsOptional, IsString, Max, Min } from "class-validator";
 
 export class UpdateTariffDto {
   @IsOptional()
@@ -22,4 +22,11 @@ export class UpdateTariffDto {
   @IsOptional()
   @IsDateString()
   effectiveFrom?: string;
+
+  /** Percent of the production used on site; null returns to the default share. */
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  selfUsePercent?: number | null;
 }

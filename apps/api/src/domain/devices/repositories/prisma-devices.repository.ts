@@ -18,6 +18,7 @@ function toDeviceProfileEntity(model: {
   hasDishwasher: boolean;
   hasWashingMachine: boolean;
   hasAc: boolean;
+  hasBattery: boolean;
   usageFlexibilityLevel: number;
   flexibleLoadShiftingPossible: boolean;
   createdAt: Date;
@@ -30,6 +31,7 @@ function toDeviceProfileEntity(model: {
     hasDishwasher: model.hasDishwasher,
     hasWashingMachine: model.hasWashingMachine,
     hasAc: model.hasAc,
+    hasBattery: model.hasBattery,
     usageFlexibilityLevel: model.usageFlexibilityLevel,
     createdAt: model.createdAt.toISOString()
   };
@@ -79,8 +81,8 @@ export class PrismaDevicesRepository implements DevicesRepository {
         hasDishwasher: payload.hasDishwasher,
         hasWashingMachine: payload.hasWashingMachine,
         hasAc: payload.hasAc,
+        hasBattery: payload.hasBattery ?? false,
         // Fields not currently represented by v1 DTOs remain deterministic defaults.
-        hasBattery: false,
         usageFlexibilityLevel: payload.usageFlexibilityLevel,
         flexibleLoadShiftingPossible: toFlexibleLoadShiftingPossible(
           payload.usageFlexibilityLevel
@@ -106,6 +108,7 @@ export class PrismaDevicesRepository implements DevicesRepository {
           ? { hasWashingMachine: payload.hasWashingMachine }
           : {}),
         ...(payload.hasAc !== undefined ? { hasAc: payload.hasAc } : {}),
+        ...(payload.hasBattery !== undefined ? { hasBattery: payload.hasBattery } : {}),
         ...(payload.usageFlexibilityLevel !== undefined
           ? {
               usageFlexibilityLevel: payload.usageFlexibilityLevel,

@@ -38,6 +38,14 @@ export interface IntervalReading {
   intervalMinutes: number;
 }
 
+/** One full site-local day for which the vendor reports both figures, watt-hours. */
+export interface DailyExport {
+  /** YYYY-MM-DD. */
+  date: string;
+  producedWh: number;
+  exportedWh: number;
+}
+
 export interface InverterConnector {
   readonly vendor: InverterVendorId;
 
@@ -62,4 +70,12 @@ export interface InverterConnector {
     until: Date,
     context?: ConnectorContext
   ): Promise<IntervalReading[]>;
+
+  /**
+   * Produced and sold energy per day, for local dates [from, to] (at most a
+   * year). Only for vendors that can report a grid meter; [] for a site
+   * without one. Zeros are passed on as reported: some vendors answer 0 for an
+   * export they do not know, and the self-use calculation deals with that.
+   */
+  fetchDailyExports?(credentials: ConnectorCredentials, from: string, to: string): Promise<DailyExport[]>;
 }

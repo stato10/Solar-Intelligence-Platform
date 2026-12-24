@@ -205,6 +205,8 @@ export interface IntelligenceInput {
   engineTariff?: {
     importRate: number;
     exportRate: number;
+    /** Percent of production used on site; missing = the default share. */
+    selfUsePercent?: number;
   };
 }
 

@@ -94,7 +94,7 @@ PVOutput simulator (`npm run sim:pvoutput`, `PVOUTPUT_API_BASE_URL=http://127.0.
 
 ### Engine (`apps/engine`)
 - Pure and deterministic: no network, no clock, no randomness. Same input → same output. ([ADR-0003](docs/adr/0003-deterministic-engine-ai-explains-only.md))
-- Every produced or lost kWh is valued once, through `split_energy_value`: used on site at the import rate, or sold at the export rate. A rate of 0 is a price. Goldens repeat whatever the code did, so check money with hand-worked tests (`tests/test_financial_value.py`).
+- Every produced or lost kWh is valued once, through `split_energy_value`: used on site at the import rate, or sold at the export rate. The share used on site comes from `SelfUseService` in the API (meter, else the owner's figure, else an estimate; ADR-0016); the engine's 40 % is only for calls without one. Never a second constant. A rate of 0 is a price. Goldens repeat whatever the code did, so check money with hand-worked tests (`tests/test_financial_value.py`).
 - Any calculation change updates or adds golden fixtures (`input-*.json` / `expected-*.json`) in the same PR.
 
 ### AI

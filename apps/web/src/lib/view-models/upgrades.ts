@@ -70,6 +70,16 @@ export function exampleDraft(currency: string): UpgradeDraft {
   };
 }
 
+/**
+ * Whether a saved self-use share works with the example energy figures. More solar
+ * used at home than the home consumes is refused, so the owner must first enter
+ * their own yearly figures.
+ */
+export function fitsExampleEnergy(selfUsePercent: number): boolean {
+  const { annualProductionKwh, annualConsumptionKwh } = exampleDraft("ILS");
+  return (Number(annualProductionKwh) * selfUsePercent) / 100 <= Number(annualConsumptionKwh);
+}
+
 export function parseUpgradeDraft(draft: UpgradeDraft): { inputs: UpgradeInputs; error?: never } | { error: string; inputs?: never } {
   const values: Partial<Record<keyof UpgradeInputs, number | null>> = {};
   for (const field of ALL_UPGRADE_FIELDS) {

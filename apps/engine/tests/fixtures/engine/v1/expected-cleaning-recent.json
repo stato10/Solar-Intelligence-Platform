@@ -40,23 +40,23 @@
         "source_module": "opportunity"
       }
     ],
-    "estimatedValue": 3.22
+    "estimatedValue": 2.72
   },
   "financial": {
-    "dailyEstimatedSavings": 3.0,
-    "dailySelfConsumptionValue": 2.43,
-    "dailyExportValue": 0.57,
-    "monthlyEstimatedSavings": 90.0,
-    "yearlyOptimizationPotential": 47.95
+    "dailyEstimatedSavings": 2.54,
+    "dailySelfConsumptionValue": 1.39,
+    "dailyExportValue": 1.15,
+    "monthlyEstimatedSavings": 76.2,
+    "yearlyOptimizationPotential": 40.6
   },
   "benchmark": {
     "production_source": "estimated",
     "expected_production_kwh": 20.0,
     "actual_production_kwh": 19.31,
-    "expected_export_kwh": 4.4,
-    "actual_export_kwh": 3.95,
+    "expected_export_kwh": 12.0,
+    "actual_export_kwh": 10.78,
     "production_deviation_percent": -3.45,
-    "export_deviation_percent": -10.23,
+    "export_deviation_percent": -10.17,
     "performance_status": "good",
     "insight": "Estimated from dirt and heat losses; no inverter readings are used here."
   },

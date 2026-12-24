@@ -70,6 +70,7 @@ model Site {
   leadIntents        LeadIntent[]
   batteries          Battery[]
   dayPerformances    SiteDayPerformance[]
+  dayExports         SiteDayExport[]
   productionAlerts   ProductionAlert[]
 
   @@index([userId])
@@ -141,6 +142,9 @@ model Tariff {
   // floating-point error.
   selfConsumptionRate Decimal   @db.Decimal(12, 4)
   exportRate          Decimal   @db.Decimal(12, 4)
+  // The owner's own figure for the percent of the production used on site.
+  // Null = calculated: metered or estimated (ADR-0016). CHECK 0-100 in the migration.
+  selfUsePercent      Int?
   currency            String
   isActive            Boolean   @default(true)
   effectiveFrom       DateTime
@@ -327,6 +331,8 @@ model InverterConnection {
   apiKeyEncrypted  String
   status           InverterConnectionStatus @default(pending)
   lastSyncAt       DateTime?
+  // Last time the daily exports were asked for, whatever the answer.
+  exportCheckedAt  DateTime?
   lastError        String?
   createdAt        DateTime                 @default(now())
   updatedAt        DateTime                 @updatedAt
@@ -350,6 +356,21 @@ model TelemetryReading {
   // Per source: a replaced or simulated inverter never blocks the current one.
   @@unique([siteId, source, timestamp])
   @@index([siteId, timestamp(sort: Desc)])
+}
+
+// Produced and sold energy of one site-local day, from the site's meter
+// (ADR-0016). Only days for which the vendor reports both.
+model SiteDayExport {
+  id         String         @id @default(uuid())
+  siteId     String
+  site       Site           @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  source     InverterVendor
+  date       DateTime       @db.Date
+  producedWh Float
+  exportedWh Float
+  createdAt  DateTime       @default(now())
+
+  @@unique([siteId, source, date])
 }
 
 model SiteMonthlySummary {

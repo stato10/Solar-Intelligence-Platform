@@ -14,10 +14,10 @@ from src.main import EngineCalculateV1Input, calculate_v1, compute_financial_mod
 BASELINE = json.loads((ROOT / "tests/fixtures/engine/v1/input-baseline.json").read_text(encoding="utf-8"))
 
 
-def daily(kwh=50.0, soiling=0.0, heat=0.0, import_rate=0.5, export_rate=0.28):
+def daily(kwh=50.0, soiling=0.0, heat=0.0, import_rate=0.5, export_rate=0.28, share=0.7):
     return compute_financial_module(
         expected_daily_kwh=kwh, soiling_loss=soiling, heat_loss=heat, opportunity_score=0,
-        import_rate=import_rate, export_rate=export_rate,
+        import_rate=import_rate, export_rate=export_rate, self_use_share=share,
     )
 
 
@@ -50,10 +50,38 @@ def test_a_zero_tariff_is_a_price():
 
 
 def test_lost_money_uses_the_same_prices():
-    out = run(tariff={"currency": "ILS", "importRate": 0.6, "exportRate": 0.2}, maintenance={"daysSinceCleaning": 120})
+    out = run(tariff={"currency": "ILS", "importRate": 0.6, "exportRate": 0.2, "selfUsePercent": 70}, maintenance={"daysSinceCleaning": 120})
     loss = out["soiling"]["estimatedLossPercent"] + out["heat"]["estimatedLossPercent"]
     lost_kwh = BASELINE["solar"]["expectedMonthlyKwh"] * loss / 100
     assert abs(out["optimization"]["estimatedValue"] - lost_kwh * (0.7 * 0.6 + 0.3 * 0.2)) < 0.01
+
+
+def test_the_owners_share_sets_the_mix():
+    tariff = {"currency": "ILS", "importRate": 0.6, "exportRate": 0.2}
+    solar = {"expectedDailyKwh": 50, "expectedWeeklyKwh": 350, "expectedMonthlyKwh": 1500}
+    weather = {"temperature": 20, "cloudCover": 0, "windSpeed": 0, "precipitation": 0}
+
+    def at(**share):
+        return run(tariff={**tariff, **share}, solar=solar, weather=weather)
+
+    # No loss: 25 % of 50 kWh is 12.5 x 0.6, and 37.5 x 0.2 is sold.
+    out = at(selfUsePercent=25)
+    assert out["heat"]["estimatedLossPercent"] == 0
+    assert out["financial"]["dailySelfConsumptionValue"] == 7.5
+    assert out["financial"]["dailyExportValue"] == 7.5
+    # The exported energy follows the same share.
+    assert out["benchmark"]["expected_export_kwh"] == 37.5
+    # Everything used at home: nothing is sold and nothing is left to shift.
+    full = at(selfUsePercent=100)
+    assert full["financial"]["dailyEstimatedSavings"] == 30
+    assert full["benchmark"]["actual_export_kwh"] == 0
+    assert full["self_consumption"]["estimated_savings_ils"] == 0
+    # 0 is an answer; a missing share is 40 %: 20 x 0.6 + 30 x 0.2.
+    assert at(selfUsePercent=0)["financial"]["dailyEstimatedSavings"] == 10
+    assert at()["financial"]["dailyEstimatedSavings"] == 18
+    # The modelled export never takes from what is used at home, however windy.
+    windy = run(tariff={**tariff, "selfUsePercent": 40}, solar=solar, weather={**weather, "windSpeed": 60})
+    assert windy["benchmark"]["actual_export_kwh"] == 30
 
 
 def test_benchmark_says_where_production_comes_from():
@@ -62,6 +90,8 @@ def test_benchmark_says_where_production_comes_from():
     out = run(benchmark=measured)["benchmark"]
     assert out["production_source"] == "measured"
     assert out["performance_status"] == "underperforming"
+    much_export = {**measured, "actual_production_kwh": 20, "actual_export_kwh": 5}
+    assert run(benchmark=much_export)["benchmark"]["performance_status"] == "overexporting"
 
 
 if __name__ == "__main__":
@@ -69,5 +99,6 @@ if __name__ == "__main__":
     test_losses_reduce_exports_too()
     test_a_zero_tariff_is_a_price()
     test_lost_money_uses_the_same_prices()
+    test_the_owners_share_sets_the_mix()
     test_benchmark_says_where_production_comes_from()
     print("financial value tests: ok")

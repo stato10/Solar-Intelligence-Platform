@@ -2,6 +2,7 @@ import type { ProductionAlert, ProductionMonitoring } from "@/lib/contracts/dash
 import { defaultLocaleForCurrency, formatCurrency, formatKwh, formatPercent, toSupportedCurrencyCode } from "@/lib/utils/formatters";
 import type { HeroInsightVm } from "./dashboard";
 import { irradianceCredit, shortDate } from "./loss-card";
+import { selfUseNote } from "./self-use";
 
 /**
  * Wording of the production alert (ADR-0014). The API sends codes and numbers
@@ -17,6 +18,8 @@ export interface ProductionAlertViewModel {
   advice: string;
   /** How sure we are, when it is only an early warning. */
   caveat: string | null;
+  /** Which self-use share the money is based on; null without money. */
+  selfUseNote: string | null;
   /** Set when there is no tariff, so no money is shown. */
   tariffNote: string | null;
   /** Data credit the CAMS licence requires, or null. */
@@ -92,6 +95,7 @@ export function productionAlertView(alert: ProductionAlert): ProductionAlertView
     ],
     advice: advice(alert),
     caveat: alert.kind === "single_day_drop" ? "This is an early warning. It closes by itself after a normal clear day." : null,
+    selfUseNote: selfUseNote(alert.money ?? undefined),
     tariffNote: alert.money ? null : "Add your tariff in Settings to see what this costs you.",
     credit: irradianceCredit({ irradianceSource: alert.irradianceSource, periodDate: alert.lastDate }),
   };

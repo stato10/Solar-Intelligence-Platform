@@ -115,7 +115,21 @@ describe("Batteries (e2e)", () => {
     expect(list.body.data).toEqual([]);
     await http.get(`/api/v1/batteries?siteId=${siteId}`).set("authorization", `Bearer ${other}`).expect(404);
 
+    const profile = await http
+      .post("/api/v1/devices")
+      .set("authorization", `Bearer ${owner}`)
+      .send({ siteId, hasBoiler: false, hasEv: false, hasDishwasher: false, hasWashingMachine: false, hasAc: false, hasBattery: true, usageFlexibilityLevel: 3 })
+      .expect(201);
+    expect(profile.body.data.hasBattery).toBe(true);
     await http.delete(`/api/v1/batteries/${id}`).set("authorization", `Bearer ${owner}`).expect(200);
+    const ticked = async () =>
+      (await http.get(`/api/v1/devices/${profile.body.data.id}`).set("authorization", `Bearer ${owner}`).expect(200)).body.data.hasBattery;
+    expect(await ticked()).toBe(true); // another battery is left
+    const left = await http.get(`/api/v1/batteries?siteId=${siteId}`).set("authorization", `Bearer ${owner}`).expect(200);
+    for (const battery of left.body.data) {
+      await http.delete(`/api/v1/batteries/${battery.id}`).set("authorization", `Bearer ${owner}`).expect(200);
+    }
+    expect(await ticked()).toBe(false);
     await http.get(`/api/v1/batteries/${id}`).set("authorization", `Bearer ${owner}`).expect(404);
   });
 

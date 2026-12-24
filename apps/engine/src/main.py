@@ -188,29 +188,32 @@ def compute_risk_alerts(
     return alerts
 
 
-# Share of production used on site when nothing better is known. The API's
-# loss split uses the same share, so every money figure uses one mix.
-SELF_CONSUMPTION_SHARE = 0.7
+# Percent of production used on site when the caller sends none. Homes without a
+# battery measure about 20-45 % (ADR-0016). The API sends the value it used, so
+# this only covers direct calls; keep it equal to DEFAULT_SELF_USE_PERCENT there.
+DEFAULT_SELF_USE_PERCENT = 40.0
 
 
-def split_energy_value(kwh: float, import_rate: float, export_rate: float) -> tuple[float, float]:
+def split_energy_value(
+    kwh: float, import_rate: float, export_rate: float, self_use_share: float
+) -> tuple[float, float]:
     """Money of produced (or lost) energy: (used on site, exported).
 
     Each kWh counts once: it either replaces a bought kWh or is sold.
     """
     energy = max(kwh, 0.0)
     return (
-        energy * SELF_CONSUMPTION_SHARE * max(import_rate, 0.0),
-        energy * (1 - SELF_CONSUMPTION_SHARE) * max(export_rate, 0.0),
+        energy * self_use_share * max(import_rate, 0.0),
+        energy * (1 - self_use_share) * max(export_rate, 0.0),
     )
 
 
 def _monthly_loss_value(
-    expected_monthly_kwh: float, loss_percent: float, import_rate: float, export_rate: float
+    expected_monthly_kwh: float, loss_percent: float, import_rate: float, export_rate: float, self_use_share: float
 ) -> float:
     """Money a loss costs per month: the lost kWh at the site's tariffs (TECH_DEBT X18)."""
     lost_kwh = max(expected_monthly_kwh, 0.0) * max(loss_percent, 0.0) / 100.0
-    return _round2(sum(split_energy_value(lost_kwh, import_rate, export_rate)))
+    return _round2(sum(split_energy_value(lost_kwh, import_rate, export_rate, self_use_share)))
 
 
 def compute_opportunity_module(
@@ -223,6 +226,7 @@ def compute_opportunity_module(
     expected_monthly_kwh: float,
     import_rate: float,
     export_rate: float,
+    self_use_share: float,
 ) -> dict:
     mitigation_potential = (soiling_loss * 0.55) + (heat_loss * 0.45)
     risk_pressure = len(alerts) * 8.5
@@ -238,7 +242,7 @@ def compute_opportunity_module(
                 message="Moderate to high soiling impact is expected.",
                 severity=_severity_from_loss(soiling_loss),
                 priority=2 if soiling_loss >= 6 else 3,
-                estimated_value=_monthly_loss_value(expected_monthly_kwh, soiling_loss, import_rate, export_rate),
+                estimated_value=_monthly_loss_value(expected_monthly_kwh, soiling_loss, import_rate, export_rate, self_use_share),
                 valid_from=generated_at,
                 valid_until=generated_at,
                 source_module="soiling",
@@ -253,7 +257,7 @@ def compute_opportunity_module(
                 message="Panel thermal conditions indicate notable efficiency impact.",
                 severity=_severity_from_loss(heat_loss),
                 priority=2 if heat_loss >= 7 else 3,
-                estimated_value=_monthly_loss_value(expected_monthly_kwh, heat_loss, import_rate, export_rate),
+                estimated_value=_monthly_loss_value(expected_monthly_kwh, heat_loss, import_rate, export_rate, self_use_share),
                 valid_from=generated_at,
                 valid_until=generated_at,
                 source_module="heat",
@@ -292,7 +296,7 @@ def compute_opportunity_module(
             )
         )
 
-    estimated_value = _monthly_loss_value(expected_monthly_kwh, soiling_loss + heat_loss, import_rate, export_rate)
+    estimated_value = _monthly_loss_value(expected_monthly_kwh, soiling_loss + heat_loss, import_rate, export_rate, self_use_share)
 
     return {
         "opportunityScore": opportunity_score,
@@ -309,10 +313,11 @@ def compute_financial_module(
     opportunity_score: float,
     import_rate: float,
     export_rate: float,
+    self_use_share: float,
 ) -> dict:
     retained_energy_ratio = _clamp(1 - (soiling_loss + heat_loss) / 100, 0.0, 1.0)
     self_use_value, export_value = split_energy_value(
-        expected_daily_kwh * retained_energy_ratio, import_rate, export_rate
+        expected_daily_kwh * retained_energy_ratio, import_rate, export_rate, self_use_share
     )
 
     daily_self_consumption_value = _round2(self_use_value)
@@ -414,7 +419,7 @@ def compute_benchmark_module(
     }
 
 
-def compute_self_consumption_module(payload: "SelfConsumptionInput") -> dict:
+def compute_self_consumption_module(payload: "SelfConsumptionInput", self_use_share: float) -> dict:
     actions = _extract_shiftable_actions(payload.device_profile)
     start = payload.peak_window.start
     end = payload.peak_window.end
@@ -441,7 +446,8 @@ def compute_self_consumption_module(payload: "SelfConsumptionInput") -> dict:
         _clamp(45.0 + (shiftable_ratio * 35.0) + (spread * 12.0), 0.0, 100.0)
     )
     estimated_savings = _round2(
-        payload.expected_production_kwh * shiftable_ratio * spread * 0.85
+        # Only energy that is exported today can still be moved to use on site.
+        payload.expected_production_kwh * min(shiftable_ratio, 1 - self_use_share) * spread * 0.85
     )
 
     return {
@@ -469,6 +475,8 @@ class TariffInput(BaseModel):
     currency: str | None = None
     importRate: float | None = Field(default=None, ge=0)
     exportRate: float | None = Field(default=None, ge=0)
+    # Percent of the production used on site; the rest is exported.
+    selfUsePercent: float | None = Field(default=None, ge=0, le=100)
 
 
 class MaintenanceInput(BaseModel):
@@ -614,6 +622,11 @@ def calculate_v1(payload: EngineCalculateV1Input) -> EngineCalculateV1Output:
         if payload.tariff and payload.tariff.exportRate is not None
         else import_rate * 0.55
     )
+    self_use_share = (
+        payload.tariff.selfUsePercent
+        if payload.tariff and payload.tariff.selfUsePercent is not None
+        else DEFAULT_SELF_USE_PERCENT
+    ) / 100
     opportunity = compute_opportunity_module(
         site_id=payload.siteId,
         generated_at=payload.generatedAt,
@@ -623,6 +636,7 @@ def calculate_v1(payload: EngineCalculateV1Input) -> EngineCalculateV1Output:
         expected_monthly_kwh=monthly,
         import_rate=import_rate,
         export_rate=export_rate,
+        self_use_share=self_use_share,
     )
     financial = compute_financial_module(
         expected_daily_kwh=daily,
@@ -631,27 +645,28 @@ def calculate_v1(payload: EngineCalculateV1Input) -> EngineCalculateV1Output:
         opportunity_score=opportunity["opportunityScore"],
         import_rate=import_rate,
         export_rate=export_rate,
+        self_use_share=self_use_share,
     )
     benchmark_input = payload.benchmark
     production_source = "measured" if benchmark_input is not None else "estimated"
     if benchmark_input is None:
-        expected_export = _round2(daily * 0.22)
+        expected_export = _round2(daily * (1 - self_use_share))
         export_bias = _clamp(
             (wind_speed / 120.0) - (precipitation / 16.0) - (cloud_cover / 320.0),
             -0.6,
             0.7,
         )
+        actual_production = _round2(daily * _clamp(1 - ((soiling_loss + heat_loss) / 100.0), 0.0, 1.2))
         benchmark_input = BenchmarkInput(
             expected_production_kwh=daily,
-            actual_production_kwh=_round2(
-                daily * _clamp(1 - ((soiling_loss + heat_loss) / 100.0), 0.0, 1.2)
-            ),
+            actual_production_kwh=actual_production,
             expected_export_kwh=expected_export,
             actual_export_kwh=_round2(
                 _clamp(
                     expected_export * (1 + export_bias),
                     0.0,
-                    expected_export * 1.8 if expected_export > 0 else 0.0,
+                    # Only what is not used on site can be sold.
+                    actual_production * (1 - self_use_share),
                 )
             ),
         )
@@ -675,7 +690,7 @@ def calculate_v1(payload: EngineCalculateV1Input) -> EngineCalculateV1Output:
             },
         )
     self_consumption = SelfConsumptionOutput(
-        **compute_self_consumption_module(self_consumption_input)
+        **compute_self_consumption_module(self_consumption_input, self_use_share)
     )
 
     return EngineCalculateV1Output(

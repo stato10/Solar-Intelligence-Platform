@@ -266,6 +266,9 @@ export interface DashboardAggregateData {
     currency?: string;
     importRate?: number;
     exportRate?: number;
+    /** Percent of the production valued as used at home; the rest as sold. */
+    selfUsePercent?: number;
+    selfUseSource?: "measured" | "owner" | "estimated" | "default";
   };
   /**
    * Real inverter telemetry summary (Phase 9). Present only on the
@@ -306,7 +309,13 @@ export interface ProductionAlert {
   affectedDaysPerMonth: number;
   irradianceSource: "open_meteo" | "cams";
   /** Null without a tariff. */
-  money: { currency: string; perDay: number; perMonth: number } | null;
+  money: {
+    currency: string;
+    perDay: number;
+    perMonth: number;
+    selfUsePercent: number;
+    selfUseSource: "measured" | "owner" | "estimated" | "default";
+  } | null;
 }
 
 export interface ProductionMonitoring {

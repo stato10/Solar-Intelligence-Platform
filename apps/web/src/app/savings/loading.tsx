@@ -12,7 +12,7 @@ export default function SavingsLoading() {
     <section className="space-y-6" aria-busy="true" aria-live="polite">
       <div className="rounded-xl border border-border bg-card p-8">
         <div className="h-8 w-44 rounded bg-muted animate-pulse" aria-hidden="true" />
-        <div className="mt-3 h-4 w-[28rem] rounded bg-muted animate-pulse" aria-hidden="true" />
+        <div className="mt-3 h-4 w-[28rem] max-w-full rounded bg-muted animate-pulse" aria-hidden="true" />
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">

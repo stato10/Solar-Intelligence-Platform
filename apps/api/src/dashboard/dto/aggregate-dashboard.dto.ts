@@ -23,6 +23,13 @@ class DashboardTariffDto {
   @IsNumber()
   @Min(0)
   exportRate?: number;
+
+  /** Percent of the production used on site. */
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  selfUsePercent?: number;
 }
 
 export class AggregateDashboardRequestDto {

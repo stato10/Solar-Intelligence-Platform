@@ -33,6 +33,7 @@ import { NavBadgesBridge } from "@/components/layout/NavBadgesBridge";
 import { EstimatedSurface } from "@/components/dashboard/EstimatedBadge";
 import { ActionLane } from "@/components/dashboard/ActionLane";
 import { ProductionAlertCard } from "@/components/dashboard/ProductionAlertCard";
+import { selfUseNote } from "@/lib/view-models/self-use";
 import { LossIntelligenceCard } from "@/components/dashboard/LossIntelligenceCard";
 import { EnergyDecisionInsightCard } from "@/components/dashboard/EnergyDecisionInsightCard";
 import { MaintenancePanel } from "@/components/dashboard/MaintenancePanel";
@@ -327,7 +328,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
             subtitle="Needs attention within 48 hours."
           >
             {showLossInNow ? (
-              <LossIntelligenceCard lossBreakdown={lossBreakdown} />
+              <LossIntelligenceCard lossBreakdown={lossBreakdown} selfUseNote={selfUseNote(dashboard?.tariff)} />
             ) : null}
             {decisionsByPriority.high.map((decision) => (
               <EnergyDecisionInsightCard
@@ -390,7 +391,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
             <MaintenancePanel maintenance={dashboardVm.maintenance} />
           </EstimatedSurface>
           <EstimatedSurface active={isEstimated}>
-            <SavingsPanel savings={dashboardVm.savings} />
+            <SavingsPanel savings={dashboardVm.savings} selfUseNote={selfUseNote(dashboard?.tariff)} />
           </EstimatedSurface>
           {/* Part of the cockpit before: dimmed in zero-data like it. */}
           <EstimatedSurface active={isEstimated} className={replaceHero ? "opacity-75" : undefined}>

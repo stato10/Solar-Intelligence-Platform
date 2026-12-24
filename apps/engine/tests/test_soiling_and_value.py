@@ -49,7 +49,7 @@ def test_cleaning_value_scales_with_production_and_tariff():
         rec(big)["estimated_value"] - rec(small)["estimated_value"] * 5
     ) < 0.05
     loss = small["soiling"]["estimatedLossPercent"]
-    rate = 0.7 * 0.18 + 0.3 * 0.18 * 0.55  # no tariff in the baseline: default rates
+    rate = 0.4 * 0.18 + 0.6 * 0.18 * 0.55  # no tariff in the baseline: default rates
     assert abs(rec(small)["estimated_value"] - BASELINE["solar"]["expectedMonthlyKwh"] * loss / 100 * rate) < 0.01
 
 

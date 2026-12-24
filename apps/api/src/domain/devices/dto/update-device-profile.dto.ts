@@ -26,6 +26,10 @@ export class UpdateDeviceProfileDto {
   hasAc?: boolean;
 
   @IsOptional()
+  @IsBoolean()
+  hasBattery?: boolean;
+
+  @IsOptional()
   @IsInt()
   @Min(1)
   @Max(5)
