@@ -42,3 +42,23 @@ const dashboard = fs.readFileSync(path.join(root, 'src/lib/api/dashboard.ts'), '
 assert.match(dashboard, /status === 409\) throw new SiteWithoutSystemError\(\)/);
 
 console.log('new-solar-system: ok');
+
+// A site without a tariff gets one from Settings too, instead of an error.
+const {saveSiteTariff} = load('src/lib/settings/save-tariff.ts');
+const tariffRun = async ({tariffId = null, conflict = false, values = {}} = {}) => {
+  const calls = [];
+  await saveSiteTariff({
+    create: async (payload) => {
+      calls.push(['create', payload.siteId, payload.selfConsumptionRate, payload.exportRate, payload.selfUsePercent, typeof payload.effectiveFrom]);
+      if (conflict) throw Object.assign(new Error('exists'), {status: 409});
+    },
+    patch: async (id, patch) => { calls.push(['patch', id, patch.exportRate]); },
+    find: async () => ({id: 'found'}),
+  }, {siteId: 's1', tariffId, values: {selfConsumptionRate: 0.6, exportRate: 0, selfUsePercent: null, currency: 'ILS', ...values}});
+  return calls;
+};
+assert.deepEqual(await tariffRun(), [['create', 's1', 0.6, 0, null, 'string']]);
+assert.deepEqual(await tariffRun({tariffId: 't1'}), [['patch', 't1', 0]]);
+assert.deepEqual((await tariffRun({conflict: true})).at(-1), ['patch', 'found', 0], 'saved again before the page refreshed');
+await assert.rejects(() => tariffRun({values: {exportRate: undefined}}), /both the import rate and the export rate/);
+console.log('new-tariff: ok');

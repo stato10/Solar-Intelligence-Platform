@@ -108,7 +108,7 @@ assert.equal(selfUseNote({currency: 'ILS'}), null, 'older snapshots do not say')
 assert.equal(selfUseNote(undefined), null);
 // A site without a tariff: the default rates are said, never passed off as the owner's.
 const defaults = {currency: 'ILS', importRate: 0.6, exportRate: 0.2, ratesSource: 'default', selfUsePercent: 39, selfUseSource: 'estimated'};
-assert.match(moneyBasisNote(defaults), /^You have no saved tariff.*0\.60 ILS per kWh bought and 0\.20 ILS per kWh sold.*Settings\. Based on about 39%/);
+assert.match(moneyBasisNote(defaults), /^These amounts use default rates.*0\.60 ILS per kWh bought and 0\.20 ILS per kWh sold.*Settings\. Based on about 39%/);
 assert.equal(moneyBasisNote({...defaults, ratesSource: 'owner'}), selfUseNote(defaults));
 assert.equal(moneyBasisNote(undefined), null);
 assert.equal(parseSelfUsePercent(' '), null);

@@ -23,7 +23,7 @@ export function moneyBasisNote(tariff: DashboardAggregateData["tariff"]): string
   const share = selfUseNote(tariff);
   if (tariff?.ratesSource !== "default" || tariff.importRate === undefined || tariff.exportRate === undefined) return share;
   const rate = (value: number) => `${value.toFixed(2)} ${tariff.currency ?? ""}`.trim();
-  const rates = `You have no saved tariff, so amounts use default rates: ${rate(tariff.importRate)} per kWh bought and ${rate(tariff.exportRate)} per kWh sold. Add yours in Settings.`;
+  const rates = `These amounts use default rates, not your own tariff: ${rate(tariff.importRate)} per kWh bought and ${rate(tariff.exportRate)} per kWh sold. Set your rates in Settings.`;
   return share ? `${rates} ${share}` : rates;
 }
 
