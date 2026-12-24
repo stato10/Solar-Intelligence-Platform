@@ -26,11 +26,16 @@ it cannot raise an alert.
    (calibration, ADR-0012). A cloudy day is not a drop, and a system that always runs 10 % under the
    model is not faulty.
 4. **Two stages.** The detector's patterns (outages, persistent, gradual decline) win. Otherwise the
-   latest clear day alone opens a `single_day_drop` when it is at least 15 % below normal, or 20 %
-   while the site has too little history for a calibrated level (then the median of its first clear
-   days, or the model, stands in). The owner is told it is one day so far.
+   latest two clear days in a row, both within 14 days, open an early warning when each is at least
+   15 % below normal, or 20 % while the site has too little history for a calibrated level (then the
+   median of its earlier clear days stands in). With fewer than three of those, or a median under half
+   the model (an outage, or a wrong system size), it is not judged yet
+   (`learning`), except that a system that makes nothing on two clear days is reported. The owner is told it is an early warning.
+   After one low clear day the app says it is being checked (`checking`), without an alert or email.
+   The first version alerted on one clear day; the backtest below ruled that out. The stored kind
+   keeps its first name, `single_day_drop`.
 5. **The last complete day, not today.** A day in progress has no final production or weather.
-6. **One open alert per site,** updated in place as a one-day drop becomes a pattern. `openKey` (the
+6. **One open alert per site,** updated in place as an early warning becomes a pattern. `openKey` (the
    site id while open, null after) is unique, so the database enforces it. The alert keeps the normal
    level it opened with, so a long fault does not become the new normal.
 7. **Recovery.** A pattern closes after healthy clear days in a row (2; for
@@ -52,9 +57,30 @@ it cannot raise an alert.
 | Alert only on detector patterns | Fewest false alarms | About a week's delay, and nothing in the first month |
 | Alert on today's running total | Same-day | Compares a partial day with a forecast; false alarms every cloudy morning |
 
+## Backtest of the early warning (2026-12-24)
+Real 2024 production of 40 home systems (NREL PVDAQ, Mediterranean and hot climates) with Open-Meteo
+weather, replayed day by day. The first 20 systems were picked before any result; the other 20 were
+used only to check the choice. "Opened" is early warnings per site and year; no fault is known in
+this data. Delay is the median days until any alert after an 18 % drop was planted.
+
+| Rule | Opened, first 20 | Opened, other 20 | Delay |
+| --- | --- | --- | --- |
+| 1 clear day, 15 % (first version) | 4.1 | 4.6 | 1 day |
+| 1 clear day, 25 % | 1.6 | 2.3 | 4 to 6 days |
+| 2 clear days, 15 % | 0.5 | 0.9 | 2 days |
+| **2 clear days, 15 %, never against the model alone (chosen)** | **0.3** | **0.9** | **2 days** |
+| 3 clear days, 15 % | 0.2 | 0.3 | 3 days |
+
+Most one-day alerts were back to normal on the next clear day, and many fell on the same dates at
+different sites, which points to weather the model missed. Some were 60 % deep, so a higher limit does
+not remove them. A full shutdown is also reported a day later, at a median of 2 days.
+
+Not covered: Israeli systems, and the rule about holes in the readings (the data is daily totals).
+
 ## Consequences
-- The 15 % and 20 % one-day limits come from the noise measured in ADR-0012, not from a backtest of
-  this rule. The backtest script now reports the rule's false alarms; run it and adjust (X35).
+- The detector's patterns are now the main source of alerts: 3 to 6 opened per site and year in the
+  same backtest, mostly `gradual_decline`, and on some sites open for over 40 % of the year. How many
+  are real dirt is unknown; seasonal model error is the likely rest (X17).
 - The causes (dirt, shade, inverter) are suggestions from the pattern's shape, not a diagnosis.
 - "x 30" is the loss of a clear day, so a cloudy month loses less. The card says "possible".
 - A fault present since installation is part of the normal level and stays invisible (ADR-0012).
@@ -64,5 +90,5 @@ it cannot raise an alert.
 
 ## Action Items
 1. [x] Tables, evaluation, owner-scoped route, dashboard block, alert card.
-2. [ ] X35: backtest the one-day rule on real production.
+2. [x] X35: backtest the early warning on real production.
 3. [x] Deliver alerts outside the app by email (ADR-0015). Browser push: X36.

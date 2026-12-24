@@ -70,9 +70,10 @@ weather part and an equipment part.
 | `gap` | Logger offline from 12:00 to the end of the day | Split unavailable (`no_telemetry`): over 5 % of the day's energy has no readings |
 | `no-data` | Nothing uploaded | Split unavailable (`no_telemetry`) |
 
-**Production alert (ADR-0014).** With `--yesterday soiling` and a week of history the 15 % drop is
-under the 20 % one-day limit used until the site has about four weeks of history, so no alert opens;
-`string-fault` and `outage` open one. The check runs at 5, 20, 35 and 50 minutes past the hour and
+**Production alert (ADR-0014).** An alert needs two clear days in a row, so set the last two:
+`--yesterday string-fault --day <the day before, YYYY-MM-DD>=string-fault`. `outage` works too. With
+only a week of history `soiling` does not open one: its 15 % is under the 20 % limit used until the
+site has about four weeks of history. The check runs at 5, 20, 35 and 50 minutes past the hour and
 shows on the dashboard and on Alerts.
 
 The weather part compares the typical-day expectation (PVGIS) with what that day's weather
@@ -114,7 +115,7 @@ Works from your own computer: the email reaches your phone, as long as the API i
 3. Settings → Notifications → **Turn on email alerts**, and enter the code from the email. The code
    arriving proves that sending works.
 4. Messages go out at 12, 27, 42 and 57 minutes past the hour, outside quiet hours. To see an alert, run the simulator with
-   `--yesterday string-fault`, wait for the check (5, 20, 35 or 50 past the hour) and the next message
+   the last two days as `string-fault` (see "Production alert" above), wait for the check (5, 20, 35 or 50 past the hour) and the next message
    run. Turn quiet hours off if you test in the evening.
 
 If no code arrives, look in spam, then in the API log: `SMTP EAUTH 535` means a wrong app password.

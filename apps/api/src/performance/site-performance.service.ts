@@ -5,7 +5,7 @@ import { SitesService } from "../domain/sites/sites.service";
 import { SolarSystemsService } from "../domain/solar-systems/solar-systems.service";
 import { TariffsService } from "../domain/tariffs/tariffs.service";
 import { assessProduction, type ProductionDrop } from "../engine/production-alert.engine";
-import { CALIBRATION_WINDOW_DAYS, RECENT_WINDOW_DAYS } from "../engine/recurring-fault.engine";
+import { CALIBRATION_WINDOW_DAYS, RECENT_WINDOW_DAYS, type LossDay } from "../engine/recurring-fault.engine";
 import { PrismaService, type InverterVendor } from "../prisma/prisma.service";
 import { formatSiteTime, shiftLocalDate, startOfLocalDay } from "../telemetry/connectors/site-time";
 import { coversDaylight } from "./production-gap";
@@ -86,9 +86,12 @@ export class SitePerformanceService {
           where: { siteId, irradianceSource: "cams", date: { gte: alert.since, lte: alert.lastDate } }
         })
       : 0;
+    let status: ProductionMonitoringView["status"] = "active";
+    if (!days._max.date) status = "waiting_for_data";
+    else if (!alert) status = await this.statusWithoutAlert(siteId, days._max.date);
     return {
       siteId,
-      status: days._count > 0 ? "active" : "waiting_for_data",
+      status,
       lastMeasuredDate: days._max.date ? isoDate(days._max.date) : null,
       measuredDays: days._count,
       alert: alert
@@ -105,6 +108,18 @@ export class SitePerformanceService {
           )
         : null
     };
+  }
+
+  /** What can be said about a site that has measured days and no open alert. */
+  private async statusWithoutAlert(siteId: string, lastDay: Date): Promise<"learning" | "checking" | "active"> {
+    const rows = await this.prisma.siteDayPerformance.findMany({
+      where: { siteId, date: { gte: dbDate(shiftLocalDate(isoDate(lastDay), -HISTORY_DAYS)) } },
+      orderBy: { date: "asc" }
+    });
+    // Days computed for earlier system details do not count.
+    const { modelKey } = rows[rows.length - 1] ?? {};
+    const { status } = assessProduction(rows.filter((r) => r.modelKey === modelKey).map(toLossDay));
+    return status === "learning" || status === "checking" ? status : "active";
   }
 
   /** Record yesterday (again, in case of late uploads), fill missing days, then update the alert. */
@@ -260,17 +275,10 @@ export class SitePerformanceService {
       where: { siteId, modelKey, date: { gte: dbDate(shiftLocalDate(yesterday, -HISTORY_DAYS)) } },
       orderBy: { date: "asc" }
     });
-    const assessment = assessProduction(
-      rows.map((r) => ({
-        date: isoDate(r.date),
-        actualKwh: r.actualKwh,
-        baselineKwh: r.weatherAdjustedKwh,
-        cloudCoverPercent: r.cloudCoverPercent
-      })),
-      open ? { reference: open.referenceLevel } : {}
-    );
-    if (assessment.status === "unknown") return;
-    if (assessment.status === "normal") {
+    const assessment = assessProduction(rows.map(toLossDay), open ? { reference: open.referenceLevel } : {});
+    if (assessment.status === "unknown" || assessment.status === "checking") return;
+    // "learning" ends the alert of a new site that was off and runs again.
+    if (assessment.status === "normal" || assessment.status === "learning") {
       if (open) await this.resolve(open.id);
       return;
     }
@@ -301,6 +309,15 @@ export class SitePerformanceService {
   private async resolve(id: string): Promise<void> {
     await this.prisma.productionAlert.update({ where: { id }, data: { openKey: null, resolvedAt: new Date() } });
   }
+}
+
+function toLossDay(row: { date: Date; actualKwh: number; weatherAdjustedKwh: number; cloudCoverPercent: number }): LossDay {
+  return {
+    date: isoDate(row.date),
+    actualKwh: row.actualKwh,
+    baselineKwh: row.weatherAdjustedKwh,
+    cloudCoverPercent: row.cloudCoverPercent
+  };
 }
 
 function toRow(drop: ProductionDrop) {

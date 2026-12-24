@@ -48,7 +48,7 @@ export function productionAlertEmail(
     );
   }
   const notes = [alertAdvice(alert)];
-  if (alert.kind === "single_day_drop") notes.push("This is one day so far. We will email you again only if it lasts.");
+  if (alert.kind === "single_day_drop") notes.push("This is an early warning. We will email you again only if it lasts.");
   if (alert.money?.selfUseSource === "default" || alert.money?.selfUseSource === "estimated") {
     notes.push(`The amounts are based on our estimate that about ${alert.money.selfUsePercent}% of your solar is used at home.`);
   }

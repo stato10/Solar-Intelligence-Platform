@@ -16,7 +16,7 @@ export interface ProductionAlertViewModel {
   figures: { label: string; value: string; emphasis?: boolean }[];
   /** Likely cause and what to do; suspected, never stated as fact. */
   advice: string;
-  /** How sure we are, when it is only one day. */
+  /** How sure we are, when it is only an early warning. */
   caveat: string | null;
   /** Which self-use share the money is based on; null without money. */
   selfUseNote: string | null;
@@ -31,7 +31,7 @@ export interface ProductionMonitoringNote {
   action?: { label: string; href: string };
 }
 
-/** A one-day drop this large looks like downtime, not dirt. */
+/** An early warning this large looks like downtime, not dirt. */
 const LIKELY_OFF_DROP_PERCENT = 50;
 
 function advice(alert: ProductionAlert): string {
@@ -94,7 +94,7 @@ export function productionAlertView(alert: ProductionAlert): ProductionAlertView
         : []),
     ],
     advice: advice(alert),
-    caveat: oneDay ? "This is one day so far. It closes by itself if the next clear day is normal." : null,
+    caveat: alert.kind === "single_day_drop" ? "This is an early warning. It closes by itself after a normal clear day." : null,
     selfUseNote: selfUseNote(alert.money ?? undefined),
     tariffNote: alert.money ? null : "Add your tariff in Settings to see what this costs you.",
     credit: irradianceCredit({ irradianceSource: alert.irradianceSource, periodDate: alert.lastDate }),
@@ -111,7 +111,11 @@ export function productionMonitoringNote(monitoring: ProductionMonitoring | unde
         action: { label: "Connect inverter", href: "/settings#integrations" },
       };
     case "waiting_for_data":
-      return { text: "Inverter connected. Drop alerts start after the first full measured day." };
+      return { text: "Inverter connected. Drop alerts start after at least five clear days." };
+    case "learning":
+      return { text: "Learning what is normal for your system. Drop alerts start after at least five clear days." };
+    case "checking":
+      return { text: "Your last clear day was lower than usual. We will alert you if the next clear day is low too." };
     case "active":
       return { text: `No unusual drop in production. Last measured day: ${shortDate(monitoring.lastMeasuredDate ?? undefined) ?? "unknown"}.` };
   }

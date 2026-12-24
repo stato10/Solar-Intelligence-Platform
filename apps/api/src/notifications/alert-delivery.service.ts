@@ -35,7 +35,7 @@ type DueAlert = Prisma.ProductionAlertGetPayload<{ select: typeof alertSelect }>
 
 /**
  * Sends each open production alert to its owner's email (ADR-0015): once when
- * it opens, and once more if a one-day drop turns out to last. `AlertDelivery`
+ * it opens, and once more if an early warning turns out to last. `AlertDelivery`
  * records what was sent, so restarts and replicas do not repeat it.
  */
 @Injectable()
@@ -85,7 +85,7 @@ export class AlertDeliveryService {
         inverterConnection: { lastSyncAt: { gte: new Date(now.getTime() - MAX_SYNC_AGE_MS) } }
       },
       OR: [
-        // After a "lasting" message, "one day so far" would be a step back.
+        // After a "lasting" message, "early warning" would be a step back.
         { kind: "single_day_drop", deliveries: { none: { channel: "email", OR: [...handled, { stage: "lasting" }] } } },
         { kind: { not: "single_day_drop" }, deliveries: { none: { channel: "email", stage: "lasting", OR: handled } } }
       ]

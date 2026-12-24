@@ -20,7 +20,7 @@ email address.
    address, typed back in Settings. A code and not a link, because a link to `localhost` is dead on
    the phone that reads the email. A changed address must be confirmed again. Codes: keyed hash only,
    15 minutes, 5 attempts, one a minute, 5 a day.
-4. **At most two emails per alert:** when it opens, and when a one-day drop becomes a lasting one.
+4. **At most two emails per alert:** when it opens, and when an early warning becomes a lasting one.
    No "resolved" email.
 5. **Quiet hours,** on by default 21:00-07:00 in the site's time zone. The check judges yesterday
    shortly after midnight, so without them the email would come at night. Messages wait, never drop.
