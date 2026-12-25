@@ -9,7 +9,9 @@
  * 2. calibrates each site: performance = actual / weather-adjusted baseline,
  *    divided by the site's own median performance on earlier clear days
  *    (real systems sit a steady -10 % to +10 % off the model);
- * 3. looks for patterns over days, not single values.
+ * 3. compares with how the site moved with the season a year earlier, once it
+ *    has that history (ADR-0017);
+ * 4. looks for patterns over days, not single values.
  *
  * A fault that lasts longer than half the calibration window would become the
  * site's "normal". The caller keeps the calibration of the last healthy
@@ -65,10 +67,14 @@ export const MIN_PERSISTENT_DAYS = 4;
 export const OUTAGE_THRESHOLD = 0.5;
 export const OUTAGE_WINDOW_DAYS = 30;
 export const MIN_OUTAGE_DAYS = 2;
-/** Decline: robust slope over the last 30 days, at least 5 % lost over the window. */
+/**
+ * Decline: robust slope over the last 30 days, at least 8 % lost over the
+ * window and still 5 % below normal, beyond what the season did a year ago.
+ */
 export const DECLINE_WINDOW_DAYS = 30;
 export const MIN_DECLINE_DAYS = 8;
-export const MIN_DECLINE_SHARE = 0.05;
+export const MIN_DECLINE_SHARE = 0.08;
+export const DECLINE_MAX_LEVEL = 0.95;
 
 const DAY_MS = 86_400_000;
 export const dayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / DAY_MS;
@@ -142,6 +148,62 @@ function looksLikeStep(points: Array<{ x: number; y: number }>, slope: number): 
 /** A step must fit clearly better than the line to be called one. */
 export const STEP_ERROR_RATIO = 0.8;
 
+export const YEAR_DAYS = 365;
+/** Days the caller should pass, counted back from the day the normal level was calibrated on. */
+export const SEASON_HISTORY_DAYS = YEAR_DAYS + CALIBRATION_WINDOW_DAYS + RECENT_WINDOW_DAYS;
+/** Half width of the window around the same date last year. */
+export const SEASON_HALF_WINDOW_DAYS = 10;
+const MIN_SEASON_DAYS = 4;
+/** Late readings may move a calibrated level this much. */
+const REFERENCE_TOLERANCE = 0.05;
+/** Last year explains at most this much; a deeper drop then may have been a fault. */
+export const MIN_SEASON_FACTOR = 0.8;
+
+/**
+ * How the site's level usually moves with the season, from its own days a
+ * year earlier: 1 = as in the calibration window, 0.8 = 20 % lower at this
+ * time of year (low sun behind a tree or roof, model error). Never above 1,
+ * so last year can explain a drop but not create one.
+ *
+ * Null when either year has too few clear days in the calibration window: a
+ * normal level taken from a few recent days already holds the season. A
+ * stored reference that came from such days is recognised the same way. The
+ * returned function gives null for a date without enough days last year.
+ */
+export function seasonalShape(
+  clear: ClearDayLevel[],
+  today: number,
+  { reference, referenceDate }: FaultDetectorOptions = {}
+): ((n: number) => number | null) | null {
+  const anchor = reference && referenceDate ? dayNumber(referenceDate) : today;
+  const recentStart = anchor - RECENT_WINDOW_DAYS + 1;
+  const base = calibrationLevel(clear, recentStart - YEAR_DAYS);
+  if (base.days < MIN_CALIBRATION_DAYS || base.level <= 0) return null;
+  const calibrated = calibrationLevel(clear, recentStart);
+  if (calibrated.days < MIN_CALIBRATION_DAYS) return null;
+  // The days may have been filled in after the alert opened on a rougher level.
+  if (reference && Math.abs(reference - calibrated.level) > REFERENCE_TOLERANCE * calibrated.level) return null;
+  return (n) => {
+    const near = clear.filter(
+      (d) =>
+        Math.abs(d.n - (n - YEAR_DAYS)) <= SEASON_HALF_WINDOW_DAYS &&
+        // A fault open for a year must not become its own season.
+        d.n < recentStart &&
+        d.ratio >= base.level * OUTAGE_THRESHOLD
+    );
+    if (near.length < MIN_SEASON_DAYS) return null;
+    return Math.min(1, Math.max(MIN_SEASON_FACTOR, median(near.map((d) => d.ratio)) / base.level));
+  };
+}
+
+/** The normal level from the calibration window that ends before `end`; outage days would drag it down, so they are left out. */
+function calibrationLevel(clear: ClearDayLevel[], end: number): { level: number; days: number } {
+  const pool = clear.filter((d) => d.n < end && d.n >= end - CALIBRATION_WINDOW_DAYS);
+  const rough = pool.length ? median(pool.map((d) => d.ratio)) : 0;
+  const kept = pool.filter((d) => d.ratio >= rough * OUTAGE_THRESHOLD);
+  return { level: kept.length ? median(kept.map((d) => d.ratio)) : 0, days: kept.length };
+}
+
 export interface FaultDetectorOptions {
   /**
    * The site's normal level from an earlier healthy evaluation. While a
@@ -149,6 +211,8 @@ export interface FaultDetectorOptions {
    * absorbed into the calibration.
    */
   reference?: number;
+  /** The day (YYYY-MM-DD) `reference` was calibrated on; the last day when absent. */
+  referenceDate?: string;
 }
 
 export function detectRecurringFaults(input: LossDay[], options: FaultDetectorOptions = {}): FaultReport {
@@ -161,18 +225,17 @@ export function detectRecurringFaults(input: LossDay[], options: FaultDetectorOp
 
   const today = dayNumber(days[days.length - 1].date);
   const recentStart = today - RECENT_WINDOW_DAYS + 1;
-  // Outage days would drag the site's normal level down; leave them out of it.
-  const calibrationPool = clear.filter((d) => d.n < recentStart && d.n >= recentStart - CALIBRATION_WINDOW_DAYS);
-  const rough = calibrationPool.length ? median(calibrationPool.map((d) => d.ratio)) : 0;
-  const calibrationDays = calibrationPool.filter((d) => d.ratio >= rough * OUTAGE_THRESHOLD);
-  if (!hasReference && calibrationDays.length < MIN_CALIBRATION_DAYS) {
-    return { status: "insufficient_history", clearDays: calibrationDays.length };
+  const own = calibrationLevel(clear, recentStart);
+  if (!hasReference && own.days < MIN_CALIBRATION_DAYS) {
+    return { status: "insufficient_history", clearDays: own.days };
   }
   // A site that produced (almost) nothing on most clear days has no normal
   // level of its own; judge it against the model (1.0) so it shows as outages.
-  const own = calibrationDays.length ? median(calibrationDays.map((d) => d.ratio)) : 0;
-  const calibration = hasReference ? (reference as number) : own > 0 ? own : 1;
-  const normalized = clear.map((d) => ({ ...d, level: d.ratio / calibration }));
+  const calibration = hasReference ? (reference as number) : own.level > 0 ? own.level : 1;
+  const season = seasonalShape(clear, today, options);
+  const normalized = clear
+    .filter((d) => d.n > today - CALIBRATION_WINDOW_DAYS - RECENT_WINDOW_DAYS)
+    .map((d) => ({ ...d, level: d.ratio / (calibration * (season?.(d.n) ?? 1)) }));
   const findings: RecurringFault[] = [];
 
   const outages = normalized.filter((d) => d.n > today - OUTAGE_WINDOW_DAYS && d.level < OUTAGE_THRESHOLD);
@@ -198,14 +261,16 @@ export function detectRecurringFaults(input: LossDay[], options: FaultDetectorOp
   }
 
   const window = normalized.filter((d) => d.n > today - DECLINE_WINDOW_DAYS && d.level >= OUTAGE_THRESHOLD);
-  if (window.length >= MIN_DECLINE_DAYS) {
+  // Without last year's days a slow drop cannot be told from the season (sun
+  // behind a tree, model error): on real systems such alerts were right little
+  // more often than chance (ADR-0017). A 10 % drop is still persistent.
+  const seasonKnown = season !== null && window.every((d) => season(d.n) !== null);
+  if (seasonKnown && window.length >= MIN_DECLINE_DAYS) {
     const points = window.map((d) => ({ x: d.n, y: d.level }));
     const slope = theilSenSlope(points);
     const lost = -slope * (window[window.length - 1].n - window[0].n);
-    // A downward slope while the level is still at the site's normal is
-    // seasonal drift of the model, not soiling; the site must also be below normal now.
     // A step (failed string) is persistent_underperformance, not soiling.
-    if (slope < 0 && lost >= MIN_DECLINE_SHARE && recentLevel < 1 - MIN_DECLINE_SHARE / 2 && !looksLikeStep(points, slope)) {
+    if (slope < 0 && lost >= MIN_DECLINE_SHARE && recentLevel < DECLINE_MAX_LEVEL && !looksLikeStep(points, slope)) {
       findings.push({ kind: "gradual_decline", since: window[0].date, lossShare: round3(lost), evidenceDays: window.length });
     }
   }
@@ -213,7 +278,7 @@ export function detectRecurringFaults(input: LossDay[], options: FaultDetectorOp
   return {
     status: "evaluated",
     calibration: round3(calibration),
-    calibrationDays: hasReference ? 0 : calibrationDays.length,
+    calibrationDays: hasReference ? 0 : own.days,
     findings
   };
 }

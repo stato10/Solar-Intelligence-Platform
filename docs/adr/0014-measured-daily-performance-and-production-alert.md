@@ -79,8 +79,8 @@ Not covered: Israeli systems, and the rule about holes in the readings (the data
 
 ## Consequences
 - The detector's patterns are now the main source of alerts: 3 to 6 opened per site and year in the
-  same backtest, mostly `gradual_decline`, and on some sites open for over 40 % of the year. How many
-  are real dirt is unknown; seasonal model error is the likely rest (X17).
+  same backtest, mostly `gradual_decline`. Most were the season, not a fault, so all rules now compare
+  with the year before ([ADR-0017](0017-season-from-the-year-before.md)).
 - The causes (dirt, shade, inverter) are suggestions from the pattern's shape, not a diagnosis.
 - "x 30" is the loss of a clear day, so a cloudy month loses less. The card says "possible".
 - A fault present since installation is part of the normal level and stays invisible (ADR-0012).

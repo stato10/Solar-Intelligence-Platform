@@ -73,4 +73,4 @@ outage rules raised no alarm on real data.
 1. [x] Detector + unit tests.
 2. [x] PVDAQ backtest with planted faults.
 3. [x] X16: persist daily performance, backfill, owner-scoped route, dashboard alert ([ADR-0014](0014-measured-daily-performance-and-production-alert.md)).
-4. [ ] X17: seasonal per-site profile after a year of history; revisit the decline rule.
+4. [x] X17: the season from the year before, and a revised decline rule ([ADR-0017](0017-season-from-the-year-before.md), which replaces the decline limits above).

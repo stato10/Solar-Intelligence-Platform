@@ -161,10 +161,79 @@ describe("assessProduction", () => {
     }
   });
 
-  it("shows a gradual decline with its current figures", () => {
-    const { drop } = dropOf(assessProduction(series(60, (i) => (i < 30 ? 1 : 1 - 0.004 * (i - 29)))));
-    expect(drop.kind).toBe("gradual_decline");
-    expect(drop.evidenceDays).toBe(5);
-    expect(drop.actualKwh).toBeLessThan(46);
+  describe("with last year's days", () => {
+    const N = 480;
+    const dirt = (i: number) => (i < N - 30 ? 1 : 1 - 0.004 * (i - N + 31));
+
+    it("shows a gradual decline with its current figures", () => {
+      const { drop } = dropOf(assessProduction(series(N, dirt)));
+      expect(drop.kind).toBe("gradual_decline");
+      expect(drop.evidenceDays).toBe(5);
+      expect(drop.actualKwh).toBeLessThan(46);
+    });
+
+    it("expects less in the season that is always weaker, in every kind of alert", () => {
+      const winter = (i: number) => (i % 365 >= 90 ? 0.85 : 1);
+      expect(assessProduction(series(N, winter)).status).toBe("normal");
+      const { drop } = dropOf(assessProduction(series(N, (i) => winter(i) * (i >= N - 2 ? 0.8 : 1))));
+      expect(drop).toMatchObject({ kind: "single_day_drop", expectedKwh: 42.5, actualKwh: 34 });
+    });
+
+    it("judges an open alert by the season since the day it opened", () => {
+      // Opened on day 440, before the weak season that starts on day 455.
+      const level = (i: number) => (i % 365 >= 90 ? 0.85 : 1);
+      const open = { reference: 1, referenceDate: date(440), openKind: "persistent_underperformance" as const };
+      expect(assessProduction(series(N, level), open).status).toBe("normal");
+    });
+
+    it("does not take a fault that lasts over a year for the season", () => {
+      const open = { reference: 1, referenceDate: date(490), openKind: "persistent_underperformance" as const };
+      for (const count of [800, 850, 950]) {
+        const days = series(count, (i) => (i >= 480 ? 0.85 : 1)).slice(21);
+        expect(assessProduction(days, open).status).toBe("drop");
+      }
+    });
+
+    it("does not count the season twice when the normal level comes from a few recent days", () => {
+      // The logger was away for months; the site makes 0.8 at this time every year.
+      const days = series(N, (i) => (i % 365 >= 90 ? (i >= N - 2 ? 0.6 : 0.8) : 1)).filter((_, i) => i < 200 || i >= N - 6);
+      const { drop, referenceLevel } = dropOf(assessProduction(days));
+      expect(drop).toMatchObject({ kind: "single_day_drop", expectedKwh: 40, actualKwh: 30 });
+      const open = { reference: referenceLevel, referenceDate: date(N - 1), openKind: drop.kind };
+      expect(assessProduction(days, open).status).toBe("drop");
+    });
+
+    it("keeps an open drop between the opening and the closing limit, and shows a new sharp drop", () => {
+      const open = { reference: 1, referenceDate: date(N - 25), openKind: "persistent_underperformance" as const };
+      const partly = (i: number) => (i < N - 30 ? 1 : 0.92);
+      expect(dropOf(assessProduction(series(N, partly), open)).drop).toMatchObject({ kind: "persistent_underperformance", actualKwh: 46 });
+      expect(assessProduction(series(N, (i) => (i >= N - 2 ? 1 : partly(i))), open).status).toBe("normal");
+      const { drop } = dropOf(assessProduction(series(N, (i) => (i >= N - 2 ? 0.6 : partly(i))), open));
+      // The kind stays, so the alert is still held when the sharp part is over.
+      expect(drop).toMatchObject({ kind: "persistent_underperformance", evidenceDays: 2, actualKwh: 30 });
+    });
+
+    it("keeps an alert from a rough level open after the missing days are filled in", () => {
+      const open = { reference: 0.8, referenceDate: date(N - 1), openKind: "single_day_drop" as const };
+      const days = series(N, (i) => (i >= N - 2 ? 0.6 : i % 365 >= 90 ? 0.8 : 1));
+      expect(assessProduction(days, open).status).toBe("drop");
+    });
+
+    it("does not hold a decline in weeks that were not measured last year", () => {
+      const open = { reference: 1, referenceDate: date(N - 15), openKind: "gradual_decline" as const };
+      const days = series(N, (i) => (i >= N - 20 ? 0.96 : 1)).filter((_, i) => i < 85 || i > 140);
+      expect(assessProduction(days, open).status).toBe("normal");
+    });
+
+    it("keeps an open decline until the level is really back", () => {
+      const open = { reference: 1, referenceDate: date(N - 15), openKind: "gradual_decline" as const };
+      const at = (level: number) => assessProduction(series(N, (i) => (i >= N - 20 ? level : 1)), open).status;
+      expect([at(0.94), at(0.96), at(0.98)]).toEqual(["drop", "drop", "normal"]);
+    });
+  });
+
+  it("does not hold a repaired fault open in the first year, when the rest may be the season", () => {
+    const repaired = series(100, (i) => (i < 40 ? 1 : i < 60 ? 0.8 : 0.93));
+    expect(assessProduction(repaired, { reference: 1, openKind: "persistent_underperformance" }).status).toBe("normal");
   });
 });

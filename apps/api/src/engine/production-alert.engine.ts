@@ -9,6 +9,7 @@
  * shown to the owner.
  */
 import {
+  CALIBRATION_WINDOW_DAYS,
   clearDayLevels,
   dayNumber,
   detectRecurringFaults,
@@ -17,7 +18,9 @@ import {
   OUTAGE_WINDOW_DAYS,
   PERSISTENT_THRESHOLD,
   RECENT_WINDOW_DAYS,
+  seasonalShape,
   usableLossDays,
+  type FaultDetectorOptions,
   type LossDay,
   type RecurringFaultKind
 } from "./recurring-fault.engine";
@@ -111,11 +114,11 @@ function earlyLevel(ratios: number[]): number | null {
   return level >= OUTAGE_THRESHOLD ? round3(level) : null;
 }
 
-function toDrop(kind: ProductionAlertKind, evidence: JudgedDay[], since: string, affectedDaysPerMonth: number): ProductionDrop | null {
+function toDrop(kind: ProductionAlertKind, evidence: JudgedDay[], since: string, affectedDaysPerMonth: number, minDrop = MIN_SHOWN_DROP): ProductionDrop | null {
   if (evidence.length === 0) return null;
   const expectedKwh = round3(mean(evidence.map((d) => d.expectedKwh)));
   const actualKwh = round3(mean(evidence.map((d) => d.actualKwh)));
-  if (expectedKwh <= 0 || 1 - actualKwh / expectedKwh < MIN_SHOWN_DROP) return null;
+  if (expectedKwh <= 0 || 1 - actualKwh / expectedKwh < minDrop) return null;
   return {
     kind,
     since,
@@ -127,7 +130,15 @@ function toDrop(kind: ProductionAlertKind, evidence: JudgedDay[], since: string,
   };
 }
 
-function patternDrop(kind: RecurringFaultKind, since: string, days: JudgedDay[], today: number): ProductionDrop | null {
+/** The smallest drop that counts: more to open an alert than to keep one open. */
+interface DropLimits {
+  /** A persistent drop starts at the first day below this level. */
+  lowLevel: number;
+  minDrop: number;
+}
+const OPENING_LIMITS: DropLimits = { lowLevel: PERSISTENT_THRESHOLD, minDrop: MIN_SHOWN_DROP };
+
+function patternDrop(kind: RecurringFaultKind, since: string, days: JudgedDay[], today: number, limits = OPENING_LIMITS): ProductionDrop | null {
   const { days: healthyRun, level: healthyLevel } = RECOVERY[kind];
   const latest = days.slice(-healthyRun);
   if (latest.length === healthyRun && latest.every((d) => d.level >= healthyLevel)) return null;
@@ -139,11 +150,11 @@ function patternDrop(kind: RecurringFaultKind, since: string, days: JudgedDay[],
     return toDrop(kind, outages, since, stillDown ? DAYS_PER_MONTH : outages.length);
   }
   const recent = days.filter((d) => d.n > today - RECENT_WINDOW_DAYS && d.level >= OUTAGE_THRESHOLD);
-  if (kind === "gradual_decline") return toDrop(kind, recent.slice(-DECLINE_FIGURE_DAYS), since, DAYS_PER_MONTH);
+  if (kind === "gradual_decline") return toDrop(kind, recent.slice(-DECLINE_FIGURE_DAYS), since, DAYS_PER_MONTH, limits.minDrop);
   // The window may start with healthy days; the drop starts at the first low one.
-  const firstLow = recent.findIndex((d) => d.level < PERSISTENT_THRESHOLD);
+  const firstLow = recent.findIndex((d) => d.level < limits.lowLevel);
   const evidence = firstLow < 0 ? [] : recent.slice(firstLow);
-  return toDrop(kind, evidence, evidence[0]?.date ?? since, DAYS_PER_MONTH);
+  return toDrop(kind, evidence, evidence[0]?.date ?? since, DAYS_PER_MONTH, limits.minDrop);
 }
 
 /**
@@ -166,24 +177,33 @@ function assessNewSite(usable: LossDay[], clear: { date: string; n: number }[], 
 }
 
 /**
- * `reference` is the site's normal level stored with an open alert, so a long
- * fault is still judged against how the system worked before it.
+ * What an open alert was opened with. `reference` is the site's normal level
+ * then, so a long fault is still judged against how the system worked before it.
  */
-export function assessProduction(input: LossDay[], options: { reference?: number } = {}): ProductionAssessment {
+export interface AssessmentOptions extends FaultDetectorOptions {
+  openKind?: ProductionAlertKind;
+}
+
+export function assessProduction(input: LossDay[], options: AssessmentOptions = {}): ProductionAssessment {
   const usable = usableLossDays(input);
   const clear = clearDayLevels(usable);
-  if (clear.length === 0) return { status: options.reference === undefined ? "learning" : "unknown" };
+  // Older days only show how the season moves this site.
+  const oldest = usable.length ? dayNumber(usable[usable.length - 1].date) - CALIBRATION_WINDOW_DAYS - RECENT_WINDOW_DAYS : 0;
+  const current = clear.filter((d) => d.n > oldest);
+  if (current.length === 0) return { status: options.reference === undefined ? "learning" : "unknown" };
 
   const report = detectRecurringFaults(usable, options);
   const calibrated = report.status === "evaluated";
-  const normal = calibrated ? report.calibration : earlyLevel(clear.slice(0, -EARLY_DROP_CLEAR_DAYS).map((d) => d.ratio));
-  if (normal === null) return assessNewSite(usable, clear, options.reference !== undefined);
-  const byDate = new Map(usable.map((d) => [d.date, d]));
-  const days: JudgedDay[] = clear.map(({ date, n, ratio }) => {
-    const day = byDate.get(date) as LossDay;
-    return { date, n, level: ratio / normal, expectedKwh: day.baselineKwh * normal, actualKwh: day.actualKwh };
-  });
+  const normal = calibrated ? report.calibration : earlyLevel(current.slice(0, -EARLY_DROP_CLEAR_DAYS).map((d) => d.ratio));
+  if (normal === null) return assessNewSite(usable, current, options.reference !== undefined);
   const today = dayNumber(usable[usable.length - 1].date);
+  const season = seasonalShape(clear, today, options);
+  const byDate = new Map(usable.map((d) => [d.date, d]));
+  const days: JudgedDay[] = current.map(({ date, n, ratio }) => {
+    const day = byDate.get(date) as LossDay;
+    const expectedLevel = normal * (season?.(n) ?? 1);
+    return { date, n, level: ratio / expectedLevel, expectedKwh: day.baselineKwh * expectedLevel, actualKwh: day.actualKwh };
+  });
 
   const latest = days[days.length - 1];
   const threshold = calibrated ? EARLY_DROP : EARLY_DROP_UNCALIBRATED;
@@ -197,10 +217,26 @@ export function assessProduction(input: LossDay[], options: { reference?: number
     if (drop) return { status: "drop", drop, referenceLevel: normal };
   }
 
+  const { openKind } = options;
+  const patternOpen = openKind === "persistent_underperformance" || openKind === "gradual_decline";
   const evidence = days.filter((d) => d.n > today - RECENT_WINDOW_DAYS).slice(-EARLY_DROP_CLEAR_DAYS);
   if (evidence.length === EARLY_DROP_CLEAR_DAYS && evidence.every((d) => d.level <= 1 - threshold)) {
-    const drop = toDrop("single_day_drop", evidence, evidence[0].date, DAYS_PER_MONTH);
+    // On top of an open pattern it is that problem getting worse, not a new early warning.
+    const drop = toDrop(patternOpen ? "persistent_underperformance" : "single_day_drop", evidence, evidence[0].date, DAYS_PER_MONTH);
     if (drop) return { status: "drop", drop, referenceLevel: normal };
   }
+  // Between the limit that opens a pattern and the one that ends it, the open
+  // alert stays, so one problem does not open and close again and again. Only
+  // with a known season: a repaired fault must not stay open for winter shade.
+  if (patternOpen) {
+    const recent = days.filter((d) => d.n > today - RECENT_WINDOW_DAYS && d.level >= OUTAGE_THRESHOLD);
+    const closing = RECOVERY[openKind].level;
+    const seasonKnown = season !== null && recent.every((d) => season(d.n) !== null);
+    if (seasonKnown && recent.length > 0 && median(recent.map((d) => d.level)) < closing) {
+      const drop = patternDrop(openKind, recent[0].date, days, today, { lowLevel: closing, minDrop: 1 - closing });
+      if (drop) return { status: "drop", drop, referenceLevel: normal };
+    }
+  }
+
   return { status: latestIsLow ? "checking" : "normal" };
 }

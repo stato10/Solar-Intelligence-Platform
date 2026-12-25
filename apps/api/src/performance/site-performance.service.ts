@@ -5,14 +5,14 @@ import { SitesService } from "../domain/sites/sites.service";
 import { SolarSystemsService } from "../domain/solar-systems/solar-systems.service";
 import { TariffsService } from "../domain/tariffs/tariffs.service";
 import { assessProduction, type ProductionDrop } from "../engine/production-alert.engine";
-import { CALIBRATION_WINDOW_DAYS, RECENT_WINDOW_DAYS, type LossDay } from "../engine/recurring-fault.engine";
+import { CALIBRATION_WINDOW_DAYS, RECENT_WINDOW_DAYS, SEASON_HISTORY_DAYS, type LossDay } from "../engine/recurring-fault.engine";
 import { PrismaService, type InverterVendor } from "../prisma/prisma.service";
 import { formatSiteTime, shiftLocalDate, startOfLocalDay } from "../telemetry/connectors/site-time";
 import { coversDaylight } from "./production-gap";
 import { SelfUseService } from "../self-use/self-use.service";
 import { isoDate, toProductionAlertView, type ProductionMonitoringView } from "./production-alert.view";
 
-/** Days the detector looks at: its calibration window plus the judged days. */
+/** Days filled in for a site: the calibration window plus the judged days. Older rows only show the season. */
 const HISTORY_DAYS = CALIBRATION_WINDOW_DAYS + RECENT_WINDOW_DAYS;
 /** Per site and run (15 minutes). */
 const BACKFILL_DAYS_PER_RUN = 10;
@@ -113,7 +113,7 @@ export class SitePerformanceService {
   /** What can be said about a site that has measured days and no open alert. */
   private async statusWithoutAlert(siteId: string, lastDay: Date): Promise<"learning" | "checking" | "active"> {
     const rows = await this.prisma.siteDayPerformance.findMany({
-      where: { siteId, date: { gte: dbDate(shiftLocalDate(isoDate(lastDay), -HISTORY_DAYS)) } },
+      where: { siteId, date: { gte: dbDate(shiftLocalDate(isoDate(lastDay), -SEASON_HISTORY_DAYS)) } },
       orderBy: { date: "asc" }
     });
     // Days computed for earlier system details do not count.
@@ -271,11 +271,17 @@ export class SitePerformanceService {
       await this.resolve(open.id);
       open = null;
     }
+    // The normal level was calibrated on the last complete day when the alert opened.
+    const openedFor = open ? shiftLocalDate(formatSiteTime(open.createdAt, site.timezone).slice(0, 10), -1) : yesterday;
+    const referenceDate = openedFor < yesterday ? openedFor : yesterday;
     const rows = await this.prisma.siteDayPerformance.findMany({
-      where: { siteId, modelKey, date: { gte: dbDate(shiftLocalDate(yesterday, -HISTORY_DAYS)) } },
+      where: { siteId, modelKey, date: { gte: dbDate(shiftLocalDate(referenceDate, -SEASON_HISTORY_DAYS)) } },
       orderBy: { date: "asc" }
     });
-    const assessment = assessProduction(rows.map(toLossDay), open ? { reference: open.referenceLevel } : {});
+    const assessment = assessProduction(
+      rows.map(toLossDay),
+      open ? { reference: open.referenceLevel, referenceDate, openKind: open.kind } : {}
+    );
     if (assessment.status === "unknown" || assessment.status === "checking") return;
     // "learning" ends the alert of a new site that was off and runs again.
     if (assessment.status === "normal" || assessment.status === "learning") {
