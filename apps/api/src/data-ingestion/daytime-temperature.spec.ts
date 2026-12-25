@@ -26,4 +26,21 @@ describe("daytimeTemperature (ADR-0019)", () => {
     expect(daytimeTemperature(hours, "UTC", new Date("nonsense"))).toBeNull();
     expect(daytimeTemperature([hour("2026-07-15T12:00", 34)], "UTC", now)).toBeNull();
   });
+
+  it("keeps the same value day and night for OpenWeather, which sends UV but no radiation", () => {
+    // The same weather every day: 35 degrees at noon UTC, 27 at 08:00 and 16:00, 20 at night.
+    const from = (start: string) =>
+      Array.from({ length: 48 }, (_, i) => {
+        const time = new Date(Date.parse(start) + i * 3_600_000).toISOString();
+        const h = Number(time.slice(11, 13));
+        const [temperature, uvIndex] = h === 12 ? [35, 8] : h === 8 || h === 16 ? [27, 4] : [20, 0];
+        return { time, temperature, uvIndex } as WeatherHourlyEntry;
+      });
+    // (35 x 8 + 27 x 4 + 27 x 4) / 16 = 31
+    for (const start of ["2026-07-15T06:00:00Z", "2026-07-15T12:00:00Z", "2026-07-15T23:00:00Z"]) {
+      const openedAt = new Date(Date.parse(start) + 20 * 60_000);
+      expect(daytimeTemperature(from(start), "Asia/Jerusalem", openedAt)).toBe(31);
+      expect(daytimeTemperature(from(start), undefined, openedAt)).toBe(31);
+    }
+  });
 });

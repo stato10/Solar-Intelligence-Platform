@@ -22,15 +22,17 @@ export class RecommendationEngine {
     const recommendations: EngineRecommendation[] = [];
 
     // Rule 1: High Soiling/Dust Loss -> Cleaning Recommendation. The equipment part
-    // may also be a fault, so the cleaning date must support it.
+    // may also be a fault, so the cleaning date must support it. The engine decides
+    // when dirt is worth a cleaning; a fixed kWh limit here would skip small homes.
     const possibleDirtKwh = loss?.causes.equipment ?? loss?.causes.dust ?? 0;
-    if (cleaningRecommended && loss && possibleDirtKwh > 5) {
+    if (cleaningRecommended && loss && possibleDirtKwh > 0) {
       recommendations.push({
         id: "rec-cleaning-01",
         type: "cleaning",
         title: "Clean Panels Now",
         message: "High dust accumulation is suppressing production.",
-        impactIls: possibleDirtKwh * 0.6, // rough estimate based on tariff
+        // The loss's own prices, a month of such days, like the shifting saving below.
+        impactIls: (possibleDirtKwh / loss.totalLossKwh) * loss.totalMoneyLossIls * 30,
         confidence: loss.causeConfidence,
         actionMode: "execute"
       });

@@ -682,7 +682,8 @@ def calculate_v1(payload: EngineCalculateV1Input) -> EngineCalculateV1Output:
             ),
             device_profile={
                 "actions": ["Run boiler", "Run dishwasher", "Run laundry"],
-                "shiftable_load_ratio": _round2(_clamp(0.3 + (cloud_cover / 400.0), 0.2, 0.75)),
+                # A habit of the home, so the current clouds must not change it.
+                "shiftable_load_ratio": 0.3,
             },
             tariffs={
                 "import_rate_ils": import_rate,

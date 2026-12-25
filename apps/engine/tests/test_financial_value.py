@@ -84,6 +84,16 @@ def test_the_owners_share_sets_the_mix():
     assert windy["benchmark"]["actual_export_kwh"] == 30
 
 
+def test_shifting_does_not_follow_the_current_clouds():
+    tariff = {"currency": "ILS", "importRate": 0.6, "exportRate": 0.2, "selfUsePercent": 40}
+    solar = {"expectedDailyKwh": 40, "expectedWeeklyKwh": 280, "expectedMonthlyKwh": 1200}
+    for clouds in (0, 50, 100):
+        weather = {"temperature": 20, "cloudCover": clouds, "windSpeed": 0, "precipitation": 0}
+        out = run(tariff=tariff, solar=solar, weather=weather)["self_consumption"]
+        # 30 % of 40 kWh x 0.40 between the prices x 0.85.
+        assert out["estimated_savings_ils"] == 4.08
+
+
 def test_benchmark_says_where_production_comes_from():
     assert run()["benchmark"]["production_source"] == "estimated"
     measured = {"expected_production_kwh": 20, "actual_production_kwh": 12, "expected_export_kwh": 4, "actual_export_kwh": 2}
@@ -100,5 +110,6 @@ if __name__ == "__main__":
     test_a_zero_tariff_is_a_price()
     test_lost_money_uses_the_same_prices()
     test_the_owners_share_sets_the_mix()
+    test_shifting_does_not_follow_the_current_clouds()
     test_benchmark_says_where_production_comes_from()
     print("financial value tests: ok")

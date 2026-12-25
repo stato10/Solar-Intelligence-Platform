@@ -22,11 +22,14 @@ An outside audit (2026-12-25) found numbers that disagree between screens. Check
    `expected × (soiling% + heat%) / 100`. `EstimatedProductionEngine` is removed. Clouds are only a cause on
    a measured day, from that day's plane irradiance (ADR-0011).
 2. Heat uses the temperature while the panels produce: the mean of the site's local day, weighted by
-   radiation. The current temperature is used only when the provider sends no hourly radiation.
-3. The simulator only adds gains worked out elsewhere: cleaning's share of the leakage and the engine's
+   radiation. OpenWeather sends no radiation and starts at the current hour, so there it is the next 24
+   hours weighted by the UV index. The current temperature is used only when neither is known.
+3. The share of the use that can be shifted is a fixed 30 % in the engine. It was `0.3 + cloud% / 400` of the
+   current hour, so the monthly saving nearly doubled under a passing cloud.
+4. The simulator only adds gains worked out elsewhere: cleaning's share of the leakage and the engine's
    value of shifting loads. It holds no prices. `FinancialEngine` and the unused `simulations`,
    `estimation` and `debug` fields of the API answer are removed.
-4. A battery needs a price quote and the home's consumption, so the simulator links to Upgrade Studio, which
+5. A battery needs a price quote and the home's consumption, so the simulator links to Upgrade Studio, which
    has a real calculation.
 
 ## Options Considered
