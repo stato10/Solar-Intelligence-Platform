@@ -235,7 +235,6 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
             usageFlexibilityLevel: values.flexibilityLevel,
           },
         );
-        clearSubstateMirror();
         router.refresh();
       } catch (err) {
         formatPatchError(err, "Could not save energy behavior.");
@@ -269,7 +268,6 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
             },
           },
         );
-        clearSubstateMirror();
         router.refresh();
       } catch (err) {
         formatPatchError(err, "Could not save tariff.");

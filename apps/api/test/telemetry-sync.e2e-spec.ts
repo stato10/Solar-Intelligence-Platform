@@ -106,6 +106,11 @@ describe("Telemetry sync (e2e)", () => {
     const summary = await app.get(TelemetryService).getSummary(siteId);
     expect(summary.lastReadingAt).toBe(new Date(noon + 2 * QUARTER).toISOString());
 
+    // A new system whose first sync failed must not look alive through the old one's readings.
+    await prisma.inverterConnection.update({ where: { siteId }, data: { lastSyncAt: null } });
+    expect((await app.get(TelemetryService).getSummary(siteId)).lastReadingAt).toBeNull();
+    await prisma.inverterConnection.update({ where: { siteId }, data: { lastSyncAt: new Date() } });
+
     // Only the connected inverter is shown.
     const readings = await http.get(`/api/v1/telemetry/sites/${siteId}/readings?hours=168`).set("authorization", owner).expect(200);
     expect(readings.body.data.map((r: { source: string }) => r.source)).toEqual(["solaredge", "solaredge"]);
