@@ -1,6 +1,6 @@
 import type { DashboardAggregateData } from "@/lib/contracts";
 import { formatKwh, formatPercent } from "@/lib/utils/formatters";
-import { measuredDay, type LossSplitView } from "./loss-card";
+import { irradianceCredit, measuredDay, type LossSplitView } from "./loss-card";
 
 /**
  * Expected against produced energy, for Savings and the dashboard. Inverter
@@ -35,7 +35,7 @@ const MEASURED: Record<LossSplitView["verdict"], Pick<ProductionComparison, "per
 };
 
 /**
- * What the owner must know about where the expected figure comes from
+ * What the owner must know about where a typical day's figure comes from
  * (ADR-0020): a rough stand-in is said to be one, and CAMS data carries the
  * credit its licence asks for. Empty for PVGIS.
  */
@@ -49,9 +49,11 @@ export function expectedSourceNote(solarSource: string | undefined): string {
 }
 
 export function productionComparison(data: DashboardAggregateData): ProductionComparison {
-  const note = expectedSourceNote(data.providers?.solar);
-  const day = measuredDay(data.intelligence?.lossBreakdown);
-  if (day && day.expectedKwh > 0) {
+  const loss = data.intelligence?.lossBreakdown;
+  const day = measuredDay(loss);
+  if (day && loss && !("error" in loss) && day.expectedKwh > 0) {
+    // This figure comes from that day's own sun, not from the typical day.
+    const credit = irradianceCredit(loss);
     const deviation = ((day.actualKwh - day.expectedKwh) / day.expectedKwh) * 100;
     return {
       measured: true,
@@ -61,7 +63,7 @@ export function productionComparison(data: DashboardAggregateData): ProductionCo
       productionText: formatKwh(day.actualKwh),
       productionDeviationText: formatPercent(deviation),
       performanceStatus: MEASURED[day.verdict].performanceStatus,
-      insight: `${MEASURED[day.verdict].insight}${note}`,
+      insight: credit ? `${MEASURED[day.verdict].insight} ${credit}` : MEASURED[day.verdict].insight,
     };
   }
   const { benchmark } = data;
@@ -73,6 +75,6 @@ export function productionComparison(data: DashboardAggregateData): ProductionCo
     productionText: formatKwh(benchmark.actualProductionKwh),
     productionDeviationText: formatPercent(benchmark.productionDeviationPercent),
     performanceStatus: "estimated",
-    insight: `Estimated from ${data.soiling.basis === "unknown" ? "heat loss; dirt is not estimated" : "dirt and heat losses"}. Measured production replaces this once your inverter has reported a full day.${note}`,
+    insight: `Estimated from ${data.soiling.basis === "unknown" ? "heat loss; dirt is not estimated" : "dirt and heat losses"}. Measured production replaces this once your inverter has reported a full day.${expectedSourceNote(data.providers?.solar)}`,
   };
 }
