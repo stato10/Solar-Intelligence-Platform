@@ -43,7 +43,7 @@ export function LiveDataStatusBadge({ providers, className }: LiveDataStatusBadg
       )}
       <span>
         {live
-          ? "Live local data is being used for this site."
+          ? "Live local weather data is being used for this site."
           : "Live data is currently unavailable. The system is using conservative fallback estimates."}
       </span>
     </div>

@@ -8,9 +8,11 @@
  *
  *   - anonymous    → "See how much your solar could save you"   (→ sign up)
  *   - no-site      → "Add your first system"                    (→ add site)
- *   - never-synced → "Your inverter isn't talking to us yet"    (→ connect)
+ *   - never-synced → "Your inverter isn't connected yet"        (→ connect)
+ *   - awaiting-reading → "No reading has arrived yet"           (→ settings)
+ *   - connection-error → "We can't read your inverter"          (→ settings)
  *
- * All three variants render the same 4-step `OnboardingChecklist` so the
+ * All variants render the same 4-step `OnboardingChecklist` so the
  * user always sees where they are in the flow — what's done, what's next,
  * what still takes effort after the main CTA.
  *
@@ -51,6 +53,8 @@ interface ZeroDataHeroProps {
   ctaLabel?: string;
   /** Hide the onboarding checklist when embedding in a denser layout. */
   hideChecklist?: boolean;
+  /** The owner's site; the preview has none. */
+  siteName?: string;
 }
 
 // Per-substate default destination for the hero CTA.
@@ -58,6 +62,9 @@ const DEFAULT_CTA_HREF: Record<OnboardingSubstate, string> = {
   anonymous: "/auth?mode=register",
   "no-site": "/onboarding",
   "never-synced": "#connect",
+  "awaiting-reading": "/settings#integrations",
+  "connection-error": "/settings#integrations",
+  "connection-unknown": "/settings#integrations",
   "stale-telemetry": "/settings#integrations",
   live: "#",
 };
@@ -67,6 +74,7 @@ export function ZeroDataHero({
   ctaHref,
   ctaLabel,
   hideChecklist = false,
+  siteName,
 }: ZeroDataHeroProps) {
   const copy = SUBSTATE_COPY[substate];
   const href = ctaHref ?? DEFAULT_CTA_HREF[substate];
@@ -89,13 +97,16 @@ export function ZeroDataHero({
         className="pointer-events-none absolute inset-0 bg-gradient-to-br from-indigo-500/10 via-transparent to-transparent"
       />
 
-      <div className="relative flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
+      <div className="relative flex flex-col gap-6 2xl:flex-row 2xl:items-start 2xl:justify-between">
         <div className="min-w-0 flex-1 space-y-4">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-500 dark:text-indigo-400">
               <Glyph className="h-4 w-4" aria-hidden />
             </span>
             <EstimatedChip label={copy.eyebrow} />
+            {siteName ? (
+              <span className="min-w-0 text-sm text-muted-foreground">Currently viewing: {siteName}</span>
+            ) : null}
           </div>
 
           <div className="space-y-2">
@@ -117,7 +128,7 @@ export function ZeroDataHero({
           ) : null}
         </div>
 
-        <div className="flex shrink-0 flex-col items-start gap-2 md:items-end">
+        <div className="flex shrink-0 flex-col items-start gap-2 2xl:items-end">
           <Button asChild size="lg" className="shadow-lg">
             <Link href={href}>
               <Glyph className="mr-2 h-4 w-4" aria-hidden />

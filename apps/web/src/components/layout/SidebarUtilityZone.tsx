@@ -5,7 +5,7 @@
  * sidebar (per docs/redesign/09-sidebar-shell.md §6).
  *
  * Order, top to bottom:
- *   1. Connect System CTA (only when the active site is not yet live).
+ *   1. Connect System CTA (only while no inverter is connected).
  *   2. Integration status pill — links to Settings → Integrations.
  *   3. Plan badge (kept from the previous design, minified).
  *   4. Support link.
@@ -23,6 +23,7 @@ import { track } from "@/lib/analytics/client";
 import { logoutAuth } from "@/lib/api/auth";
 import { hasClientSession } from "@/lib/auth/client-session";
 import { cn } from "@/lib/utils";
+import { isOnboardingSubstate, needsInverter, type OnboardingSubstate } from "@/lib/view-models/onboarding";
 
 function getCookie(name: string): string | undefined {
   if (typeof document === "undefined") return undefined;
@@ -32,11 +33,12 @@ function getCookie(name: string): string | undefined {
 
 // Cookie + custom event form an external store; `useSyncExternalStore`
 // reads it without a cascading setState-in-effect and stays SSR-safe.
-function readSubstate(): string | null {
-  return getCookie("sip.substate") ?? null;
+function readSubstate(): OnboardingSubstate | null {
+  const mirrored = getCookie("sip.substate");
+  return isOnboardingSubstate(mirrored) ? mirrored : null;
 }
 
-function getServerSubstate(): string | null {
+function getServerSubstate(): OnboardingSubstate | null {
   return null;
 }
 
@@ -50,6 +52,17 @@ function getServerHasSession(): boolean {
 }
 
 const AUTH_USER_KEY = "sip.authUser";
+
+const INTEGRATION_LABELS: Record<OnboardingSubstate, string> = {
+  anonymous: "Not connected yet",
+  "no-site": "Not connected yet",
+  "never-synced": "No inverter connected",
+  "awaiting-reading": "Awaiting first reading",
+  "connection-error": "1 integration needs attention",
+  "connection-unknown": "View integrations",
+  "stale-telemetry": "1 integration needs attention",
+  live: "All systems connected",
+};
 
 export function SidebarUtilityZone() {
   const substate = useSyncExternalStore(subscribeToSubstate, readSubstate, getServerSubstate);
@@ -86,27 +99,25 @@ export function SidebarUtilityZone() {
     );
   }, []);
 
-  // "live" = connected with fresh telemetry. Hide the Connect CTA there.
-  const isLive = substate === "live";
-  const integrationLabel =
-    substate === "live"
-      ? "All systems connected"
-      : substate === "stale-telemetry"
-        ? "1 integration needs attention"
-        : substate === "never-synced"
-          ? "Awaiting first telemetry"
-          : "Not connected yet";
+  // Signed in, but no dashboard has told this browser yet: claim nothing.
+  const isUnknown = substate === null && signedIn;
+  const showConnect = substate ? needsInverter(substate) : !signedIn;
+  const integrationLabel = substate
+    ? INTEGRATION_LABELS[substate]
+    : isUnknown
+      ? "View integrations"
+      : "Not connected yet";
   const integrationTone =
     substate === "live"
       ? "text-emerald-400"
-      : substate === "stale-telemetry"
+      : substate === "stale-telemetry" || substate === "connection-error"
         ? "text-amber-400"
         : "text-muted-foreground";
 
   return (
     <div className="space-y-2 border-t border-slate-800/60 p-3">
       {/* 1. Connect System (conditional) */}
-      {!isLive ? (
+      {showConnect ? (
         <Link
           href="/settings#system-configuration"
           onClick={() =>

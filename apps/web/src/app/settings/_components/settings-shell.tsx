@@ -22,6 +22,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { track } from "@/lib/analytics/client";
 import { hasClientSession } from "@/lib/auth/client-session";
+import { clearSubstateMirror } from "@/components/dashboard/SubstateBridge";
 import {
   SettingsApiError,
   createTariffForSite,
@@ -309,6 +310,7 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
             externalSystemId: input.externalSystemId,
           },
         );
+        clearSubstateMirror();
         router.refresh();
       } catch (err) {
         formatPatchError(err, "Could not connect the inverter. Check the API key and site id.");
@@ -322,6 +324,7 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
     if (!siteId || !hasClientSession()) return;
     try {
       await deleteInverterConnection(siteId);
+      clearSubstateMirror();
       router.refresh();
     } catch {
       // Row may already be gone; refresh reflects the true state either way.

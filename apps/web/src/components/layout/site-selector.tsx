@@ -8,6 +8,7 @@ import { fetchUserSites } from "@/lib/api/sites";
 import { ApiHttpError } from "@/lib/api/client";
 import type { Site } from "@/lib/contracts/onboarding";
 import { setActiveSite } from "@/app/actions";
+import { clearSubstateMirror } from "@/components/dashboard/SubstateBridge";
 import { cn } from "@/lib/utils";
 import { hasClientSession } from "@/lib/auth/client-session";
 import {
@@ -160,6 +161,7 @@ export function SiteSelector({ onSwitchingChange }: SiteSelectorProps) {
     startSwitch(async () => {
       try {
         await setActiveSite(siteId);
+        clearSubstateMirror();
         startSwitch(() => router.refresh());
       } catch (error) {
         setActiveSiteId(previousSiteId);
@@ -255,7 +257,7 @@ export function SiteSelector({ onSwitchingChange }: SiteSelectorProps) {
                     {site.address}
                   </span>
                 </div>
-                {isActive ? (
+                {isActive && activeSubstate ? (
                   <span
                     className={cn(
                       "shrink-0 rounded-full border px-1.5 py-0.5 text-xs font-semibold",

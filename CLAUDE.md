@@ -46,7 +46,7 @@ npm run dev                              # web :3001, api :API_PORT, engine :800
 Checks (what CI runs, plus the smoke scripts):
 
 ```bash
-npm run lint:web && npm run build:web && node apps/web/tests/card-grid.mjs && node apps/web/tests/inverter-vendors.mjs && node apps/web/tests/onboarding-retry.mjs && node apps/web/tests/site-selector.mjs && node apps/web/tests/loss-card.mjs && node apps/web/tests/production-alert.mjs && node apps/web/tests/production-comparison.mjs && node apps/web/tests/batteries.mjs && node apps/web/tests/text-size.mjs
+npm run lint:web && npm run build:web && node apps/web/tests/card-grid.mjs && node apps/web/tests/inverter-vendors.mjs && node apps/web/tests/onboarding-retry.mjs && node apps/web/tests/site-selector.mjs && node apps/web/tests/loss-card.mjs && node apps/web/tests/production-alert.mjs && node apps/web/tests/production-comparison.mjs && node apps/web/tests/onboarding-substate.mjs && node apps/web/tests/batteries.mjs && node apps/web/tests/text-size.mjs
 npm --workspace @sip/api run prisma:generate && npm run lint:api && node --test apps/api/tests/alignment.test.cjs && npm run build:api   # lint:api = tsc --noEmit
 python -m py_compile apps/engine/src/main.py && python apps/engine/tests/run_golden.py
 # Browser tests, sign-up to dashboard (need Postgres and both builds; own ports and database, ADR-0018):
@@ -107,6 +107,9 @@ PVOutput simulator (`npm run sim:pvoutput`, `PVOUTPUT_API_BASE_URL=http://127.0.
 - Data fetching in Server Components / `src/lib/api`; mapping in view-models; components stay presentational.
 - Every page has loading, empty and error states.
 - Never label a modelled value as actual or measured: `benchmark.productionSource` says which it is, and `productionComparison()` picks the reading when there is one.
+- "Live" means a connected inverter with a reading from the last 24 hours. `deriveOnboardingSubstate()` decides it
+  from `dashboard.telemetry`, never from the calculation mode; live weather is called weather. A new state goes in
+  `ONBOARDING_SUBSTATES` with its copy.
 - Use design tokens and existing `components/ui` primitives; no hardcoded colors/spacing in feature components.
 - Never put tokens or secrets in `NEXT_PUBLIC_*` vars or in `localStorage` for new code (current storage is debt H1).
 - Keep files under ~300 lines; split large components into steps/hooks.

@@ -14,14 +14,15 @@
  *      writes out on every render — lets the sidebar show "Estimated",
  *      "Live data paused", or "Live" without hitting the API itself.
  *
- * If we have no mirrored signal, the chip falls back to the best cookie-
- * derived guess and lets the dashboard page correct it as soon as it
- * renders.
+ * Without a mirrored signal the chip shows only what the cookies prove
+ * ("anonymous", "no-site"). Whether a site is live is unknown until the
+ * dashboard renders, so nothing is shown rather than a guess.
  */
 
 import { useEffect, useState } from "react";
 import {
   deriveOnboardingSubstate,
+  isOnboardingSubstate,
   type OnboardingSubstate,
 } from "@/lib/view-models/onboarding";
 import { SystemStatusChip } from "./SystemStatusChip";
@@ -36,16 +37,6 @@ function getCookie(name: string): string | undefined {
   return match ? decodeURIComponent(match[2]) : undefined;
 }
 
-function isKnownSubstate(value: string | undefined): value is OnboardingSubstate {
-  return (
-    value === "anonymous" ||
-    value === "no-site" ||
-    value === "never-synced" ||
-    value === "stale-telemetry" ||
-    value === "live"
-  );
-}
-
 export function SidebarSystemStatus() {
   const [substate, setSubstate] = useState<OnboardingSubstate | null>(null);
   const [detail, setDetail] = useState<string | undefined>(undefined);
@@ -56,7 +47,7 @@ export function SidebarSystemStatus() {
       const mirrored = getCookie(SUBSTATE_COOKIE);
       const mirroredDetail = getCookie(SUBSTATE_DETAIL_COOKIE);
 
-      if (isKnownSubstate(mirrored)) {
+      if (isOnboardingSubstate(mirrored)) {
         // Trust the server-written mirror when the dashboard has rendered at
         // least once — it has access to telemetry mode + staleness which we
         // cannot see from the client alone.
@@ -65,12 +56,13 @@ export function SidebarSystemStatus() {
         return;
       }
 
-      // Cold boot / non-dashboard page: make the best guess from cookies.
-      const guess = deriveOnboardingSubstate({
-        isAuthenticated: hasClientSession(),
-        activeSiteId,
-      });
-      setSubstate(guess);
+      // Cold boot / non-dashboard page: only the cookies are known.
+      const isAuthenticated = hasClientSession();
+      setSubstate(
+        isAuthenticated && activeSiteId
+          ? null
+          : deriveOnboardingSubstate({ isAuthenticated, activeSiteId }),
+      );
       setDetail(undefined);
     }
 

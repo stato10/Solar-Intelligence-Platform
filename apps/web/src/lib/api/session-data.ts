@@ -10,12 +10,12 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { ACCESS_TOKEN_COOKIE } from "@/lib/auth/session-cookies";
-import type { DashboardAggregateData } from "@/lib/contracts";
 import type { Tariff } from "@/lib/contracts/onboarding";
 import {
   fetchDashboardForSession,
   parseGeoCookie,
   type GeoOverride,
+  type SessionDashboard,
 } from "./dashboard";
 import { fetchTariffBySite } from "./settings-persist";
 
@@ -37,7 +37,7 @@ export const getSessionCookies = cache(async (): Promise<SessionCookies> => {
 
 /** One dashboard aggregate (or demo fallback) per request. */
 export const getSessionDashboard = cache(
-  async (): Promise<DashboardAggregateData> => {
+  async (): Promise<SessionDashboard> => {
     const { accessToken, activeSiteId, geo } = await getSessionCookies();
     return fetchDashboardForSession(activeSiteId, accessToken, geo);
   },

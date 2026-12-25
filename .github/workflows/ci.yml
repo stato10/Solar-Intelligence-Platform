@@ -62,6 +62,9 @@ jobs:
       - name: Production comparison tests
         run: node apps/web/tests/production-comparison.mjs
 
+      - name: Dashboard state tests
+        run: node apps/web/tests/onboarding-substate.mjs
+
       - name: Battery screen tests
         run: node apps/web/tests/batteries.mjs
 
