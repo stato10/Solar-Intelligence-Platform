@@ -286,6 +286,32 @@ describe("CamsIrradianceService", () => {
     expect(ads.calls.filter((c) => c.url.endsWith("/execution"))).toHaveLength(1);
   });
 
+  it("fetches years once for several askers, hands the hours over and keeps none (ADR-0020)", async () => {
+    const s = service();
+    const ads = fakeAds({ contentLength: 3_200_000 });
+    s.fetchFn = ads.fetchFn;
+    const years = { latitude: 32.1, longitude: 34.9, first: "2023-01-01", last: "2025-12-31" };
+    const use = jest.fn().mockResolvedValue(undefined);
+    expect(s.requestRange(years, use)).toBe(true);
+    expect(s.requestRange(years, use)).toBe(true);
+    await s.drain();
+    expect(use).toHaveBeenCalledTimes(1);
+    expect(use.mock.calls[0][0]).toHaveLength(2);
+    expect(JSON.parse(String(ads.calls[0].init.body)).inputs.date).toEqual(["2023-01-01/2025-12-31"]);
+    expect(s.requestRange({ ...years, latitude: 40.7, longitude: -74 }, use)).toBe(false);
+  });
+
+  it("does not ask for the same years again within the hour when they could not be used", async () => {
+    const s = service();
+    const ads = fakeAds();
+    s.fetchFn = ads.fetchFn;
+    const years = { latitude: 32.1, longitude: 34.9, first: "2023-01-01", last: "2025-12-31" };
+    s.requestRange(years, () => Promise.reject(new Error("no temperature")));
+    await s.drain();
+    expect(s.requestRange(years, async () => undefined)).toBe(false);
+    expect(ads.calls.filter((c) => c.url.endsWith("/execution"))).toHaveLength(1);
+  });
+
   it("keeps to the daily budget", async () => {
     const s = service({ "app.cams.dailyRequestBudget": 1 });
     const ads = fakeAds();

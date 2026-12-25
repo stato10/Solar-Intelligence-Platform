@@ -78,6 +78,11 @@ canonical definitions live in `apps/api/prisma/schema.prisma`.
 - `AlertDelivery`: one message per `(alertId, channel, stage)`: `status` (`pending`, `sent`, `failed`), `attempts`, `nextAttemptAt` (also the claim that keeps replicas from sending twice), `sentAt`.
 - Migration: `20261222200000_alert_delivery`.
 
+### Expected production (ADR-0020): `SiteExpectedProduction`, `SolarClimate`
+- `SiteExpectedProduction`: PVGIS' last answer for a site (`siteId` primary key, cascade): `source`, `expectedDailyKwh`, `expectedMonthlyKwh`, `fetchedAt`. Valid only while `inputsKey` (location, size, losses, tilt, azimuth) is unchanged.
+- `SolarClimate`: average sun, air temperature and wind per month and UTC hour (`slots`, 288 rows of 5 numbers) for one 0.05° map cell (`cell`), from CAMS and Open-Meteo. No site or owner in it.
+- Migration: `20261225090000_expected_production`.
+
 ## Target Tables (Not Yet Implemented)
 
 These remain design targets for future telemetry/history phases and do not

@@ -1,6 +1,6 @@
 import type { DashboardAggregateData } from "@/lib/contracts";
 import { formatKwh, formatPercent } from "@/lib/utils/formatters";
-import { measuredDay, type LossSplitView } from "./loss-card";
+import { irradianceCredit, measuredDay, type LossSplitView } from "./loss-card";
 
 /**
  * Expected against produced energy, for Savings and the dashboard. Inverter
@@ -34,9 +34,26 @@ const MEASURED: Record<LossSplitView["verdict"], Pick<ProductionComparison, "per
   },
 };
 
+/**
+ * What the owner must know about where a typical day's figure comes from
+ * (ADR-0020): a rough stand-in is said to be one, and CAMS data carries the
+ * credit its licence asks for. Empty for PVGIS.
+ */
+export function expectedSourceNote(solarSource: string | undefined): string {
+  const cams = /^CAMS_(\d{4})_(\d{4})$/.exec(solarSource ?? "");
+  if (cams) {
+    return ` The expected figure contains modified Copernicus Atmosphere Monitoring Service information ${cams[1]}–${cams[2]}.`;
+  }
+  if (solarSource === undefined || /^PVGIS_V/.test(solarSource)) return "";
+  return " The expected figure is a rough one for now, from the system size only: the solar data service is not answering. It does not yet count your location or the direction of your panels.";
+}
+
 export function productionComparison(data: DashboardAggregateData): ProductionComparison {
-  const day = measuredDay(data.intelligence?.lossBreakdown);
-  if (day && day.expectedKwh > 0) {
+  const loss = data.intelligence?.lossBreakdown;
+  const day = measuredDay(loss);
+  if (day && loss && !("error" in loss) && day.expectedKwh > 0) {
+    // This figure comes from that day's own sun, not from the typical day.
+    const credit = irradianceCredit(loss);
     const deviation = ((day.actualKwh - day.expectedKwh) / day.expectedKwh) * 100;
     return {
       measured: true,
@@ -45,7 +62,8 @@ export function productionComparison(data: DashboardAggregateData): ProductionCo
       productionLabel: `Measured on ${day.date}`,
       productionText: formatKwh(day.actualKwh),
       productionDeviationText: formatPercent(deviation),
-      ...MEASURED[day.verdict],
+      performanceStatus: MEASURED[day.verdict].performanceStatus,
+      insight: credit ? `${MEASURED[day.verdict].insight} ${credit}` : MEASURED[day.verdict].insight,
     };
   }
   const { benchmark } = data;
@@ -57,6 +75,6 @@ export function productionComparison(data: DashboardAggregateData): ProductionCo
     productionText: formatKwh(benchmark.actualProductionKwh),
     productionDeviationText: formatPercent(benchmark.productionDeviationPercent),
     performanceStatus: "estimated",
-    insight: `Estimated from ${data.soiling.basis === "unknown" ? "heat loss; dirt is not estimated" : "dirt and heat losses"}. Measured production replaces this once your inverter has reported a full day.`,
+    insight: `Estimated from ${data.soiling.basis === "unknown" ? "heat loss; dirt is not estimated" : "dirt and heat losses"}. Measured production replaces this once your inverter has reported a full day.${expectedSourceNote(data.providers?.solar)}`,
   };
 }

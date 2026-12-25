@@ -3,6 +3,7 @@ import { MockOpenCageGeolocationProvider } from "./adapters/mock-opencage-geoloc
 import { MockPvgisSolarProvider } from "./adapters/mock-pvgis-solar.provider";
 import { CamsIrradianceService } from "./adapters/cams-irradiance.service";
 import { OpenMeteoAirQualityProvider } from "./adapters/open-meteo-air-quality.provider";
+import { OpenMeteoAirHistoryProvider } from "./adapters/open-meteo-air-history.provider";
 import { OpenMeteoPeriodWeatherProvider } from "./adapters/open-meteo-period-weather.provider";
 import { OpenMeteoWeatherProvider } from "./adapters/open-meteo-weather.provider";
 import { OpenCageGeolocationProvider } from "./adapters/opencage-geolocation.provider";
@@ -29,6 +30,7 @@ import { WeatherProviderOrchestratorService } from "./strategy/weather-provider-
     PvgisSolarProvider,
     OpenMeteoWeatherProvider,
     OpenMeteoPeriodWeatherProvider,
+    OpenMeteoAirHistoryProvider,
     CamsIrradianceService,
     PeriodWeatherOrchestratorService,
     OpenMeteoAirQualityProvider,
@@ -68,6 +70,8 @@ import { WeatherProviderOrchestratorService } from "./strategy/weather-provider-
     AIR_QUALITY_PROVIDER_TOKEN,
     PERIOD_WEATHER_PROVIDER_TOKEN,
     ProviderSelectionService,
+    CamsIrradianceService,
+    OpenMeteoAirHistoryProvider,
     SolarProviderOrchestratorService,
     WeatherProviderOrchestratorService,
     GeolocationProviderOrchestratorService

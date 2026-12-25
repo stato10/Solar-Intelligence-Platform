@@ -10,7 +10,7 @@ import { describeError } from "../common/describe-error";
 import type { LossPeriod } from "./loss-period";
 import { LossPeriodService, type LossPeriodSystem } from "./loss-period.service";
 import { WeatherIngestionService, weatherSourceOf } from "../data-ingestion/weather-ingestion.service";
-import { SolarIngestionService } from "../data-ingestion/solar-ingestion.service";
+import { isModelledExpectation, SolarIngestionService } from "../data-ingestion/solar-ingestion.service";
 import {
   IntelligenceEvaluatorService,
   IntelligenceInput
@@ -83,7 +83,11 @@ export class DashboardService {
       const cachedAggregate = existingSnapshot.aggregateJson as Record<string, unknown> | null;
 
       // New rates or a new self-use share change every money value in it.
-      if (cachedAggregate && sameTariff(cachedAggregate.tariff, tariff)) {
+      if (
+        cachedAggregate &&
+        sameTariff(cachedAggregate.tariff, tariff) &&
+        !(await this.hasBetterExpectation(cachedAggregate, payload))
+      ) {
         this.logger.log(
           JSON.stringify({
             event: "dashboard.aggregate.cache_hit",
@@ -106,15 +110,18 @@ export class DashboardService {
           longitude: payload.longitude,
           timezone: payload.timezone
         }),
-        this.solarIngestion.ingestSolarBaseline({
-          siteId: payload.siteId,
-          latitude: payload.latitude,
-          longitude: payload.longitude,
-          systemSizeKw: payload.systemSizeKw,
-          lossPercent,
-          tilt: payload.tilt,
-          azimuth: payload.azimuth
-        }),
+        this.solarIngestion.ingestSolarBaseline(
+          {
+            siteId: payload.siteId,
+            latitude: payload.latitude,
+            longitude: payload.longitude,
+            systemSizeKw: payload.systemSizeKw,
+            lossPercent,
+            tilt: payload.tilt,
+            azimuth: payload.azimuth
+          },
+          { siteBacked }
+        ),
         this.airQualityIngestion.ingestAirQuality({
           siteId: payload.siteId,
           latitude: payload.latitude,
@@ -226,9 +233,9 @@ export class DashboardService {
           daysWithoutRain: weatherSnapshot?.daysWithoutRain ?? 5,
           // A single current reading, never period weather (X7).
           weather: { source: weatherSourceOf(weatherSnapshot), basis: "current_snapshot" },
-          // The split compares the measured day with the PVGIS typical day; a
+          // The split compares the measured day with a modelled typical day; a
           // fallback or mock expectation would make the weather share arbitrary.
-          ...(lossPeriod && hasModelledExpectation(solarBaseline) ? { lossPeriod } : {})
+          ...(lossPeriod && isModelledExpectation(solarBaseline?.source) ? { lossPeriod } : {})
         },
         engineTariff: {
           importRate: tariff.importRate,
@@ -408,6 +415,12 @@ export class DashboardService {
     );
   }
 
+  /** The snapshot holds the rough estimate, and CAMS has finished the location since. */
+  private hasBetterExpectation(aggregate: Record<string, unknown>, at: { latitude: number; longitude: number }): Promise<boolean> {
+    const providers = aggregate.providers as { solar?: unknown } | undefined;
+    return this.solarIngestion.canImprove(providers?.solar, at);
+  }
+
   private async loadLossPeriod(siteId: string, system: LossPeriodSystem): Promise<LossPeriod | null> {
     try {
       return await this.lossPeriods.forSite(siteId, system);
@@ -442,9 +455,4 @@ export function sameTariff(stored: unknown, tariff: ResolvedTariff): boolean {
   if (!stored || typeof stored !== "object") return false;
   const values = stored as Record<string, unknown>;
   return (Object.keys(tariff) as (keyof ResolvedTariff)[]).every((key) => values[key] === tariff[key]);
-}
-
-/** A PVGIS expectation (not the size x 4 fallback, not the mock provider). */
-export function hasModelledExpectation(baseline: { source?: string } | null | undefined): boolean {
-  return !!baseline && typeof baseline.source === "string" && /^PVGIS_V/i.test(baseline.source);
 }
