@@ -214,6 +214,7 @@ Root-level scripts (defined in [`package.json`](./package.json)):
 | `npm run lint`          | ESLint + typecheck for web and api                                      |
 | `npm run test:api`      | API unit tests (Jest)                                                   |
 | `npm run test:api:e2e`  | API end-to-end tests against Postgres (`DATABASE_URL`)                  |
+| `npm run test:web:e2e`  | Browser tests of the whole stack ([how](docs/testing-strategy.md#browser-tests)) |
 | `npm run engine:setup`  | `pip install -r apps/engine/requirements.txt`                           |
 
 Engine and integration smoke tests:

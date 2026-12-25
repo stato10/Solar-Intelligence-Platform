@@ -2,7 +2,13 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { AuthForm } from "./_components/auth-form";
 
-export default function AuthPage() {
+interface AuthPageProps {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}
+
+/** `/auth?mode=register` opens on the sign-up form; the default is sign-in. */
+export default async function AuthPage({ searchParams }: AuthPageProps) {
+  const initialMode = (await searchParams).mode === "register" ? "register" : "login";
   return (
     <section className="space-y-8">
       <div className="glass-card relative overflow-hidden rounded-3xl p-8">
@@ -19,7 +25,7 @@ export default function AuthPage() {
           </p>
         </div>
       </div>
-      <AuthForm />
+      <AuthForm key={initialMode} initialMode={initialMode} />
       <div className="flex justify-start">
         <Button asChild variant="outline" size="lg">
           <Link href="/">Back Home</Link>

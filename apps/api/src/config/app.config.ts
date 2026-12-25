@@ -19,6 +19,7 @@ export default registerAs("app", () => ({
   openMeteo: {
     baseUrl: process.env.OPEN_METEO_BASE_URL ?? "https://api.open-meteo.com",
     archiveBaseUrl: process.env.OPEN_METEO_ARCHIVE_BASE_URL ?? "https://archive-api.open-meteo.com",
+    airQualityBaseUrl: process.env.OPEN_METEO_AIR_QUALITY_BASE_URL ?? "https://air-quality-api.open-meteo.com",
     forecastDays: Number(process.env.OPEN_METEO_FORECAST_DAYS ?? 7),
     timezone: process.env.OPEN_METEO_TIMEZONE ?? "auto"
   },
