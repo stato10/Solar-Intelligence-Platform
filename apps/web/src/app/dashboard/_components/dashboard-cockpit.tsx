@@ -9,7 +9,7 @@ interface DashboardCockpitProps {
   performance: PerformanceVm;
   currentMonthlyIls: number;
   cleaningRecoverableMonthlyIls: number;
-  headroomMonthlyIls: number;
+  shiftSavingsMonthlyIls: number;
   isEstimated: boolean;
   /** Zero-data: dimmed (spec 12 §3) so the hero's Connect CTA stays dominant. */
   dimmed: boolean;
@@ -25,7 +25,7 @@ export function DashboardCockpit({
   performance,
   currentMonthlyIls,
   cleaningRecoverableMonthlyIls,
-  headroomMonthlyIls,
+  shiftSavingsMonthlyIls,
   isEstimated,
   dimmed,
   substate,
@@ -48,7 +48,7 @@ export function DashboardCockpit({
         <WhatIfSimulator
           currentMonthlyIls={currentMonthlyIls}
           cleaningRecoverableMonthlyIls={cleaningRecoverableMonthlyIls}
-          headroomMonthlyIls={headroomMonthlyIls}
+          shiftSavingsMonthlyIls={shiftSavingsMonthlyIls}
         />
       </EstimatedSurface>
 

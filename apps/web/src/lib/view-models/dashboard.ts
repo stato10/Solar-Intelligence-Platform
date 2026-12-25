@@ -2,6 +2,7 @@ import type { DashboardAggregateData, DashboardIntelligence } from "@/lib/contra
 import type { IntelligenceLossBreakdown } from "@/lib/contracts/dashboard";
 import {
   formatCurrency,
+  formatMoneyPerPeriod,
   formatPercent,
   formatKwh,
   formatScore,
@@ -13,6 +14,7 @@ import {
   type SemanticStatus,
 } from "@/lib/utils/formatters";
 import { withProductionAlert } from "./production-alert";
+import { shiftSavings } from "./shift-savings";
 import { productionComparison, type ProductionComparison } from "./production-comparison";
 
 /**
@@ -146,7 +148,9 @@ export interface UsageWindowVm {
   windowStart: string;
   windowEnd: string;
   selfConsumptionScore: string;
-  estimatedSavings: string;
+  /** Per month, e.g. "₪39 / month"; null when shifting loads saves nothing. */
+  estimatedSavings: string | null;
+  estimatedSavingsMonthly: number;
   actions: string[];
 }
 
@@ -371,6 +375,9 @@ export function toDashboardPageViewModel(
       }));
 
   // Build savings with intelligence profit data when available
+  const shift = shiftSavings(data.selfConsumption.estimatedSavingsIls).monthly;
+  // Less than half a unit would be shown as 0, so it is no saving to offer.
+  const shiftMonthly = Math.round(shift) >= 1 ? shift : 0;
   const savings: SavingsSummaryVm = {
     dailySavings: formatCurrency(intel?.profit.dailySavingsIls ?? data.financial.dailyEstimatedSavings, fmt),
     monthlySavings: formatCurrency(intel?.profit.monthlySavingsIls ?? data.financial.monthlyEstimatedSavings, fmt),
@@ -420,7 +427,8 @@ export function toDashboardPageViewModel(
       windowStart: data.selfConsumption.recommendedUsageWindow.start,
       windowEnd: data.selfConsumption.recommendedUsageWindow.end,
       selfConsumptionScore: formatScore(data.selfConsumption.selfConsumptionScore),
-      estimatedSavings: formatCurrency(data.selfConsumption.estimatedSavingsIls, fmt),
+      estimatedSavings: shiftMonthly > 0 ? formatMoneyPerPeriod(shiftMonthly, "month", fmt) : null,
+      estimatedSavingsMonthly: shiftMonthly,
       actions: data.selfConsumption.actions,
     },
 

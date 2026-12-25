@@ -5,6 +5,7 @@ import {
   IntelligenceOpportunity,
   IntelligenceOpportunityType,
   IntelligenceSeverity,
+  monthlyShiftSavings,
   roundCurrency
 } from "./intelligence.types";
 
@@ -32,7 +33,7 @@ export class OpportunityEngineService {
         type: "automation",
         title: "Automate to use more self-generated energy",
         description: `Self-consumption is ${Math.round(data.selfConsumption.selfConsumptionScore)}. Shifting usage into the ${data.selfConsumption.recommendedUsageWindow.start}–${data.selfConsumption.recommendedUsageWindow.end} window raises savings.`,
-        estimatedValueIls: roundCurrency(data.selfConsumption.estimatedSavingsIls * 30),
+        estimatedValueIls: monthlyShiftSavings(data.selfConsumption.estimatedSavingsIls),
         confidence: "medium",
         priority: 3
       });

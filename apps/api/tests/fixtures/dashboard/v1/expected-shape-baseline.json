@@ -47,17 +47,6 @@
   },
   "intelligence": {
     "alerts": [],
-    "debug": {
-      "estimated": "number",
-      "expected": "number",
-      "factors": {
-        "cloud": "number",
-        "dust": "number",
-        "radiation": "number",
-        "soiling": "number",
-        "temperature": "number"
-      }
-    },
     "engineRecommendations": [
       {
         "actionMode": "string",
@@ -69,16 +58,6 @@
         "type": "string"
       }
     ],
-    "estimation": {
-      "estimatedKwh": "number",
-      "factors": {
-        "cloud": "number",
-        "dust": "number",
-        "radiation": "number",
-        "soiling": "number",
-        "temperature": "number"
-      }
-    },
     "generatedAt": "string",
     "lossBreakdown": {
       "attribution": {
@@ -120,15 +99,6 @@
       "optimalMonthlyIls": "number",
       "selfConsumptionValueDailyIls": "number",
       "yearlySavingsIls": "number"
-    },
-    "simulations": {
-      "actions": [
-        "string"
-      ],
-      "afterMonthlyIls": "number",
-      "currentMonthlyIls": "number",
-      "deltaMonthlyIls": "number",
-      "roiYears": "null"
     },
     "status": {
       "cta": {

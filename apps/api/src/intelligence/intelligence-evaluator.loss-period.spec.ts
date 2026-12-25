@@ -5,7 +5,6 @@ import { IntelligenceEvaluatorService } from "./intelligence-evaluator.service";
 import { IntelligenceModule } from "./intelligence.module";
 import type { IntelligenceInput } from "./intelligence.types";
 import type { LossBreakdown } from "../engine/loss.engine";
-import { FinancialEngine } from "../engine/financial.engine";
 
 function camelize(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(camelize);
@@ -116,35 +115,33 @@ describe("IntelligenceEvaluatorService with a measured day (ADR-0011)", () => {
     expect(result.attribution).toMatchObject({ available: true, weatherErrorKwh: 0 });
   });
 
-  it("simulates cleaning with the monthly leakage, not one day's loss (X23)", () => {
-    const expected = base.benchmark.expectedProductionKwh;
-    const result = evaluator.evaluate({
+  it("estimates the same typical-day loss at noon, under clouds and at night (ADR-0019)", () => {
+    const site = {
       ...base,
-      engineContext: {
-        cloudCover: 0,
-        temperature: 25,
-        lossPeriod: {
-          date: "2026-12-13",
-          actualKwh: expected * 0.5,
-          weather: { cloudCoverPercent: 10, maxTemperatureC: 22, daylightHours: 10, effectiveIrradiationKwhM2: 3 },
-          weatherAdjustedKwh: expected * 0.7
-        }
-      }
-    });
-    const battery = new FinancialEngine().simulate(
-      result.profit.currentMonthlyIls,
-      0,
-      result.profit.headroomMonthlyIls * 12,
-      { cleaning: false, battery: true, automation: false }
-    );
-    expect(result.simulations).toEqual(battery);
-    const dayLoss = (result.lossBreakdown as LossBreakdown).totalMoneyLossIls;
-    expect(dayLoss).not.toBeCloseTo(result.profit.maintenanceLeakageMonthlyIls, 2);
+      benchmark: { ...base.benchmark, expectedProductionKwh: 36.1 },
+      soiling: { ...base.soiling, basis: "cleaning_date" as const, estimatedLossPercent: 4 },
+      heat: { ...base.heat, estimatedLossPercent: 6 },
+      engineTariff: { importRate: 0.6, exportRate: 0.2, selfUsePercent: 50 }
+    };
+    const at = (ghi: number, cloudCover: number) => loss({ ...site, engineContext: { ghi, cloudCover, temperature: 20, pm10: 45, daysWithoutRain: 5 } });
+    const noon = at(900, 0);
+    // 10 % of 36.1 kWh; half valued at 0.60 and half at 0.20.
+    expect(noon.totalLossKwh).toBeCloseTo(3.61, 3);
+    expect(noon.totalMoneyLossIls).toBeCloseTo(1.44, 2);
+    expect(noon.causes).toMatchObject({ clouds: 0 });
+    expect(noon.causes.dust).toBeCloseTo(3.61 * 0.4, 3);
+    expect(at(500, 50)).toEqual(noon);
+    expect(at(0, 0)).toEqual(noon);
   });
 
   it("names no dirt loss without a cleaning date, estimated or measured (X46)", () => {
     const context = { cloudCover: 20, temperature: 30, pm10: 60, daysWithoutRain: 20 };
-    const withBasis = (basis: "cleaning_date" | "unknown") => ({ ...base, soiling: { ...base.soiling, basis }, engineContext: context });
+    const withBasis = (basis: "cleaning_date" | "unknown") => ({
+      ...base,
+      heat: { ...base.heat, estimatedLossPercent: 6 },
+      soiling: { ...base.soiling, basis, estimatedLossPercent: basis === "unknown" ? 0 : 4 },
+      engineContext: context
+    });
     const undated = loss(withBasis("unknown"));
     expect(undated.causes.dust).toBe(0);
     expect(undated.causes.clouds! + undated.causes.temperature!).toBeCloseTo(undated.totalLossKwh, 2);
@@ -167,19 +164,5 @@ describe("IntelligenceEvaluatorService with a measured day (ADR-0011)", () => {
     });
     expect(measured.causes.dust).toBeUndefined();
     expect(measured.causes.equipment).toBeCloseTo(expected * 0.2, 2);
-  });
-
-  it("credits cleaning with dirt's share of the leakage only, and with nothing when dirt is not estimated (X46)", () => {
-    const heat = { ...base.heat, estimatedLossPercent: 6 };
-    const simulate = (basis: "cleaning_date" | "unknown", estimatedLossPercent: number) => {
-      const { simulations, profit } = evaluator.evaluate({ ...base, heat, soiling: { ...base.soiling, basis, estimatedLossPercent } });
-      return { ...simulations!, leakage: profit.maintenanceLeakageMonthlyIls, battery: (profit.headroomMonthlyIls * 12 * 0.3) / 12 };
-    };
-    const undated = simulate("unknown", 0);
-    expect(undated.actions).not.toContain("Cleaned Panels");
-    expect(undated.deltaMonthlyIls).toBe(Math.round(undated.battery));
-    const dirty = simulate("cleaning_date", 4);
-    expect(dirty.actions).toContain("Cleaned Panels");
-    expect(Math.abs(dirty.deltaMonthlyIls - (dirty.leakage * 0.4 + dirty.battery))).toBeLessThan(1);
   });
 });

@@ -1,5 +1,6 @@
 import { selfUseBasis, type SelfUse } from "../engine/loss.engine";
 import { Injectable, Logger } from "@nestjs/common";
+import { daytimeTemperature } from "../data-ingestion/daytime-temperature";
 import { daysSinceCleaning } from "./days-since-cleaning";
 import { EngineClientService } from "../integrations/engine/engine-client.service";
 import { AirQualityIngestionService } from "../data-ingestion/air-quality-ingestion.service";
@@ -139,7 +140,9 @@ export class DashboardService {
       // Use ingested data or safe fallbacks for engine call
       const weatherForEngine = weatherSnapshot
         ? {
-            temperature: weatherSnapshot.current.temperature,
+            temperature:
+              daytimeTemperature(weatherSnapshot.hourlyForecast, payload.timezone, new Date(generatedAt)) ??
+              weatherSnapshot.current.temperature,
             cloudCover: weatherSnapshot.current.cloudCover,
             windSpeed: weatherSnapshot.current.windSpeed,
             precipitation: weatherSnapshot.current.precipitation,

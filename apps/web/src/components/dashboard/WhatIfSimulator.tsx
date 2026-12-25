@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -7,77 +8,37 @@ import { ArrowRight, Battery, Sparkles, Zap } from "lucide-react";
 import { formatCurrency } from "@/lib/utils/formatters";
 import { useCurrency } from "@/hooks/use-currency";
 import { track } from "@/lib/analytics/client";
-
-interface SimulationParams {
-  cleaning: boolean;
-  battery: boolean;
-  automation: boolean;
-}
-
-/** Projected monthly profit for a toggle combination — kept pure so the
- *  analytics handler can compute the post-toggle delta before rendering. */
-function projectMonthly(
-  params: SimulationParams,
-  currentMonthlyIls: number,
-  cleaningRecoverableMonthlyIls: number,
-  headroomMonthlyIls: number,
-): number {
-  let after = currentMonthlyIls;
-  if (params.cleaning) after += cleaningRecoverableMonthlyIls;
-  if (params.battery) after += (headroomMonthlyIls * 12 * 0.3) / 12;
-  if (params.automation) after += (headroomMonthlyIls * 12 * 0.15) / 12;
-  return after;
-}
+import { whatIfMonthlyGain, type WhatIfToggle } from "@/lib/view-models/what-if";
 
 interface WhatIfSimulatorProps {
   currentMonthlyIls: number;
-  cleaningRecoverableMonthlyIls: number; // Potential from cleaning; 0 hides the toggle
-  headroomMonthlyIls: number; // Potential from battery/automation
+  cleaningRecoverableMonthlyIls: number; // 0 hides the toggle
+  shiftSavingsMonthlyIls: number; // From moving loads into solar hours; 0 hides the toggle
   className?: string;
 }
 
-export function WhatIfSimulator({ 
-  currentMonthlyIls, 
-  cleaningRecoverableMonthlyIls, 
-  headroomMonthlyIls,
-  className = "" 
+export function WhatIfSimulator({
+  currentMonthlyIls,
+  cleaningRecoverableMonthlyIls,
+  shiftSavingsMonthlyIls,
+  className = ""
 }: WhatIfSimulatorProps) {
-  const [params, setParams] = useState<SimulationParams>({
-    cleaning: false,
-    battery: false,
-    automation: false,
-  });
+  const [params, setParams] = useState<Record<WhatIfToggle, boolean>>({ cleaning: false, automation: false });
+  const gains = { cleaning: cleaningRecoverableMonthlyIls, automation: shiftSavingsMonthlyIls };
 
   // doc 02 §9 / doc 17 §3.4 — `whatif_toggle_change` { toggleId, value, deltaNis }.
-  const handleToggle = (toggleId: keyof SimulationParams) => {
+  const handleToggle = (toggleId: WhatIfToggle) => {
     const next = { ...params, [toggleId]: !params[toggleId] };
-    const nextDelta =
-      projectMonthly(next, currentMonthlyIls, cleaningRecoverableMonthlyIls, headroomMonthlyIls) -
-      currentMonthlyIls;
     track(
       "whatif_toggle_change",
-      { toggleId, value: next[toggleId], deltaNis: Math.round(nextDelta) },
+      { toggleId, value: next[toggleId], deltaNis: Math.round(whatIfMonthlyGain(gains, next)) },
       { surface: "dashboard" },
     );
     setParams(next);
   };
 
-  // Replicating the backend financial engine logic for instant local state preview
-  // Real deployment would hit an endpoint on toggle, but local gives instant 60fps UX.
-  const afterMonthlyIls = projectMonthly(
-    params,
-    currentMonthlyIls,
-    cleaningRecoverableMonthlyIls,
-    headroomMonthlyIls,
-  );
-  let hardwareCost = 0;
-  if (params.cleaning && cleaningRecoverableMonthlyIls > 0) hardwareCost += 400;
-  if (params.battery) hardwareCost += 15000;
-  if (params.automation) hardwareCost += 1200;
-
-  const deltaMonthly = afterMonthlyIls - currentMonthlyIls;
-  const yearlyGain = deltaMonthly * 12;
-  const roiYears = deltaMonthly > 0 ? (hardwareCost / yearlyGain).toFixed(1) : null;
+  const deltaMonthly = whatIfMonthlyGain(gains, params);
+  const afterMonthlyIls = currentMonthlyIls + deltaMonthly;
 
   const { currency, locale } = useCurrency();
   const money = (value: number) =>
@@ -94,7 +55,7 @@ export function WhatIfSimulator({
           </Badge>
         </div>
         <CardDescription className="text-slate-400">
-          Simulate the financial impact of upgrades and maintenance in real-time.
+          See what cleaning and shifting your use could add each month.
         </CardDescription>
       </CardHeader>
 
@@ -108,26 +69,30 @@ export function WhatIfSimulator({
             desc={`Recover ~${money(cleaningRecoverableMonthlyIls)}/mo in dust losses`}
             onToggle={() => handleToggle("cleaning")}
           />}
-          <ToggleRow 
-            active={params.battery}
-            icon={<Battery className="w-4 h-4" />}
-            title="Add 5kWh Battery" 
-            desc="Store lost exports for night-time use"
-            onToggle={() => handleToggle("battery")}
-          />
-          <ToggleRow 
+          {shiftSavingsMonthlyIls > 0 && <ToggleRow
             active={params.automation}
             icon={<Zap className="w-4 h-4" />}
-            title="Smart Home Connect" 
-            desc="Automate heavy loads to peak hours"
+            title="Shift use into solar hours"
+            desc={`Save up to ${money(shiftSavingsMonthlyIls)}/mo by running heavy appliances at midday`}
             onToggle={() => handleToggle("automation")}
-          />
+          />}
+          <Link
+            href="/upgrades"
+            className="flex items-center gap-3 p-3 rounded-lg border bg-slate-900 border-slate-800 hover:border-slate-700"
+          >
+            <span className="p-2 rounded-md bg-slate-800 text-slate-400"><Battery className="w-4 h-4" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-slate-300">Add a battery</span>
+              <span className="block text-sm text-slate-400">Compare sizes with your own price quote in Upgrade Studio</span>
+            </span>
+            <ArrowRight className="w-4 h-4 shrink-0 text-slate-400" />
+          </Link>
         </div>
 
         {/* Results Area */}
         <div className="p-5 bg-black/20 flex items-center justify-between">
           <div className="space-y-1">
-            <div className="text-sm font-medium text-slate-400">Current Profit</div>
+            <div className="text-sm font-medium text-slate-400">Current solar value</div>
             <div className="text-2xl font-bold text-slate-300">{money(currentMonthlyIls)}<span className="text-sm font-normal text-slate-500">/mo</span></div>
           </div>
           
@@ -142,11 +107,9 @@ export function WhatIfSimulator({
           </div>
         </div>
         
-        {/* ROI Info Bar */}
         {deltaMonthly > 0 && (
-          <div className="bg-emerald-950/30 text-emerald-300 p-3 text-sm flex items-center justify-between border-t border-emerald-900/40">
-            <span>Estimated Annual Gain: <strong>{money(yearlyGain)}</strong></span>
-            <span>Est. ROI: <strong>{roiYears} Years</strong></span>
+          <div className="bg-emerald-950/30 text-emerald-300 p-3 text-sm border-t border-emerald-900/40">
+            Estimated gain: <strong>{money(deltaMonthly * 12)}</strong> a year, before any costs
           </div>
         )}
       </CardContent>

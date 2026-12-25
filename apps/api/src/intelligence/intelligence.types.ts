@@ -101,14 +101,7 @@ export interface DashboardIntelligence {
   generatedAt: string;
   // Extended fields for detail views and engines
   lossBreakdown?: LossBreakdown | LossBreakdownFailure | null;
-  estimation?: any;
   engineRecommendations?: any;
-  simulations?: any;
-  debug?: {
-    expected: number;
-    estimated: number;
-    factors: any;
-  };
 }
 
 /**
@@ -189,7 +182,7 @@ export interface IntelligenceInput {
     estimatedSavingsIls: number;
     actions: string[];
   };
-  // Internal context for engines
+  // Inputs behind the numbers. Only weather, lossPeriod and actualKwh enter the loss (ADR-0019).
   engineContext?: {
     ghi?: number;
     cloudCover?: number;
@@ -208,6 +201,11 @@ export interface IntelligenceInput {
     /** Percent of production used on site; missing = the default share. */
     selfUsePercent?: number;
   };
+}
+
+/** `estimatedSavingsIls` is one day of shifted load; every screen shows a month of 30 days. */
+export function monthlyShiftSavings(dailySavingsIls: number): number {
+  return roundCurrency(dailySavingsIls * 30);
 }
 
 export function roundCurrency(value: number): number {

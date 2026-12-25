@@ -35,9 +35,11 @@ export function UsageWindowCard({ usageWindow, opportunities = [], siteId }: Usa
         </div>
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-          <div className="rounded-lg bg-emerald-500/10 px-3 py-1.5 text-emerald-600 dark:text-emerald-400">
-            <span className="font-semibold">{usageWindow.estimatedSavings}</span> max savings
-          </div>
+          {usageWindow.estimatedSavings ? (
+            <div className="rounded-lg bg-emerald-500/10 px-3 py-1.5 text-emerald-600 dark:text-emerald-400">
+              Save up to <span className="font-semibold">{usageWindow.estimatedSavings}</span>
+            </div>
+          ) : null}
           <div className="text-muted-foreground">
             Current score: <span className="font-medium text-foreground">{usageWindow.selfConsumptionScore}</span>
           </div>
@@ -97,18 +99,18 @@ export function UsageWindowCard({ usageWindow, opportunities = [], siteId }: Usa
 
       {/* Automation Opportunity Card or Placeholder CTA */}
       <div className="mt-6 border-t border-border/50 pt-4">
-        {opportunities.find(o => o.topic === "switcher") ? (
+        {usageWindow.estimatedSavingsMonthly > 0 && opportunities.find(o => o.topic === "switcher") ? (
           <MarketplaceActionCard
             title="Automate Heavy Appliances"
             cause="inefficient usage during peak hours"
-            monthlyLossIls={parseFloat(usageWindow.estimatedSavings.replace(/[^\d.]/g, '')) || 15}
+            monthlyLossIls={usageWindow.estimatedSavingsMonthly}
             type="automation"
             actionLabel="Explore Automation Solutions"
             payload={{
               siteId: siteId ?? "",
               sourceType: "automation_recommendation",
               title: "Automation Request from Usage Window",
-              estimatedValue: parseFloat(usageWindow.estimatedSavings.replace(/[^\d.]/g, '')) || undefined,
+              estimatedValue: usageWindow.estimatedSavingsMonthly,
             }}
           />
         ) : (

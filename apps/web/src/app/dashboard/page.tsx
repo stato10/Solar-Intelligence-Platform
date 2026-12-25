@@ -196,7 +196,6 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
   // A failed calculation arrives as { error: true }; treat it like no data.
   const lossBreakdown = usableLossBreakdown(dashboard?.intelligence?.lossBreakdown) ?? undefined;
-  const headroomMonthlyIls = dashboard?.intelligence?.profit?.headroomMonthlyIls ?? 0;
   const currentMonthlyIls = dashboard?.intelligence?.profit?.currentMonthlyIls ?? 0;
   // Monthly soiling + heat leakage. The loss card's total is one day (a
   // typical or a measured one), so it must not feed a "/mo" figure (X23).
@@ -217,7 +216,10 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   const renderStaleRibbon = shouldRenderStaleRibbon(substate);
   const isEstimated = shouldTagAsEstimated(substate);
   const isNoData = replaceHero; // legacy alias — kept to minimize churn.
-  const showLossInNow = systemState === "critical" || systemState === "warning";
+  // An estimate of no loss is not a finding, even when a storm warning makes the state critical.
+  const showLossInNow =
+    (systemState === "critical" || systemState === "warning") &&
+    !(lossBreakdown?.mode === "estimated" && lossBreakdown.totalLossKwh === 0);
   const decisionsByPriority = partitionDecisionsByPriority(
     aiInsights?.energyDecisions,
   );
@@ -313,7 +315,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
             performance={dashboardVm.performance}
             currentMonthlyIls={currentMonthlyIls}
             cleaningRecoverableMonthlyIls={cleaningRecoverable}
-            headroomMonthlyIls={headroomMonthlyIls}
+            shiftSavingsMonthlyIls={dashboardVm.usageWindow.estimatedSavingsMonthly}
             isEstimated={isEstimated}
             dimmed={replaceHero}
             substate={substate}

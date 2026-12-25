@@ -77,7 +77,7 @@ export function LossIntelligenceCard({ lossBreakdown, basisNote, className = "" 
           </div>
           <p className="text-sm text-muted-foreground pl-7">
             {mode === "forecast" && "Based heavily on historical PVGIS expectations."}
-            {mode === "estimated" && "Extrapolated from real-time regional weather physics."}
+            {mode === "estimated" && "A typical day, less today's estimated heat and dirt losses."}
             {mode === "real" && "Driven by live telemetry from your smart inverter."}
           </p>
         </div>

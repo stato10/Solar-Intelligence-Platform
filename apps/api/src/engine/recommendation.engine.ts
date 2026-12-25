@@ -1,6 +1,5 @@
 import { Injectable } from "@nestjs/common";
 import { LossBreakdown } from "./loss.engine";
-import { SimulationResult } from "./financial.engine";
 
 export interface EngineRecommendation {
   id: string;
@@ -16,7 +15,7 @@ export interface EngineRecommendation {
 export class RecommendationEngine {
   generateRecommendations(
     loss: LossBreakdown | null, 
-    financialImpact: SimulationResult | null,
+    shiftSavingsMonthlyIls: number,
     selfConsumptionScore: number,
     cleaningRecommended: boolean
   ): EngineRecommendation[] {
@@ -44,7 +43,7 @@ export class RecommendationEngine {
         type: "automation",
         title: "Shift Heavy Loads",
         message: "You are exporting too much power. Shift loads to peak solar hours.",
-        impactIls: financialImpact ? financialImpact.deltaMonthlyIls : 0,
+        impactIls: shiftSavingsMonthlyIls,
         confidence: "medium",
         actionMode: "simulate"
       });

@@ -109,6 +109,12 @@ in the PRs linked from those ADRs.
 | 41 | X62 | Security | The API sees every sign-in as coming from the web server, because the backend proxy drops the visitor's address. The limit of 10 sign-ins a minute is therefore shared by all visitors: one person can lock everybody out | web `api/backend/[...path]/route.ts`, `common/throttling.ts`, `TRUST_PROXY_HOPS` | 2 | 5 | 2 | **28** | Pass on a client address the web server can trust (from the host's proxy, never the visitor's own header), and count that hop in the API; must be done before going public |
 | 42 | X63 | Web | The active-site cookie survives sign-out. A new account in the same browser that skips setup sees the demo numbers as "Your system is running well", with no preview label | `SidebarUtilityZone.tsx` `handleSignOut`, `app/dashboard/page.tsx` | 2 | 3 | 1 | **25** | Clear `sip.activeSiteId` on sign-out and sign-up, and mark the page as "no site" whenever the demo data was used |
 | 43 | X64 | AI | Without an AI key the owner reads "Deterministic fallback cannot fully evaluate complex battery logic without OpenAI" | `ai-insights-fallback.service.ts` | 2 | 1 | 1 | **15** | Say it in the owner's words, or leave the card out |
+| 46 | X67 | Engine | Heat still uses the current hour's wind and dirt the current hour's rain, so both move a little during the day | `dashboard.service.ts`, `main.py` | 2 | 2 | 2 | **16** | Send the day's daylight wind and rain sum as separate inputs; the storm warning keeps the current values |
+| 47 | X68 | Engine | Heat loss is taken off a PVGIS expectation that already includes typical temperature losses, so part of it counts twice | `main.py` `compute_heat_module` | 3 | 3 | 3 | **18** | Count only heat above the month's typical temperature |
+| 48 | X69 | API | Open-Meteo's site-local hours are read in the server's time zone, so on a UTC server "current" weather in Israel is 2 to 3 hours off | `open-meteo-weather.provider.ts` `findCurrentHourIndex` | 3 | 3 | 1 | **30** | Convert with the answer's `utc_offset_seconds` |
+| 49 | X70 | Product | Marketplace demo items (some "placeholder") carry a "Verified" badge with fixed prices and gains | web `data/marketplace/*.json` | 4 | 5 | 2 | **36** | Label them as examples and drop the badge and gains until a real supplier is checked |
+| 50 | X71 | Security | The web proxy has no timeout or body limit, sign-out reports success when the token was not revoked, and `?substate=` works in production | web `api/backend/[...path]/route.ts`, `app/dashboard/page.tsx` | 2 | 3 | 1 | **25** | Abort signal and 1 MB limit; tell the owner when revocation failed; ignore the override in production |
+| 51 | X72 | Security | The password limit counts characters, but bcrypt reads 72 bytes, so in Hebrew only the first 36 letters count | `register.dto.ts` | 1 | 2 | 1 | **15** | Validate the UTF-8 byte length |
 
 **Watch** (no work until something changes; re-check weekly):
 - Final Israeli decision on the urban premium and on low-voltage PV regulation → update the
@@ -136,6 +142,9 @@ Small PRs that can run alongside feature work, in this order once #1–#3 merge:
 
 | ID | Item | PR |
 | --- | --- | --- |
+| — | The estimated loss of a typical day followed the current hour (3.6 kWh at noon, all 36.1 kWh at night). It is now the engine's dirt and heat loss ([ADR-0019](adr/0019-one-loss-model-for-a-typical-day.md)) | (this PR) |
+| — | The dashboard showed one day of shifting savings as a month (₪1 against ₪39 on Automation); three devices in a two-hour window got "14:00 – 14:00" | (this PR) |
+| — | The what-if simulator held its own costs in any currency and valued a battery by dirt and heat; it now adds only calculated gains and links to Upgrade Studio for a battery | (this PR) |
 | — | "Create free account" on the preview dashboard led to a page that does not exist (`/login`). It now opens the sign-up form; found by the first browser test (ADR-0018) | (this PR) |
 | — | A sign-in form sent before the page's script was ready put the password in the address, and so in history and logs | (this PR) |
 | X43 | A PVOutput answer that was cut short, or held only today, deleted stored readings; now each day is replaced only by an answer that covers it | (this PR) |
