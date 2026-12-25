@@ -51,6 +51,12 @@ const CHIP_CONFIG: Record<
     textClass: "text-amber-400",
     pulse: false,
   },
+  "awaiting-reading": {
+    label: "Estimated",
+    dotClass: "bg-amber-500",
+    textClass: "text-amber-400",
+    pulse: false,
+  },
   "no-site": {
     label: "No system yet",
     dotClass: "bg-slate-500",

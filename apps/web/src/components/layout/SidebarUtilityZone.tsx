@@ -88,14 +88,19 @@ export function SidebarUtilityZone() {
 
   // "live" = connected with fresh telemetry. Hide the Connect CTA there.
   const isLive = substate === "live";
-  const integrationLabel =
-    substate === "live"
+  // Signed in, but no dashboard has told this browser yet: claim nothing.
+  const isUnknown = substate === null && signedIn;
+  const integrationLabel = isUnknown
+    ? "View integrations"
+    : substate === "live"
       ? "All systems connected"
       : substate === "stale-telemetry"
         ? "1 integration needs attention"
         : substate === "never-synced"
-          ? "Awaiting first telemetry"
-          : "Not connected yet";
+          ? "No inverter connected"
+          : substate === "awaiting-reading"
+            ? "Awaiting first reading"
+            : "Not connected yet";
   const integrationTone =
     substate === "live"
       ? "text-emerald-400"
@@ -106,7 +111,7 @@ export function SidebarUtilityZone() {
   return (
     <div className="space-y-2 border-t border-slate-800/60 p-3">
       {/* 1. Connect System (conditional) */}
-      {!isLive ? (
+      {!isLive && !isUnknown ? (
         <Link
           href="/settings#system-configuration"
           onClick={() =>

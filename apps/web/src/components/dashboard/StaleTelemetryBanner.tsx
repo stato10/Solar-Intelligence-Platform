@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 interface StaleTelemetryBannerProps {
-  /** ISO timestamp of the last successful telemetry / aggregate generation. */
+  /** ISO timestamp of the last inverter reading. */
   lastSeenIso?: string;
   /** Where the "Troubleshoot" CTA routes. Defaults to integration settings. */
   reconnectHref?: string;

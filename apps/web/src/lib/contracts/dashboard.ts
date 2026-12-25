@@ -273,9 +273,9 @@ export interface DashboardAggregateData {
     selfUseSource?: "measured" | "owner" | "estimated" | "default";
   };
   /**
-   * Real inverter telemetry summary (Phase 9). Present only on the
-   * site-backed aggregate (`GET /dashboard/site/:siteId`) when the site
-   * has an inverter connection. Anonymous/demo aggregates omit it.
+   * Real inverter telemetry summary (Phase 9), on the site-backed aggregate
+   * (`GET /dashboard/site/:siteId`) only. `status` is null without an inverter
+   * connection. Missing on demo aggregates and when it could not be read.
    */
   telemetry?: {
     connected: boolean;

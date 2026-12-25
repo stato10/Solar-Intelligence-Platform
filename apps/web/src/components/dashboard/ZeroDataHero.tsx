@@ -8,9 +8,10 @@
  *
  *   - anonymous    → "See how much your solar could save you"   (→ sign up)
  *   - no-site      → "Add your first system"                    (→ add site)
- *   - never-synced → "Your inverter isn't talking to us yet"    (→ connect)
+ *   - never-synced → "Your inverter isn't connected yet"        (→ connect)
+ *   - awaiting-reading → "No reading has arrived yet"           (→ settings)
  *
- * All three variants render the same 4-step `OnboardingChecklist` so the
+ * All variants render the same 4-step `OnboardingChecklist` so the
  * user always sees where they are in the flow — what's done, what's next,
  * what still takes effort after the main CTA.
  *
@@ -51,6 +52,8 @@ interface ZeroDataHeroProps {
   ctaLabel?: string;
   /** Hide the onboarding checklist when embedding in a denser layout. */
   hideChecklist?: boolean;
+  /** The owner's site; the preview has none. */
+  siteName?: string;
 }
 
 // Per-substate default destination for the hero CTA.
@@ -58,6 +61,7 @@ const DEFAULT_CTA_HREF: Record<OnboardingSubstate, string> = {
   anonymous: "/auth?mode=register",
   "no-site": "/onboarding",
   "never-synced": "#connect",
+  "awaiting-reading": "/settings#integrations",
   "stale-telemetry": "/settings#integrations",
   live: "#",
 };
@@ -67,6 +71,7 @@ export function ZeroDataHero({
   ctaHref,
   ctaLabel,
   hideChecklist = false,
+  siteName,
 }: ZeroDataHeroProps) {
   const copy = SUBSTATE_COPY[substate];
   const href = ctaHref ?? DEFAULT_CTA_HREF[substate];
@@ -96,6 +101,9 @@ export function ZeroDataHero({
               <Glyph className="h-4 w-4" aria-hidden />
             </span>
             <EstimatedChip label={copy.eyebrow} />
+            {siteName ? (
+              <span className="min-w-0 truncate text-sm text-muted-foreground">Currently viewing: {siteName}</span>
+            ) : null}
           </div>
 
           <div className="space-y-2">

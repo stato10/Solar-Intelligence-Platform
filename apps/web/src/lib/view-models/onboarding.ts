@@ -3,22 +3,23 @@
  *
  * Spec-extension: docs/redesign/12-empty-states.md §3 (Zero-data experience).
  * The original spec treated "no-data" as a single binary state. In practice
- * the product has *five* distinct stages the UI must distinguish to feel
+ * the product has *six* distinct stages the UI must distinguish to feel
  * native instead of buggy:
  *
  *   A. anonymous       — no auth, no session (public marketing visit).
  *   B. no-site         — authenticated but hasn't added / selected a site.
- *   C. never-synced    — site exists, but the engine has never received real
- *                        telemetry (falls back to forecast mode).
+ *   C. never-synced    — site exists, but no inverter is connected to it.
+ *   C2. awaiting-reading — an inverter is connected, but none of its readings
+ *                        has arrived yet.
  *   D. stale-telemetry — site was live, but the last reading is > 24h old
  *                        (connector broke, sync stopped).
- *   E. live            — fresh real telemetry, everything is healthy.
+ *   E. live            — a connected inverter reported within the last 24h.
  *
  * Each substate deserves a different copy, a different CTA, and a different
  * level of dashboard disruption — the page composes three display layers
  * on top of the substate:
  *
- *   - Layer 1 — always-on sidebar status chip (A/B/C/D/E)
+ *   - Layer 1 — always-on sidebar status chip (all states)
  *   - Layer 2 — top ribbon for stale-telemetry (D only; non-destructive)
  *   - Layer 3 — ZeroDataHero + onboarding checklist (A/B/C; full replace)
  *
@@ -33,6 +34,7 @@ export type OnboardingSubstate =
   | "anonymous"
   | "no-site"
   | "never-synced"
+  | "awaiting-reading"
   | "stale-telemetry"
   | "live";
 
@@ -43,13 +45,13 @@ export interface OnboardingSignals {
   isAuthenticated?: boolean;
   /** `sip.activeSiteId` cookie value, or undefined when no site is selected. */
   activeSiteId?: string;
-  /** Engine calculation mode for the latest aggregate. */
-  mode?: "real" | "estimated" | "forecast";
   /**
-   * ISO timestamp of the last successful telemetry sync / aggregate
-   * generation. Used to drive the "stale" detection.
+   * The site the numbers on screen belong to. The preview's numbers replace the
+   * site's when the active-site cookie names a site this user cannot open.
    */
-  lastGeneratedAtIso?: string;
+  dataSiteId?: string;
+  /** The site's inverter: its connection and newest reading. Missing when the API could not tell. */
+  telemetry?: { status: string | null; lastReadingAt: string | null };
   /** Now, injected for testability. Defaults to `Date.now()` at call time. */
   nowMs?: number;
 }
@@ -57,14 +59,14 @@ export interface OnboardingSignals {
 // ---------------------------------------------------------------------------
 // Thresholds — single source of truth for the substate rules.
 // ---------------------------------------------------------------------------
-/** A system that hasn't reported within this window is treated as stale. */
+/** A system that hasn't reported within this window is treated as stale. Longer than any night. */
 export const STALE_TELEMETRY_THRESHOLD_MS = 24 * 60 * 60 * 1000; // 24h
 
 // ---------------------------------------------------------------------------
-// Detection — precedence: anonymous > no-site > never-synced > stale > live.
+// Detection — anonymous > no-site > never-synced > awaiting-reading > stale > live.
 // ---------------------------------------------------------------------------
 /**
- * Resolve the 5-value onboarding substate from the available signals.
+ * Resolve the onboarding substate from the available signals.
  *
  * Precedence is important and intentional:
  *   - Anonymous beats everything (no auth → marketing surface).
@@ -72,34 +74,25 @@ export const STALE_TELEMETRY_THRESHOLD_MS = 24 * 60 * 60 * 1000; // 24h
  *     flow, not a telemetry error).
  *   - Never-synced beats stale (no real reading ever → still a connect
  *     flow, not a reconnect flow).
- *   - Stale beats live (last sync > threshold → degraded, show ribbon).
- *   - Live is the terminal state.
+ *   - Stale beats live (last reading > threshold → degraded, show ribbon).
+ *   - Live needs proof: a connected inverter with a recent reading. A successful
+ *     calculation, or its timestamp, says nothing about the owner's inverter.
  */
 export function deriveOnboardingSubstate(
   signals: OnboardingSignals,
 ): OnboardingSubstate {
-  const { isAuthenticated, activeSiteId, mode, lastGeneratedAtIso } = signals;
+  const { isAuthenticated, activeSiteId, dataSiteId, telemetry } = signals;
 
   if (!isAuthenticated) return "anonymous";
-  if (!activeSiteId) return "no-site";
+  if (!activeSiteId || (dataSiteId && dataSiteId !== activeSiteId)) return "no-site";
 
-  // Forecast mode means the engine never received real hardware data for
-  // this site. Note: "estimated" mode (region weather extrapolation) still
-  // counts as a working pipeline — we only demote when there's truly no
-  // live reading to anchor on.
-  if (mode === "forecast") return "never-synced";
+  if (!telemetry?.status || telemetry.status === "disconnected") return "never-synced";
 
-  if (lastGeneratedAtIso) {
-    const generatedAt = Date.parse(lastGeneratedAtIso);
-    if (!Number.isNaN(generatedAt)) {
-      const now = signals.nowMs ?? Date.now();
-      if (now - generatedAt > STALE_TELEMETRY_THRESHOLD_MS) {
-        return "stale-telemetry";
-      }
-    }
-  }
+  const lastReadingAt = telemetry.lastReadingAt ? Date.parse(telemetry.lastReadingAt) : NaN;
+  if (Number.isNaN(lastReadingAt)) return "awaiting-reading";
 
-  return "live";
+  const now = signals.nowMs ?? Date.now();
+  return now - lastReadingAt > STALE_TELEMETRY_THRESHOLD_MS ? "stale-telemetry" : "live";
 }
 
 // ---------------------------------------------------------------------------
@@ -114,7 +107,8 @@ export function shouldReplaceHero(substate: OnboardingSubstate): boolean {
   return (
     substate === "anonymous" ||
     substate === "no-site" ||
-    substate === "never-synced"
+    substate === "never-synced" ||
+    substate === "awaiting-reading"
   );
 }
 
@@ -163,10 +157,17 @@ export const SUBSTATE_COPY: Record<OnboardingSubstate, SubstateCopy> = {
   },
   "never-synced": {
     eyebrow: "Estimated view",
-    headline: "Your inverter isn't talking to us yet.",
+    headline: "Your inverter isn't connected yet.",
     body: "Connect your inverter to switch from estimated values to real-time monitoring.",
     ctaLabel: "Connect your inverter",
     activeStepIndex: 2,
+  },
+  "awaiting-reading": {
+    eyebrow: "Estimated view",
+    headline: "Your inverter is connected. No reading has arrived yet.",
+    body: "These values are estimates until the first reading arrives. If it takes more than a day, check the connection.",
+    ctaLabel: "Check the connection",
+    activeStepIndex: 3,
   },
   "stale-telemetry": {
     eyebrow: "Live data paused",

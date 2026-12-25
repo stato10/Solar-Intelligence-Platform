@@ -67,7 +67,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   //
   //   anonymous       — no auth
   //   no-site         — auth but no site selected
-  //   never-synced    — site exists but engine mode is "forecast"
+  //   never-synced    — site exists but no inverter is connected
+  //   awaiting-reading — connected, no reading yet
   //   stale-telemetry — site was live but last reading > 24h old
   //   live            — fresh real telemetry
   //
@@ -103,12 +104,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     const naturalSubstate = deriveOnboardingSubstate({
       isAuthenticated: Boolean(accessToken),
       activeSiteId,
-      mode: dashboard?.intelligence?.lossBreakdown?.mode as
-        | "real"
-        | "estimated"
-        | "forecast"
-        | undefined,
-      lastGeneratedAtIso: dashboard?.generatedAt,
+      dataSiteId: dashboard.siteId,
+      telemetry: dashboard.telemetry,
     });
 
     // Apply QA overrides, preferring the explicit `?substate=...` param.
@@ -116,6 +113,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       forcedSubstate === "anonymous" ||
       forcedSubstate === "no-site" ||
       forcedSubstate === "never-synced" ||
+      forcedSubstate === "awaiting-reading" ||
       forcedSubstate === "stale-telemetry" ||
       forcedSubstate === "live"
     ) {
@@ -233,7 +231,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
   // Compact relative-time string for the sidebar chip detail slot.
   const staleDetail = substate === "stale-telemetry"
-    ? formatRelativeShort(dashboard?.generatedAt)
+    ? formatRelativeShort(dashboard?.telemetry?.lastReadingAt ?? undefined)
     : undefined;
 
   // ── Sidebar urgency badge counts (doc 09 §5) ─────────────────────────
@@ -252,7 +250,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       <OnboardingDialog />
       {/* Mirror the server-computed substate into a client cookie so the
           sidebar status chip shows the accurate state. */}
-      <SubstateBridge substate={substate} detail={staleDetail} />
+      <SubstateBridge substate={substate} siteId={dashboardVm.siteId} detail={staleDetail} />
       {/* Mirror nav-badge counts so sidebar urgency badges render on every
           page without an extra fetch. */}
       <NavBadgesBridge
@@ -280,16 +278,16 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
             {/* 0. Stale-telemetry ribbon — Layer 2 of progressive disclosure.
                  Non-destructive; the last-known dashboard stays visible below. */}
             {renderStaleRibbon ? (
-              <StaleTelemetryBanner lastSeenIso={dashboard?.generatedAt} />
+              <StaleTelemetryBanner lastSeenIso={dashboard?.telemetry?.lastReadingAt ?? undefined} />
             ) : null}
 
             {/* 1. Hero — swaps to ZeroDataHero for the hero-replacing substates
-                 (anonymous / no-site / never-synced). The stale-telemetry
+                 (anonymous / no-site / never-synced / awaiting-reading). The stale-telemetry
                  substate keeps the normal hero visible because the data below
                  it is still meaningful (it's the last-known state). */}
             <div className="flex flex-1 flex-col *:flex-1">
               {replaceHero ? (
-                <ZeroDataHero substate={substate} />
+                <ZeroDataHero substate={substate} siteName={dashboardVm.siteName} />
               ) : (
                 <HeroInsightCard
                   hero={dashboardVm.hero}
@@ -421,7 +419,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         className="mt-10 text-center text-sm text-muted-foreground/60"
         title={`Weather: ${dashboardVm.providers.weather} · Solar: ${dashboardVm.providers.solar} · Engine: ${dashboardVm.providers.engine}`}
       >
-        Live data · {dashboardVm.generatedAt}
+        {isEstimated ? "Estimated" : "Updated"} · {dashboardVm.generatedAt}
       </p>
     </div>
   );

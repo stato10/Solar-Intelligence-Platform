@@ -14,9 +14,9 @@
  *      writes out on every render — lets the sidebar show "Estimated",
  *      "Live data paused", or "Live" without hitting the API itself.
  *
- * If we have no mirrored signal, the chip falls back to the best cookie-
- * derived guess and lets the dashboard page correct it as soon as it
- * renders.
+ * Without a mirrored signal the chip shows only what the cookies prove
+ * ("anonymous", "no-site"). Whether a site is live is unknown until the
+ * dashboard renders, so nothing is shown rather than a guess.
  */
 
 import { useEffect, useState } from "react";
@@ -41,6 +41,7 @@ function isKnownSubstate(value: string | undefined): value is OnboardingSubstate
     value === "anonymous" ||
     value === "no-site" ||
     value === "never-synced" ||
+    value === "awaiting-reading" ||
     value === "stale-telemetry" ||
     value === "live"
   );
@@ -65,12 +66,13 @@ export function SidebarSystemStatus() {
         return;
       }
 
-      // Cold boot / non-dashboard page: make the best guess from cookies.
-      const guess = deriveOnboardingSubstate({
-        isAuthenticated: hasClientSession(),
-        activeSiteId,
-      });
-      setSubstate(guess);
+      // Cold boot / non-dashboard page: only the cookies are known.
+      const isAuthenticated = hasClientSession();
+      setSubstate(
+        isAuthenticated && activeSiteId
+          ? null
+          : deriveOnboardingSubstate({ isAuthenticated, activeSiteId }),
+      );
       setDetail(undefined);
     }
 
