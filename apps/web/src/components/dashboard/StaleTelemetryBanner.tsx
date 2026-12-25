@@ -5,8 +5,8 @@
  *
  * When a site was previously live but the last reading is older than the
  * stale threshold (default 24h), we deliberately *do not* replace the hero
- * — the user's last-known state is still valuable and replacing it would
- * feel punitive. Instead we render a non-destructive ribbon above the hero
+ * — the estimates and past readings are still valuable and replacing them
+ * would feel punitive. Instead we render a non-destructive ribbon above the hero
  * that:
  *
  *   - Tells them what happened ("We haven't heard from your system since …")
@@ -45,22 +45,22 @@ export function StaleTelemetryBanner({
       data-substate="stale-telemetry"
       className={cn(
         "relative flex flex-col gap-3 rounded-xl border border-amber-500/30",
-        "bg-amber-500/10 px-4 py-3 text-amber-100",
+        "bg-amber-500/10 px-4 py-3 text-foreground",
         "sm:flex-row sm:items-center sm:justify-between sm:gap-4",
         className,
       )}
     >
       <div className="flex min-w-0 items-start gap-3">
-        <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-500/20 text-amber-400">
+        <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400">
           <AlertTriangle className="h-4 w-4" aria-hidden />
         </span>
         <div className="min-w-0">
-          <p className="text-sm font-semibold leading-tight text-amber-100">
+          <p className="text-sm font-semibold leading-tight text-foreground">
             We haven&apos;t heard from your system
             {lastSeenLabel ? ` since ${lastSeenLabel}` : ""}.
           </p>
-          <p className="mt-0.5 text-sm leading-relaxed text-amber-200/80">
-            The numbers below show your last-known state. Reconnect to
+          <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
+            The numbers below are estimates until readings resume. Reconnect to
             resume live monitoring.
           </p>
         </div>
@@ -71,7 +71,7 @@ export function StaleTelemetryBanner({
           asChild
           size="sm"
           variant="outline"
-          className="border-amber-400/40 bg-amber-500/10 text-amber-100 hover:bg-amber-500/20 hover:text-amber-50"
+          className="border-amber-400/40 bg-amber-500/10 text-foreground hover:bg-amber-500/20"
         >
           <Link href={reconnectHref}>Troubleshoot connection</Link>
         </Button>

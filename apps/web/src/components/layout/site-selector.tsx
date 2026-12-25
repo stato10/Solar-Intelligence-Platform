@@ -257,7 +257,7 @@ export function SiteSelector({ onSwitchingChange }: SiteSelectorProps) {
                     {site.address}
                   </span>
                 </div>
-                {isActive ? (
+                {isActive && activeSubstate ? (
                   <span
                     className={cn(
                       "shrink-0 rounded-full border px-1.5 py-0.5 text-xs font-semibold",

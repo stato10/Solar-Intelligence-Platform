@@ -16,6 +16,8 @@ interface HeroInsightCardProps {
   opportunities?: MarketplaceOpportunity[];
   siteId?: string;
   siteName?: string;
+  /** Whether the inverter reported lately. Without it nothing proves that the system runs. */
+  isLive: boolean;
 }
 
 /**
@@ -66,7 +68,16 @@ type HeroCopy = {
  * Falls back gracefully to the hero's existing copy when a state-specific line
  * cannot be derived.
  */
-function deriveHeroCopy(hero: HeroInsightVm): HeroCopy {
+function deriveHeroCopy(hero: HeroInsightVm, isLive: boolean): HeroCopy {
+  if (!isLive && (hero.systemState === "healthy" || hero.systemState === "optimization")) {
+    return {
+      headline: "No large losses are estimated",
+      subHeadline: "This comes from the weather and your system's details, not from a recent inverter reading.",
+      showLossBlock: false,
+      showHeadroomBlock: hero.systemState === "optimization",
+      demoteCta: hero.systemState === "healthy",
+    };
+  }
   switch (hero.systemState) {
     case "critical":
       return {
@@ -113,10 +124,10 @@ function deriveHeroCopy(hero: HeroInsightVm): HeroCopy {
   }
 }
 
-export function HeroInsightCard({ hero, opportunities = [], siteId, siteName }: HeroInsightCardProps) {
+export function HeroInsightCard({ hero, opportunities = [], siteId, siteName, isLive }: HeroInsightCardProps) {
   const config = STATUS_CONFIG[hero.status];
   const StatusIcon = config.icon;
-  const copy = deriveHeroCopy(hero);
+  const copy = deriveHeroCopy(hero, isLive);
 
   const ctaBaseClass =
     "inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-medium transition-all duration-200";
@@ -146,7 +157,7 @@ export function HeroInsightCard({ hero, opportunities = [], siteId, siteName }: 
             className={cn("gap-1.5 border px-3 py-1", config.badgeClass)}
           >
             <StatusIcon className="h-3.5 w-3.5" />
-            {hero.statusLabel}
+            {!isLive && hero.status === "good" ? "Estimated" : hero.statusLabel}
           </Badge>
 
           {siteName && (
@@ -157,12 +168,12 @@ export function HeroInsightCard({ hero, opportunities = [], siteId, siteName }: 
         </div>
 
         {/* Headline */}
-        <h1 className="max-w-3xl text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl mt-2 text-white">
+        <h1 className="max-w-3xl text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl mt-2 text-foreground">
           {copy.headline}
         </h1>
 
         {/* Sub-headline */}
-        <p className="mt-4 max-w-2xl text-base text-slate-300 md:text-lg font-medium">
+        <p className="mt-4 max-w-2xl text-base text-muted-foreground md:text-lg font-medium">
           {copy.subHeadline}
         </p>
 

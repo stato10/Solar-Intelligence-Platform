@@ -1,7 +1,7 @@
-import type { AiInsightContractOutputV3, DashboardAggregateData } from "@/lib/contracts";
+import type { AiInsightContractOutputV3 } from "@/lib/contracts";
 import { fetchAiInsightsV3, type AiInsightsV3Context } from "@/lib/api/ai-insights";
 import { ApiHttpError } from "@/lib/api/client";
-import { SiteWithoutSystemError } from "@/lib/api/dashboard";
+import { SiteWithoutSystemError, type SessionDashboard } from "@/lib/api/dashboard";
 import { SiteWithoutSystemState } from "@/components/layout/SiteWithoutSystemState";
 import { getSessionCookies, getSessionDashboard, getSessionTariff } from "@/lib/api/session-data";
 import { fetchDeviceProfileBySite } from "@/lib/api/settings-persist";
@@ -14,6 +14,9 @@ import { deriveNavBadgeCounts } from "@/lib/view-models/nav-badges";
 import { partitionDecisionsByPriority } from "@/lib/view-models/energy-decisions";
 import {
   deriveOnboardingSubstate,
+  hasOwnSite,
+  isOnboardingSubstate,
+  needsInverter,
   shouldReplaceHero,
   shouldRenderStaleRibbon,
   shouldTagAsEstimated,
@@ -53,7 +56,7 @@ interface DashboardPageProps {
 }
 
 export default async function DashboardPage({ searchParams }: DashboardPageProps) {
-  let dashboard: DashboardAggregateData | null = null;
+  let dashboard: SessionDashboard | null = null;
   let dashboardVm: ReturnType<typeof toDashboardPageViewModel> | null = null;
   let errorMessage: string | null = null;
   let aiInsights: AiInsightContractOutputV3 | null = null;
@@ -62,15 +65,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   let accessToken: string | undefined;
   let activeSiteId: string | undefined;
   // --- Progressive-disclosure onboarding substate ---------------------------
-  // Spec: docs/redesign/12-empty-states.md §3 (see also
-  // lib/view-models/onboarding.ts for the full rules).
-  //
-  //   anonymous       — no auth
-  //   no-site         — auth but no site selected
-  //   never-synced    — site exists but no inverter is connected
-  //   awaiting-reading — connected, no reading yet
-  //   stale-telemetry — site was live but last reading > 24h old
-  //   live            — fresh real telemetry
+  // Spec: docs/redesign/12-empty-states.md §3; the states and their rules are in
+  // lib/view-models/onboarding.ts.
   //
   // QA overrides (non-prod only):
   //   ?nodata=1                   → force "never-synced"
@@ -102,21 +98,14 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
     // Detect the natural substate from signals the data layer gave us.
     const naturalSubstate = deriveOnboardingSubstate({
-      isAuthenticated: Boolean(accessToken),
+      isAuthenticated: Boolean(accessToken) && !dashboard.sessionExpired,
       activeSiteId,
       dataSiteId: dashboard.siteId,
       telemetry: dashboard.telemetry,
     });
 
     // Apply QA overrides, preferring the explicit `?substate=...` param.
-    if (
-      forcedSubstate === "anonymous" ||
-      forcedSubstate === "no-site" ||
-      forcedSubstate === "never-synced" ||
-      forcedSubstate === "awaiting-reading" ||
-      forcedSubstate === "stale-telemetry" ||
-      forcedSubstate === "live"
-    ) {
+    if (isOnboardingSubstate(forcedSubstate)) {
       substate = forcedSubstate;
     } else if (nodataForced) {
       substate = "never-synced";
@@ -124,10 +113,9 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       substate = naturalSubstate;
     }
 
-    // Tell the shared view-model to route the hero as `no-data` whenever
-    // we are in a substate that fully replaces the hero.
+    // The preview's losses say nothing about the owner's system.
     dashboardVm = toDashboardPageViewModel(dashboard, {
-      forceNoData: shouldReplaceHero(substate),
+      forceNoData: !hasOwnSite(substate),
     });
 
     // Profile + tariff in parallel; tariff is request-cached with layout.
@@ -200,7 +188,6 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   // typical or a measured one), so it must not feed a "/mo" figure (X23).
   const maintenanceLeakage = dashboard?.intelligence?.profit?.maintenanceLeakageMonthlyIls ?? 0;
   const cleaningRecoverable = dashboard ? cleaningRecoverableMonthly(dashboard, maintenanceLeakage) : 0;
-  const mode = lossBreakdown?.mode ?? "forecast";
 
   // --- Action lane routing (spec: docs/redesign/02-dashboard.md §8) ----------
   // Decisions are partitioned into Now / Recommended / Explore-later by
@@ -208,26 +195,25 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   // only joins the Now lane when the system is actively at risk — on a
   // healthy dashboard it would read as noise (spec 02 §6 "Modify").
   const systemState = dashboardVm.hero.systemState;
-  // `replaceHero` covers A/B/C substates — the hero is swapped for
-  // `ZeroDataHero`. `isEstimated` also includes the stale case for the
-  // right-panel dimming rule below.
+  // `replaceHero`: the hero is swapped for `ZeroDataHero`. `isEstimated` also
+  // covers the states that keep the hero but have no recent reading.
   const replaceHero = shouldReplaceHero(substate);
   const renderStaleRibbon = shouldRenderStaleRibbon(substate);
   const isEstimated = shouldTagAsEstimated(substate);
-  const isNoData = replaceHero; // legacy alias — kept to minimize churn.
+  const ownSite = hasOwnSite(substate);
   const showLossInNow = systemState === "critical" || systemState === "warning";
   const decisionsByPriority = partitionDecisionsByPriority(
     aiInsights?.energyDecisions,
   );
-  // In any hero-replacing substate, decision lanes are intentionally
-  // suppressed: every "action" would be based on forecasted / canned data
-  // and would read as noise next to the dominant onboarding CTA. Spec 12 §3.
+  // Over the preview's numbers the decision lanes are suppressed: every
+  // "action" would come from canned data. An owner without an inverter keeps
+  // them, as estimates for their own site. Spec 12 §3.
   const hasNowActions =
-    !replaceHero && (showLossInNow || decisionsByPriority.high.length > 0);
+    ownSite && (showLossInNow || decisionsByPriority.high.length > 0);
   const hasRecommendedActions =
-    !replaceHero && decisionsByPriority.medium.length > 0;
+    ownSite && decisionsByPriority.medium.length > 0;
   const hasExploreActions =
-    !replaceHero && decisionsByPriority.low.length > 0;
+    ownSite && decisionsByPriority.low.length > 0;
 
   // Compact relative-time string for the sidebar chip detail slot.
   const staleDetail = substate === "stale-telemetry"
@@ -243,7 +229,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
   const productionAlert = dashboard?.productionMonitoring?.alert;
 
-  const showHardwareCta = replaceHero || renderStaleRibbon || mode !== "real";
+  const showHardwareCta = needsInverter(substate);
 
   return (
     <div className="relative pb-12">
@@ -276,30 +262,34 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
             <UpgradeStudioCta />
 
             {/* 0. Stale-telemetry ribbon — Layer 2 of progressive disclosure.
-                 Non-destructive; the last-known dashboard stays visible below. */}
+                 Non-destructive; the dashboard stays visible below. */}
             {renderStaleRibbon ? (
               <StaleTelemetryBanner lastSeenIso={dashboard?.telemetry?.lastReadingAt ?? undefined} />
             ) : null}
 
             {/* 1. Hero — swaps to ZeroDataHero for the hero-replacing substates
-                 (anonymous / no-site / never-synced / awaiting-reading). The stale-telemetry
-                 substate keeps the normal hero visible because the data below
-                 it is still meaningful (it's the last-known state). */}
+                 (see shouldReplaceHero). The stale-telemetry substate keeps the
+                 normal hero, worded as an estimate. */}
             <div className="flex flex-1 flex-col *:flex-1">
               {replaceHero ? (
-                <ZeroDataHero substate={substate} siteName={dashboardVm.siteName} />
+                <ZeroDataHero
+                  substate={substate}
+                  siteName={dashboardVm.siteName}
+                  {...(dashboard?.sessionExpired ? { ctaHref: "/auth", ctaLabel: "Sign in again" } : {})}
+                />
               ) : (
                 <HeroInsightCard
                   hero={dashboardVm.hero}
                   opportunities={opportunities}
                   siteId={dashboardVm.siteId}
                   siteName={dashboardVm.siteName}
+                  isLive={substate === "live"}
                 />
               )}
             </div>
 
-            {/* Always present while unconnected; the destination of the
-                 zero-data hero, the loss card and the stale ribbon. */}
+            {/* Present while no inverter is connected; the destination of the
+                 zero-data hero's button. */}
             {showHardwareCta ? (
               <div id="connect" className="scroll-mt-24">
                 <HardwareConnectCta />
@@ -326,7 +316,11 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
             subtitle="Needs attention within 48 hours."
           >
             {showLossInNow ? (
-              <LossIntelligenceCard lossBreakdown={lossBreakdown} basisNote={moneyBasisNote(dashboard?.tariff)} />
+              <LossIntelligenceCard
+                lossBreakdown={lossBreakdown}
+                basisNote={moneyBasisNote(dashboard?.tariff)}
+                offerConnect={showHardwareCta}
+              />
             ) : null}
             {decisionsByPriority.high.map((decision) => (
               <EnergyDecisionInsightCard
@@ -403,10 +397,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         </section>
 
         {/* 6. AI deep-dive — collapsed by default, demoted below the fold.
-             Suppressed in zero-data: there is no real telemetry for the
-             engine to dive into, so the accordion would only advertise an
-             empty panel. */}
-        {!isNoData ? (
+             Suppressed over the preview's numbers. */}
+        {ownSite ? (
           <AiDeepDiveAccordion
             data={aiInsights as AiInsightContractOutputV3 | null}
             errorMessage={aiInsightsError}

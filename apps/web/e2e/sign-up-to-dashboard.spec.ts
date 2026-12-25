@@ -100,7 +100,7 @@ test("a visitor signs up, sets up a site, and finds it on the dashboard", async 
     await page.getByLabel(/^API key/).fill("demo");
     await page.getByRole("button", { name: "Verify and connect" }).click();
     await expect(page.getByRole("button", { name: "Disconnect inverter" })).toBeVisible();
-    // The first readings are fetched in the background.
+    await expect(page.getByText("No inverter connected")).toHaveCount(0);
     await expect(async () => {
       await page.goto("/dashboard");
       await expect(page.getByText("Your system is running well")).toBeVisible({ timeout: 2_000 });

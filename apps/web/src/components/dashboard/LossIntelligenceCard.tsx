@@ -13,10 +13,12 @@ interface LossIntelligenceCardProps {
   lossBreakdown?: IntelligenceLossBreakdown;
   /** Which self-use share the money is based on. */
   basisNote?: string | null;
+  /** Whether no inverter is connected yet; the button leads to the page's connect card. */
+  offerConnect?: boolean;
   className?: string;
 }
 
-export function LossIntelligenceCard({ lossBreakdown, basisNote, className = "" }: LossIntelligenceCardProps) {
+export function LossIntelligenceCard({ lossBreakdown, basisNote, offerConnect = false, className = "" }: LossIntelligenceCardProps) {
   const { currency, locale } = useCurrency();
 
   if (!lossBreakdown) {
@@ -112,9 +114,11 @@ export function LossIntelligenceCard({ lossBreakdown, basisNote, className = "" 
                 <p className="text-sm text-indigo-700 dark:text-indigo-300 font-medium tracking-wide">Confidence: {confidence.toUpperCase()}</p>
                 <div className="flex items-center justify-between mt-1">
                   <p className="text-sm font-bold text-indigo-700 dark:text-indigo-400">Measured production gives a more reliable figure</p>
-                  <a href="#connect" className="text-xs font-bold text-white bg-indigo-600 px-3 py-1 rounded-md hover:bg-indigo-500 transition-colors">
-                    Connect System
-                  </a>
+                  {offerConnect ? (
+                    <a href="#connect" className="text-xs font-bold text-white bg-indigo-600 px-3 py-1 rounded-md hover:bg-indigo-500 transition-colors">
+                      Connect System
+                    </a>
+                  ) : null}
                 </div>
               </div>
             )}

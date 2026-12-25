@@ -315,7 +315,7 @@ export class TelemetryService {
       this.prisma.telemetryReading.findFirst({
         where: { siteId, source: connection.vendor },
         orderBy: { timestamp: "desc" },
-        select: { timestamp: true }
+        select: { timestamp: true, intervalMinutes: true }
       }),
       this.prisma.telemetryReading.aggregate({
         where: { siteId, source: connection.vendor, timestamp: { gte: dayAgo } },
@@ -323,7 +323,11 @@ export class TelemetryService {
       })
     ]);
 
-    const lastReadingAt = latest?.timestamp ?? null;
+    // A reading is stored under its interval's start; it was taken at the end. A
+    // logger that uploads once a day sends one reading that starts at midnight.
+    const lastReadingAt = latest
+      ? new Date(Math.min(latest.timestamp.getTime() + latest.intervalMinutes * 60_000, Date.now()))
+      : null;
     return {
       connected: connection.status === "active",
       vendor: connection.vendor as InverterVendorId,

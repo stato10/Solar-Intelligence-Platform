@@ -22,6 +22,7 @@
 import { useEffect, useState } from "react";
 import {
   deriveOnboardingSubstate,
+  isOnboardingSubstate,
   type OnboardingSubstate,
 } from "@/lib/view-models/onboarding";
 import { SystemStatusChip } from "./SystemStatusChip";
@@ -36,17 +37,6 @@ function getCookie(name: string): string | undefined {
   return match ? decodeURIComponent(match[2]) : undefined;
 }
 
-function isKnownSubstate(value: string | undefined): value is OnboardingSubstate {
-  return (
-    value === "anonymous" ||
-    value === "no-site" ||
-    value === "never-synced" ||
-    value === "awaiting-reading" ||
-    value === "stale-telemetry" ||
-    value === "live"
-  );
-}
-
 export function SidebarSystemStatus() {
   const [substate, setSubstate] = useState<OnboardingSubstate | null>(null);
   const [detail, setDetail] = useState<string | undefined>(undefined);
@@ -57,7 +47,7 @@ export function SidebarSystemStatus() {
       const mirrored = getCookie(SUBSTATE_COOKIE);
       const mirroredDetail = getCookie(SUBSTATE_DETAIL_COOKIE);
 
-      if (isKnownSubstate(mirrored)) {
+      if (isOnboardingSubstate(mirrored)) {
         // Trust the server-written mirror when the dashboard has rendered at
         // least once — it has access to telemetry mode + staleness which we
         // cannot see from the client alone.

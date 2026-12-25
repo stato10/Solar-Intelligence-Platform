@@ -3,7 +3,7 @@
  *
  * Spec-extension: docs/redesign/12-empty-states.md §3 (Zero-data experience).
  * The original spec treated "no-data" as a single binary state. In practice
- * the product has *six* distinct stages the UI must distinguish to feel
+ * the product has several distinct stages the UI must distinguish to feel
  * native instead of buggy:
  *
  *   A. anonymous       — no auth, no session (public marketing visit).
@@ -11,6 +11,9 @@
  *   C. never-synced    — site exists, but no inverter is connected to it.
  *   C2. awaiting-reading — an inverter is connected, but none of its readings
  *                        has arrived yet.
+ *   C3. connection-error — an inverter is connected, but it could not be read
+ *                        and has no readings.
+ *   C4. connection-unknown — the API could not say whether one is connected.
  *   D. stale-telemetry — site was live, but the last reading is > 24h old
  *                        (connector broke, sync stopped).
  *   E. live            — a connected inverter reported within the last 24h.
@@ -21,7 +24,8 @@
  *
  *   - Layer 1 — always-on sidebar status chip (all states)
  *   - Layer 2 — top ribbon for stale-telemetry (D only; non-destructive)
- *   - Layer 3 — ZeroDataHero + onboarding checklist (A/B/C; full replace)
+ *   - Layer 3 — ZeroDataHero + onboarding checklist (A/B/C/C2/C3; replaces the
+ *               hero. The estimates below it stay once the site is the owner's)
  *
  * Keep this file pure (no React, no DOM) so it is safe to import from both
  * server components and tests.
@@ -30,13 +34,22 @@
 // ---------------------------------------------------------------------------
 // Public types
 // ---------------------------------------------------------------------------
-export type OnboardingSubstate =
-  | "anonymous"
-  | "no-site"
-  | "never-synced"
-  | "awaiting-reading"
-  | "stale-telemetry"
-  | "live";
+export const ONBOARDING_SUBSTATES = [
+  "anonymous",
+  "no-site",
+  "never-synced",
+  "awaiting-reading",
+  "connection-error",
+  "connection-unknown",
+  "stale-telemetry",
+  "live",
+] as const;
+
+export type OnboardingSubstate = (typeof ONBOARDING_SUBSTATES)[number];
+
+export function isOnboardingSubstate(value: string | null | undefined): value is OnboardingSubstate {
+  return (ONBOARDING_SUBSTATES as readonly (string | null | undefined)[]).includes(value);
+}
 
 /** Input signals the detector needs. All optional on purpose — callers from
  *  server components may not know every signal up front. */
@@ -63,7 +76,7 @@ export interface OnboardingSignals {
 export const STALE_TELEMETRY_THRESHOLD_MS = 24 * 60 * 60 * 1000; // 24h
 
 // ---------------------------------------------------------------------------
-// Detection — anonymous > no-site > never-synced > awaiting-reading > stale > live.
+// Detection — who is looking, then the connection, then its last reading.
 // ---------------------------------------------------------------------------
 /**
  * Resolve the onboarding substate from the available signals.
@@ -86,10 +99,13 @@ export function deriveOnboardingSubstate(
   if (!isAuthenticated) return "anonymous";
   if (!activeSiteId || (dataSiteId && dataSiteId !== activeSiteId)) return "no-site";
 
-  if (!telemetry?.status || telemetry.status === "disconnected") return "never-synced";
+  if (!telemetry) return "connection-unknown";
+  if (!telemetry.status || telemetry.status === "disconnected") return "never-synced";
 
   const lastReadingAt = telemetry.lastReadingAt ? Date.parse(telemetry.lastReadingAt) : NaN;
-  if (Number.isNaN(lastReadingAt)) return "awaiting-reading";
+  if (Number.isNaN(lastReadingAt)) {
+    return telemetry.status === "error" ? "connection-error" : "awaiting-reading";
+  }
 
   const now = signals.nowMs ?? Date.now();
   return now - lastReadingAt > STALE_TELEMETRY_THRESHOLD_MS ? "stale-telemetry" : "live";
@@ -108,8 +124,22 @@ export function shouldReplaceHero(substate: OnboardingSubstate): boolean {
     substate === "anonymous" ||
     substate === "no-site" ||
     substate === "never-synced" ||
-    substate === "awaiting-reading"
+    substate === "awaiting-reading" ||
+    substate === "connection-error"
   );
+}
+
+/**
+ * Whether the numbers are about the owner's own site. The preview's are not, so
+ * advice built on them (losses, decisions, AI) would be noise.
+ */
+export function hasOwnSite(substate: OnboardingSubstate): boolean {
+  return substate !== "anonymous" && substate !== "no-site";
+}
+
+/** Whether to ask for an inverter. Not when one is connected, or may be. */
+export function needsInverter(substate: OnboardingSubstate): boolean {
+  return !hasOwnSite(substate) || substate === "never-synced";
 }
 
 /** Whether the page should render the stale-telemetry ribbon (Layer 2). */
@@ -118,12 +148,11 @@ export function shouldRenderStaleRibbon(substate: OnboardingSubstate): boolean {
 }
 
 /**
- * Whether estimated/forecast chips should be applied to data cards. True
- * for A/B/C (all zero-data-ish states) and false for D (we still show
- * the last-known real numbers) and E.
+ * Whether estimated/forecast chips should be applied to data cards. Only a live
+ * site goes without: when readings stop, the numbers are still calculated today.
  */
 export function shouldTagAsEstimated(substate: OnboardingSubstate): boolean {
-  return shouldReplaceHero(substate);
+  return substate !== "live";
 }
 
 // ---------------------------------------------------------------------------
@@ -169,10 +198,24 @@ export const SUBSTATE_COPY: Record<OnboardingSubstate, SubstateCopy> = {
     ctaLabel: "Check the connection",
     activeStepIndex: 3,
   },
+  "connection-error": {
+    eyebrow: "Estimated view",
+    headline: "We can't read your inverter.",
+    body: "The connection was saved, but reading from it failed. These values are estimates until it works.",
+    ctaLabel: "Check the connection",
+    activeStepIndex: 2,
+  },
+  "connection-unknown": {
+    eyebrow: "Estimated view",
+    headline: "We couldn't check your inverter just now.",
+    body: "These values are estimates. Reload the page to try again.",
+    ctaLabel: "View integrations",
+    activeStepIndex: 2,
+  },
   "stale-telemetry": {
     eyebrow: "Live data paused",
     headline: "We haven't heard from your system in a while.",
-    body: "The dashboard is showing your last-known state. Reconnect to resume live monitoring.",
+    body: "The numbers are estimates until readings resume. Reconnect to resume live monitoring.",
     ctaLabel: "Troubleshoot connection",
     activeStepIndex: 3,
   },

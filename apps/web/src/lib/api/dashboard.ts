@@ -84,11 +84,17 @@ export class SiteWithoutSystemError extends Error {
   }
 }
 
+export type SessionDashboard = DashboardAggregateData & {
+  /** The preview's numbers, because the API no longer accepts this session. */
+  sessionExpired?: boolean;
+};
+
 export async function fetchDashboardForSession(
   activeSiteId?: string,
   accessToken?: string,
   geo?: GeoOverride
-): Promise<DashboardAggregateData> {
+): Promise<SessionDashboard> {
+  let sessionExpired = false;
   if (activeSiteId) {
     try {
       return await fetchDashboardBySiteId(activeSiteId, accessToken);
@@ -98,11 +104,13 @@ export async function fetchDashboardForSession(
       if (status !== 401 && status !== 403 && status !== 404) {
         throw error;
       }
+      sessionExpired = status === 401;
       // Stale session or foreign/deleted site — fall through to demo data.
     }
   }
   // Demo aggregate uses the visitor's real browser location when available.
-  return fetchDashboardAggregate(getDefaultDashboardAggregateRequest(geo));
+  const preview = await fetchDashboardAggregate(getDefaultDashboardAggregateRequest(geo));
+  return sessionExpired ? { ...preview, sessionExpired } : preview;
 }
 
 export async function fetchDashboardBySiteId(

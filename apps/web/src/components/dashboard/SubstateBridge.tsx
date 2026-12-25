@@ -19,7 +19,7 @@
 import { useEffect } from "react";
 import type { OnboardingSubstate } from "@/lib/view-models/onboarding";
 
-/** Forget the mirror: it describes a site that is no longer the active one. */
+/** Forget the mirror after switching site or changing its inverter; the next dashboard writes it again. */
 export function clearSubstateMirror() {
   document.cookie = "sip.substate=; path=/; max-age=0; samesite=lax";
   document.cookie = "sip.substateDetail=; path=/; max-age=0; samesite=lax";

@@ -40,7 +40,7 @@ export function DashboardCockpit({
       data-estimated={isEstimated ? "true" : undefined}
       data-substate={substate}
     >
-      <EstimatedSurface active={isEstimated}>
+      <EstimatedSurface active={isEstimated && !performance.measured}>
         <PerformanceStatsGrid performance={performance} />
       </EstimatedSurface>
 
