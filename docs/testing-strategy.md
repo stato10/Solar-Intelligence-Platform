@@ -36,7 +36,7 @@ document is the target strategy. Decided test stack for the API: [ADR-0008](adr/
 | Provider adapters (vendor JSON → normalized) | Contract with recorded fixtures | Jest | yes | ✗ |
 | Web view-models and contract parsing (Zod) | Unit | Vitest | yes | ✗ |
 | Web pages: loading / empty / error / success states | Component | Vitest + Testing Library | yes | ✗ |
-| Critical journeys | E2E | Playwright against a seeded stack | nightly / pre-release | ✗ |
+| Critical journeys | E2E | Playwright against the whole stack ([ADR-0018](adr/0018-browser-tests-whole-stack.md)) | yes | sign-up → onboarding → dashboard |
 | Live providers (PVGIS, Open-Meteo, OpenWeather, OpenCage) | Smoke | scripts | manual, pre-release | partial |
 
 ## Coverage targets
@@ -88,7 +88,30 @@ telemetry connections, `GET /dashboard/site/:siteId`:
 3. pytest for the engine alongside the golden tests (L3).
 4. Move the Python smoke scripts into Jest contract tests so they run in CI without a pre-started stack.
 5. Vitest for web view-models and page states.
-6. Playwright for 3–5 journeys, nightly.
+6. Playwright: sign-up to dashboard is covered; next are connecting an inverter and editing Settings.
+
+## Browser tests
+
+`apps/web/e2e` drives a real browser through production builds of the web app and the API, the
+engine and a real Postgres. A local stand-in answers for PVGIS, Open-Meteo and OpenCage, so no
+network or key is needed and the sun is the same in every run.
+
+```bash
+npm run build:api && npm run build:web     # the tests run the builds; rebuild after a change
+npx playwright install chromium            # once per machine
+npm run test:web:e2e                       # add `-- --ui` to watch
+```
+
+- Needs Postgres and the engine's Python packages. `E2E_DATABASE_URL` (default: database `sip_e2e` on
+  localhost, created and migrated by the run) and `E2E_PYTHON` (default `python`) change them.
+  `DATABASE_URL` and `.env` are never read, so development data and real keys stay out.
+- Uses its own ports (3101, 3102, 8101, 8102), so `npm run dev` can stay up.
+- Every test signs up its own owner. The API allows 10 sign-ups and sign-ins a minute from one address and
+  a full run uses 8, so extend a journey before adding an account.
+- Import `test` from `e2e/support/test.ts`: it also fails on page errors, on 5xx answers and on links to
+  pages that do not exist.
+- Money and energy are worked out by hand in the test, never copied from the screen.
+- When a run fails in CI, the `browser-test-report` artifact holds the screenshots and a trace.
 
 ## Conventions
 

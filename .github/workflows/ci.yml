@@ -177,6 +177,66 @@ jobs:
       - name: Forecast archive and CLI tests
         run: python -m unittest discover -s scripts/forecast_shadow/tests -v
 
+  e2e:
+    name: Browser tests (sign-up to dashboard)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: sip_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d sip_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: apps/engine/requirements.txt
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install engine dependencies
+        run: python -m pip install -r apps/engine/requirements.txt
+
+      - name: Install the test browser
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Build api
+        run: npm --workspace @sip/api run prisma:generate && npm run build:api
+
+      - name: Build web
+        run: npm run build:web
+
+      - name: Browser tests
+        run: npm run test:web:e2e
+
+      - name: Keep the report of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-test-report
+          path: |
+            apps/web/playwright-report/
+            apps/web/test-results/
+          retention-days: 7
+
   docker:
     name: Docker images (build)
     runs-on: ubuntu-latest

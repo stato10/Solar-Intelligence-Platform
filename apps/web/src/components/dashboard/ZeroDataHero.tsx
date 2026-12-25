@@ -40,7 +40,7 @@ interface ZeroDataHeroProps {
   /**
    * Where the primary CTA routes. Substate-specific defaults are used
    * when not provided:
-   *   - anonymous    → /login?intent=signup
+   *   - anonymous    → /auth?mode=register
    *   - no-site      → /onboarding
    *   - never-synced → #connect (deep-link to the existing connect CTA
    *                    that already lives in the right column)
@@ -55,7 +55,7 @@ interface ZeroDataHeroProps {
 
 // Per-substate default destination for the hero CTA.
 const DEFAULT_CTA_HREF: Record<OnboardingSubstate, string> = {
-  anonymous: "/login?intent=signup",
+  anonymous: "/auth?mode=register",
   "no-site": "/onboarding",
   "never-synced": "#connect",
   "stale-telemetry": "/settings#integrations",

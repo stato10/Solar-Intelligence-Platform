@@ -55,9 +55,9 @@ async function routeAfterAuth(
   }
 }
 
-export function AuthForm() {
+export function AuthForm({ initialMode = "login" }: { initialMode?: AuthMode }) {
   const router = useRouter();
-  const [mode, setMode] = useState<AuthMode>("login");
+  const [mode, setMode] = useState<AuthMode>(initialMode);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
