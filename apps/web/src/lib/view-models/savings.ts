@@ -1,4 +1,5 @@
 import { moneyBasisNote } from "./self-use";
+import { shiftSavings } from "./shift-savings";
 import type {
   DashboardAggregateData,
   DashboardRecommendation,
@@ -6,6 +7,7 @@ import type {
 } from "@/lib/contracts";
 import {
   formatCurrency,
+  formatMoneyPerPeriod,
   formatKwh,
   formatPercent,
   formatDate,
@@ -221,7 +223,7 @@ export function toSavingsPageViewModel(data: DashboardAggregateData): SavingsPag
     selfConsumption: {
       scoreText: formatScore(data.selfConsumption.selfConsumptionScore),
       scoreValue: data.selfConsumption.selfConsumptionScore,
-      estimatedSavingsText: formatCurrency(data.selfConsumption.estimatedSavingsIls, fmt),
+      estimatedSavingsText: formatMoneyPerPeriod(shiftSavings(data.selfConsumption.estimatedSavingsIls).monthly, "month", fmt),
       recommendedWindowText: formatTimeRange(
         data.selfConsumption.recommendedUsageWindow.start,
         data.selfConsumption.recommendedUsageWindow.end

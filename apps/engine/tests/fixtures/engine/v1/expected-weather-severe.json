@@ -73,8 +73,8 @@
       "start": "10:00",
       "end": "14:00"
     },
-    "self_consumption_score": 62.07,
-    "estimated_savings_ils": 0.57,
+    "self_consumption_score": 56.47,
+    "estimated_savings_ils": 0.37,
     "actions": [
       "Run boiler",
       "Run dishwasher",

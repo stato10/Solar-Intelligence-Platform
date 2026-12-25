@@ -233,7 +233,7 @@ export default async function SavingsPage() {
                 <span className="text-sm font-bold">{vm.selfConsumption.scoreText}</span>
               </div>
               <p className="mt-2 text-sm text-muted-foreground">
-                Estimated savings: <span className="font-medium">{vm.selfConsumption.estimatedSavingsText}</span>
+                Possible extra savings from shifting use: <span className="font-medium">{vm.selfConsumption.estimatedSavingsText}</span>
               </p>
             </div>
 

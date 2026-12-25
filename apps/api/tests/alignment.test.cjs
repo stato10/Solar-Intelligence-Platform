@@ -57,14 +57,13 @@ test('intelligence keeps zero measured and uses estimation only for missing or i
   const service = new IntelligenceEvaluatorService(
     { derive: () => ({}) }, { derive: () => ({ currentMonthlyIls: 0, headroomMonthlyIls: 0 }) },
     { derive: () => [] }, { derive: () => [] }, { derive: () => [] },
-    { estimate: () => ({ estimatedKwh: 7, factors: {} }) },
     { calculateLoss: (input) => { received = input; return null; } },
-    { simulate: () => [] }, { generateRecommendations: () => [] }
+    { generateRecommendations: () => [] }
   );
   for (const actualKwh of [0, 5, undefined, null, NaN, Infinity, -1]) {
     service.evaluate({
       benchmark: { expectedProductionKwh: 10 }, engineContext: { actualKwh }, selfConsumption: {},
-      soiling: { estimatedLossPercent: 0, cleaningRecommended: false }, heat: { estimatedLossPercent: 0 }
+      soiling: { estimatedLossPercent: 10, cleaningRecommended: false }, heat: { estimatedLossPercent: 20 }
     });
     const measured = actualKwh === 0 || actualKwh === 5;
     assert.equal(received.mode, measured ? 'real' : 'estimated');

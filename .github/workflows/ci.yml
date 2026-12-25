@@ -56,6 +56,9 @@ jobs:
       - name: Loss card tests
         run: node apps/web/tests/loss-card.mjs
 
+      - name: Shifted loads, their savings and windows
+        run: node apps/web/tests/shift-savings.mjs
+
       - name: Production alert tests
         run: node apps/web/tests/production-alert.mjs
 

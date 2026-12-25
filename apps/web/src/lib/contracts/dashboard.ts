@@ -178,10 +178,7 @@ export interface DashboardIntelligence {
   generatedAt: string;
   lossBreakdown?: IntelligenceLossBreakdown | IntelligenceLossBreakdownFailure | null;
   /** Extended engine payloads — not yet consumed by the web UI. */
-  estimation?: unknown;
   engineRecommendations?: unknown[];
-  simulations?: unknown;
-  debug?: unknown;
 }
 
 export interface DashboardAggregateData {

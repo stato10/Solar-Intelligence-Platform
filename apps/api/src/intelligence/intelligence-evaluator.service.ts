@@ -5,15 +5,14 @@ import {
   IntelligenceAlert,
   IntelligenceInput,
   IntelligenceSeverity,
-  LossBreakdownFailure
+  LossBreakdownFailure,
+  monthlyShiftSavings
 } from "./intelligence.types";
 import { MaintenanceIntelligenceService } from "./maintenance-intelligence.service";
 import { OpportunityEngineService } from "./opportunity-engine.service";
 import { ProfitLossService } from "./profit-loss.service";
 import { WeatherRiskService } from "./weather-risk.service";
-import { EstimatedProductionEngine } from "../engine/estimated-production.engine";
-import { LossEngine, selfUseRatio, type LossBreakdown, type WeatherBasis } from "../engine/loss.engine";
-import { FinancialEngine } from "../engine/financial.engine";
+import { LossEngine, clampRatio, selfUseRatio, type LossBreakdown, type WeatherBasis } from "../engine/loss.engine";
 import { RecommendationEngine } from "../engine/recommendation.engine";
 import { CalculationMode } from "../engine/calculation-mode";
 
@@ -33,9 +32,7 @@ export class IntelligenceEvaluatorService {
     private readonly maintenance: MaintenanceIntelligenceService,
     private readonly weather: WeatherRiskService,
     private readonly opportunities: OpportunityEngineService,
-    private readonly estimatedProductionEngine: EstimatedProductionEngine,
     private readonly lossEngine: LossEngine,
-    private readonly financialEngine: FinancialEngine,
     private readonly recommendationEngine: RecommendationEngine
   ) {}
 
@@ -56,51 +53,32 @@ export class IntelligenceEvaluatorService {
     // --- Native Engine Subsystem ---
     const expected = data.benchmark.expectedProductionKwh;
     
-    // Default safe context if not provided
-    const context = data.engineContext ?? {
-      ghi: 1000, cloudCover: 0, temperature: 25, pm10: 10, daysWithoutRain: 0
+    // A typical day without a reading: the expectation less the dirt and heat losses
+    // every other number on the dashboard uses. The expectation (PVGIS) already holds
+    // average clouds, and one hour's radiation says nothing about a day (ADR-0019).
+    const { soiling, heat } = data;
+    const estimatedKwh = expected * clampRatio(1 - (soiling.estimatedLossPercent + heat.estimatedLossPercent) / 100);
+    const lossFactors = {
+      radiation: 1,
+      cloud: 1,
+      temperature: 1 - heat.estimatedLossPercent / 100,
+      dust: 1,
+      soiling: 1 - soiling.estimatedLossPercent / 100
     };
-    
-    // 3. Estimated production
-    const dirtEstimated = data.soiling.basis !== "unknown";
-    const estimation = this.estimatedProductionEngine.estimate({
-      expectedKwh: expected,
-      ghi: context.ghi ?? 1000,
-      ghiClearSky: 1000, // standard assumption for MVP
-      cloudCoverPercent: context.cloudCover ?? 0,
-      maxTemperature: context.temperature ?? 25,
-      pm10: context.pm10 ?? 10,
-      daysWithoutRain: context.daysWithoutRain ?? 0,
-      dirtEstimated
-    });
 
-    // 4. Determine mode. A measured day (telemetry + that day's weather, ADR-0011)
+    // Determine mode. A measured day (telemetry + that day's weather, ADR-0011)
     // takes precedence for the loss calculation.
     const period = data.engineContext?.lossPeriod;
-    const hasActualProduction = typeof context.actualKwh === "number"
-      && Number.isFinite(context.actualKwh) && context.actualKwh >= 0;
+    const actualKwh = data.engineContext?.actualKwh;
+    const hasActualProduction = typeof actualKwh === "number" && Number.isFinite(actualKwh) && actualKwh >= 0;
     const mode: CalculationMode = period || hasActualProduction ? "real" : "estimated";
     const actualProduction = period
       ? period.actualKwh
-      : hasActualProduction ? context.actualKwh! : estimation.estimatedKwh;
-    let lossFactors = estimation.factors;
-    // The safe default context above is not an observation.
+      : hasActualProduction ? actualKwh! : estimatedKwh;
     let lossWeather: WeatherBasis = data.engineContext?.weather ?? { source: "defaulted", basis: "current_snapshot" };
     if (period) {
       // A measured day always comes with that day's observed weather (LossPeriodService).
       lossWeather = { source: "observed", basis: "period" };
-      lossFactors = this.estimatedProductionEngine.estimate({
-        expectedKwh: expected,
-        ghi: 1000, // the split uses the period's plane irradiance instead (ADR-0011)
-        ghiClearSky: 1000,
-        cloudCoverPercent: period.weather.cloudCoverPercent,
-        maxTemperature: period.weather.maxTemperatureC,
-        // Dust and soiling change over days, so today's values stand in for
-        // yesterday's; they only shape `causes`, not the split (ADR-0011).
-        pm10: context.pm10 ?? 10,
-        daysWithoutRain: context.daysWithoutRain ?? 0,
-        dirtEstimated
-      }).factors;
     }
 
     const tariffs: NonNullable<IntelligenceInput["engineTariff"]> = data.engineTariff ?? { importRate: 0.6, exportRate: 0.2 };
@@ -134,25 +112,10 @@ export class IntelligenceEvaluatorService {
     }
     const lossForEngines = lossBreakdown && !("error" in lossBreakdown) ? lossBreakdown : null;
 
-    // Multi-scenario engine providing local context for the Simulator
-    // Dirt's share of the monthly leakage: cleaning cannot recover heat losses (X46).
-    // The loss breakdown's total is one day (typical or measured), so it must
-    // not stand in for a month (X23).
-    const { soiling, heat } = data;
-    const modelledLoss = soiling.estimatedLossPercent + heat.estimatedLossPercent;
-    const cleaningGainMonthlyIls =
-      modelledLoss > 0 ? (profit.maintenanceLeakageMonthlyIls * soiling.estimatedLossPercent) / modelledLoss : 0;
-    const simulations = this.financialEngine.simulate(
-      profit.currentMonthlyIls,
-      cleaningGainMonthlyIls,
-      profit.headroomMonthlyIls * 12,
-      { cleaning: cleaningGainMonthlyIls > 0, battery: true, automation: false }
-    );
-
     // Single unified call mapping directly to structural actions
     const engineRecommendations = this.recommendationEngine.generateRecommendations(
       lossForEngines,
-      simulations,
+      monthlyShiftSavings(data.selfConsumption.estimatedSavingsIls),
       data.selfConsumption.selfConsumptionScore,
       data.soiling.cleaningRecommended
     );
@@ -165,14 +128,7 @@ export class IntelligenceEvaluatorService {
       generatedAt: data.generatedAt,
       // Extensions - Never breaking existing contracts:
       lossBreakdown,
-      estimation,
-      engineRecommendations,
-      simulations,
-      debug: {
-        expected,
-        estimated: estimation.estimatedKwh,
-        factors: estimation.factors
-      }
+      engineRecommendations
     };
   }
 

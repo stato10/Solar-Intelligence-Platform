@@ -7,6 +7,7 @@ import {
   type CurrencyCode,
 } from "@/lib/utils/formatters";
 import type { DashboardAggregateData } from "@/lib/contracts";
+import { shiftSavings } from "./shift-savings";
 
 // ---------------------------------------------------------------------------
 // Device target taxonomy — matches the conversion-flow `deviceTarget`
@@ -149,10 +150,11 @@ function deviceWindow(
   }
   const [sH] = solarStart.split(":").map((v) => parseInt(v, 10));
   const [eH] = solarEnd.split(":").map((v) => parseInt(v, 10));
-  const span = Math.max(1, eH - sH);
-  const chunk = Math.max(1, Math.round(span / total));
+  // Under an hour each: the devices share the whole window instead.
+  const chunk = Math.floor((eH - sH) / total);
+  if (!(chunk >= 1)) return { start: solarStart, end: solarEnd };
   const h0 = sH + idx * chunk;
-  const h1 = Math.min(eH, h0 + chunk);
+  const h1 = idx === total - 1 ? eH : h0 + chunk;
   const pad = (h: number) => `${String(h).padStart(2, "0")}:00`;
   return { start: pad(h0), end: pad(h1) };
 }
@@ -186,8 +188,7 @@ export function toAutomationPageViewModel(
 
   const sc = data.selfConsumption;
   const score = sc.selfConsumptionScore;
-  const monthlySavings = sc.estimatedSavingsIls * 30; // approx monthly
-  const yearlySavings = sc.estimatedSavingsIls * 365;
+  const { monthly: monthlySavings, yearly: yearlySavings } = shiftSavings(sc.estimatedSavingsIls);
   const confidence = confidenceFromScore(score);
 
   const devices: SmartDeviceRecommendationVm[] = [];

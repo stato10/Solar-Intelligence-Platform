@@ -46,7 +46,7 @@ npm run dev                              # web :3001, api :API_PORT, engine :800
 Checks (what CI runs, plus the smoke scripts):
 
 ```bash
-npm run lint:web && npm run build:web && node apps/web/tests/card-grid.mjs && node apps/web/tests/inverter-vendors.mjs && node apps/web/tests/onboarding-retry.mjs && node apps/web/tests/site-selector.mjs && node apps/web/tests/loss-card.mjs && node apps/web/tests/production-alert.mjs && node apps/web/tests/production-comparison.mjs && node apps/web/tests/batteries.mjs && node apps/web/tests/text-size.mjs
+npm run lint:web && npm run build:web && node apps/web/tests/card-grid.mjs && node apps/web/tests/inverter-vendors.mjs && node apps/web/tests/onboarding-retry.mjs && node apps/web/tests/site-selector.mjs && node apps/web/tests/loss-card.mjs && node apps/web/tests/shift-savings.mjs && node apps/web/tests/production-alert.mjs && node apps/web/tests/production-comparison.mjs && node apps/web/tests/batteries.mjs && node apps/web/tests/text-size.mjs
 npm --workspace @sip/api run prisma:generate && npm run lint:api && node --test apps/api/tests/alignment.test.cjs && npm run build:api   # lint:api = tsc --noEmit
 python -m py_compile apps/engine/src/main.py && python apps/engine/tests/run_golden.py
 # Browser tests, sign-up to dashboard (need Postgres and both builds; own ports and database, ADR-0018):
@@ -97,6 +97,7 @@ PVOutput simulator (`npm run sim:pvoutput`, `PVOUTPUT_API_BASE_URL=http://127.0.
 ### Engine (`apps/engine`)
 - Pure and deterministic: no network, no clock, no randomness. Same input → same output. ([ADR-0003](docs/adr/0003-deterministic-engine-ai-explains-only.md))
 - Every produced or lost kWh is valued once, through `split_energy_value`: used on site at the import rate, or sold at the export rate. The share used on site comes from `SelfUseService` in the API (meter, else the owner's figure, else an estimate; ADR-0016); the engine's 40 % is only for calls without one. Never a second constant. A rate of 0 is a price. Goldens repeat whatever the code did, so check money with hand-worked tests (`tests/test_financial_value.py`).
+- One model per number: a typical day's loss is the engine's dirt and heat loss (ADR-0019). Never derive a day's value from the current hour's weather, and never put a price, cost or gain factor of our own in the API or web.
 - Any calculation change updates or adds golden fixtures (`input-*.json` / `expected-*.json`) in the same PR.
 
 ### AI

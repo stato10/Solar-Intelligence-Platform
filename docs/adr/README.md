@@ -28,3 +28,4 @@ API ↔ engine or API ↔ web contract model; choosing or changing a deploy targ
 | [0016](0016-automatic-self-use-share.md) | The self-use share is calculated: metered, else estimated | Proposed |
 | [0017](0017-season-from-the-year-before.md) | A drop is judged against the same season a year earlier | Proposed |
 | [0018](0018-browser-tests-whole-stack.md) | Browser tests run the whole stack, with stand-ins only for outside providers | Proposed |
+| [0019](0019-one-loss-model-for-a-typical-day.md) | One loss model for a typical day, and no prices of our own | Proposed |
