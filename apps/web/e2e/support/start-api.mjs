@@ -1,26 +1,28 @@
 /* Migrates the end-to-end database (created if missing) and runs the built API
    the way production does, with the outside providers pointed at the stand-in. */
 import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { mkdtempSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { useOnlyEnv } from './process-env.mjs';
+import { restrictEnvTo } from './process-env.mjs';
 import { API_PORT, DATABASE_URL, ENGINE_URL, PROVIDERS_URL, WEB_URL } from './settings.mjs';
 
 const apiDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../api');
 const requireFromApi = createRequire(path.join(apiDir, 'package.json'));
 
-useOnlyEnv({
+restrictEnvTo({
   NODE_ENV: 'production',
   DATABASE_URL,
   API_PORT: String(API_PORT),
   ENGINE_BASE_URL: ENGINE_URL,
   CORS_ORIGINS: WEB_URL,
-  // Throwaway values for a stack that only listens on this machine.
-  JWT_SECRET: 'e2e-only-jwt-secret-e2e-only-jwt-secret',
-  TELEMETRY_ENCRYPTION_KEY: 'e2e-only-telemetry-key-e2e-only-telemetry',
+  // New for every run: the API listens on all interfaces, so a fixed value in the
+  // repository would let anyone on the same network sign their own token.
+  JWT_SECRET: randomBytes(32).toString('hex'),
+  TELEMETRY_ENCRYPTION_KEY: randomBytes(32).toString('hex'),
   // "real" = no silent fallback to the built-in mocks: the adapters themselves run.
   SOLAR_PROVIDER_MODE: 'real',
   GEOLOCATION_PROVIDER_MODE: 'real',

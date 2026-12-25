@@ -23,3 +23,14 @@ test("a refused sign-up or sign-in says why and lets no one in", async ({ page }
   await expect(page).toHaveURL(/\/auth$/);
   expect((await page.context().cookies()).map((cookie) => cookie.name)).not.toContain("sip.accessToken");
 });
+
+test.describe("before the page's script is ready", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("a password never ends up in the address", async ({ page }) => {
+    await page.goto("/auth");
+    const sent = page.waitForRequest((request) => request.isNavigationRequest());
+    await signIn(page, newOwner());
+    expect((await sent).url()).not.toContain("password");
+  });
+});

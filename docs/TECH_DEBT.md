@@ -137,6 +137,7 @@ Small PRs that can run alongside feature work, in this order once #1–#3 merge:
 | ID | Item | PR |
 | --- | --- | --- |
 | — | "Create free account" on the preview dashboard led to a page that does not exist (`/login`). It now opens the sign-up form; found by the first browser test (ADR-0018) | (this PR) |
+| — | A sign-in form sent before the page's script was ready put the password in the address, and so in history and logs | (this PR) |
 | X43 | A PVOutput answer that was cut short, or held only today, deleted stored readings; now each day is replaced only by an answer that covers it | (this PR) |
 | X44 | SolarEdge readings were never corrected and late uploads after an hour were lost; each sync now reads yesterday and today again and updates what changed | (this PR) |
 | X50 | Every money value assumed 70 % of production is used on site. The share now comes from the site's meter, or is estimated from the system size, with an optional figure of the owner's in Settings; the screens say which (ADR-0016) | (this PR) |

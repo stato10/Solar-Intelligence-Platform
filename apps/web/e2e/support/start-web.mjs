@@ -3,7 +3,7 @@ import { cpSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { useOnlyEnv } from './process-env.mjs';
+import { restrictEnvTo } from './process-env.mjs';
 import { API_URL, WEB_PORT } from './settings.mjs';
 
 const webDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -14,7 +14,7 @@ if (!existsSync(path.join(serverDir, 'server.js'))) {
 cpSync(path.join(webDir, '.next/static'), path.join(serverDir, '.next/static'), { recursive: true });
 cpSync(path.join(webDir, 'public'), path.join(serverDir, 'public'), { recursive: true });
 
-useOnlyEnv({
+restrictEnvTo({
   NODE_ENV: 'production',
   PORT: String(WEB_PORT),
   HOSTNAME: '127.0.0.1',

@@ -166,7 +166,9 @@ export function AuthForm({ initialMode = "login" }: { initialMode?: AuthMode }) 
         </Button>
       </div>
 
-      <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
+      {/* `method`: sent before the page's script is ready, the browser's default
+          (GET) would put the password in the address. */}
+      <form method="post" className="mt-6 space-y-4" onSubmit={handleSubmit}>
         {mode === "register" ? (
           <div className="space-y-2">
             <label htmlFor="fullName" className="text-sm font-medium">

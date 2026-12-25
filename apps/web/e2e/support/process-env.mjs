@@ -5,7 +5,7 @@ const SYSTEM_VARIABLES = [
 ];
 
 /** Replace this process's environment with the system variables plus `values`. */
-export function useOnlyEnv(values) {
+export function restrictEnvTo(values) {
   const system = Object.fromEntries(
     SYSTEM_VARIABLES.filter((name) => process.env[name] !== undefined).map((name) => [name, process.env[name]]),
   );
