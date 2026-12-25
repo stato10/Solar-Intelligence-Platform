@@ -22,6 +22,22 @@ export interface CamsDayRequest {
   timezone: string;
 }
 
+/** A run of whole UTC days, as the typical-year calculation asks for it (ADR-0020). */
+export interface CamsRangeRequest {
+  latitude: number;
+  longitude: number;
+  /** YYYY-MM-DD, UTC, both included. */
+  first: string;
+  last: string;
+}
+
+interface CamsJob extends CamsRangeRequest {
+  label: string;
+  maxBytes: number;
+  /** What to do with the hours; throwing marks the job failed, to be asked again later. */
+  finish: (hours: CamsHour[]) => Promise<void> | void;
+}
+
 type CacheEntry = { status: "ready"; hours: CamsHour[] } | { status: "failed"; retryAfter: number };
 
 /** ADS limit is 500 requests/user/day (2026-02); stay below it. */
@@ -42,6 +58,8 @@ const REJECTED_RETRY_MS = 24 * 60 * 60_000;
 const MAX_CONSECUTIVE_REJECTIONS = 3;
 /** Result files are a few kB for two days of hourly values. */
 const MAX_RESULT_BYTES = 1_000_000;
+/** Three years of hourly values are about 3.2 MB. */
+const MAX_RANGE_RESULT_BYTES = 8_000_000;
 const JOB_ID = /^[A-Za-z0-9-]{1,128}$/;
 /** Hosts the ADS result link may point to (ECMWF object store or ADS itself). */
 const RESULT_HOST_SUFFIXES = [".ecmwf.int", ".copernicus.eu"];
@@ -70,7 +88,7 @@ export class CamsIrradianceService implements OnModuleDestroy {
   private readonly apiKey: string;
   private readonly dailyBudget: number;
   private readonly cache = new Map<string, CacheEntry>();
-  private readonly queue = new Map<string, CamsDayRequest>();
+  private readonly queue = new Map<string, CamsJob>();
   private draining: Promise<void> | null = null;
   private inFlight: string | null = null;
   private stopped = false;
@@ -117,12 +135,43 @@ export class CamsIrradianceService implements OnModuleDestroy {
   request(request: CamsDayRequest): boolean {
     if (!this.enabled || !this.supports(request)) return false;
     const key = cacheKey(request);
+    const { first, last } = utcDatesForLocalDay(request.date, request.timezone);
+    return this.enqueue(key, {
+      label: request.date,
+      latitude: request.latitude,
+      longitude: request.longitude,
+      first,
+      last,
+      maxBytes: MAX_RESULT_BYTES,
+      finish: (hours) => {
+        if (hasDaylightGap(hours)) {
+          this.logger.warn(`CAMS has not processed all of ${request.date} yet; asking again later.`);
+          this.store(key, { status: "failed", retryAfter: this.now() + INCOMPLETE_RETRY_MS });
+        } else {
+          this.store(key, { status: "ready", hours });
+        }
+      }
+    });
+  }
+
+  /**
+   * Queue a background fetch of several years. The hours go to `use` once and
+   * are not kept in memory; the caller stores what it needs. Same answer as
+   * `request()`, and the same queue, budget and retry rules.
+   */
+  requestRange(range: CamsRangeRequest, use: (hours: CamsHour[]) => Promise<void>): boolean {
+    if (!this.enabled || !insideCamsCoverage(range.latitude, range.longitude)) return false;
+    const key = `range:${round4(range.latitude)}:${round4(range.longitude)}:${range.first}:${range.last}`;
+    return this.enqueue(key, { ...range, label: `${range.first} to ${range.last}`, maxBytes: MAX_RANGE_RESULT_BYTES, finish: use });
+  }
+
+  private enqueue(key: string, job: CamsJob): boolean {
     if (this.queue.has(key) || this.inFlight === key) return true;
     const entry = this.cache.get(key);
     if (entry?.status === "ready") return false;
     if (entry?.status === "failed" && entry.retryAfter > this.now()) return false;
     if (!this.hasBudget()) return false;
-    this.queue.set(key, request);
+    this.queue.set(key, job);
     void this.drain();
     return true;
   }
@@ -141,25 +190,19 @@ export class CamsIrradianceService implements OnModuleDestroy {
 
   private async work(): Promise<void> {
     while (this.queue.size > 0 && this.enabled) {
-      const [key, request] = this.queue.entries().next().value as [string, CamsDayRequest];
+      const [key, job] = this.queue.entries().next().value as [string, CamsJob];
       this.queue.delete(key);
       if (!this.takeBudget()) {
-        this.logger.warn("CAMS daily request budget spent; further days wait until tomorrow (UTC).");
+        this.logger.warn("CAMS daily request budget spent; further requests wait until tomorrow (UTC).");
         this.queue.clear();
         break;
       }
       this.inFlight = key;
       try {
-        const hours = await this.fetchDay(request);
-        if (hasDaylightGap(hours)) {
-          this.logger.warn(`CAMS has not processed all of ${request.date} yet; asking again later.`);
-          this.store(key, { status: "failed", retryAfter: this.now() + INCOMPLETE_RETRY_MS });
-        } else {
-          this.store(key, { status: "ready", hours });
-        }
+        await job.finish(await this.fetchHours(job));
       } catch (error) {
         const rejected = error instanceof CamsRequestRejected;
-        this.logger.warn(`CAMS irradiance unavailable for ${request.date}: ${describeError(error)}`);
+        this.logger.warn(`CAMS irradiance unavailable for ${job.label}: ${describeError(error)}`);
         this.store(key, { status: "failed", retryAfter: this.now() + (rejected ? REJECTED_RETRY_MS : FAILED_RETRY_MS) });
       } finally {
         this.inFlight = null;
@@ -190,9 +233,8 @@ export class CamsIrradianceService implements OnModuleDestroy {
     this.cache.set(key, entry);
   }
 
-  private async fetchDay(request: CamsDayRequest): Promise<CamsHour[]> {
-    const { first, last } = utcDatesForLocalDay(request.date, request.timezone);
-    const inputs = camsRequestInputs({ latitude: request.latitude, longitude: request.longitude, first, last });
+  private async fetchHours(job: CamsJob): Promise<CamsHour[]> {
+    const inputs = camsRequestInputs(job);
     const submitted = await this.call(`${this.baseUrl}/retrieve/v1/processes/${CAMS_DATASET}/execution`, {
       method: "POST",
       headers: { ...this.authHeaders(), "Content-Type": "application/json" },
@@ -239,7 +281,7 @@ export class CamsIrradianceService implements OnModuleDestroy {
     const sameHost = href.origin === new URL(this.baseUrl).origin;
     const file = await this.call(href.toString(), { method: "GET", headers: sameHost ? this.authHeaders() : {} });
     if (!file.ok) throw new Error(`CAMS result download failed (HTTP ${file.status}).`);
-    return parseCamsCsv(await readLimited(file, MAX_RESULT_BYTES));
+    return parseCamsCsv(await readLimited(file, job.maxBytes));
   }
 
   private authHeaders(): Record<string, string> {

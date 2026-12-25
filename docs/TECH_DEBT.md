@@ -115,6 +115,8 @@ in the PRs linked from those ADRs.
 | 49 | X70 | Product | Marketplace demo items (some "placeholder") carry a "Verified" badge with fixed prices and gains | web `data/marketplace/*.json` | 4 | 5 | 2 | **36** | Label them as examples and drop the badge and gains until a real supplier is checked |
 | 50 | X71 | Security | The web proxy has no timeout or body limit, sign-out reports success when the token was not revoked, and `?substate=` works in production | web `api/backend/[...path]/route.ts`, `app/dashboard/page.tsx` | 2 | 3 | 1 | **25** | Abort signal and 1 MB limit; tell the owner when revocation failed; ignore the override in production |
 | 51 | X72 | Security | The password limit counts characters, but bcrypt reads 72 bytes, so in Hebrew only the first 36 letters count | `register.dto.ts` | 1 | 2 | 1 | **15** | Validate the UTF-8 byte length |
+| 52 | X73 | Data | The expected production is not checked against real systems in Israel, nor the CAMS figure against PVGIS for the same roof (PVGIS was down), so no error margin can be shown ([ADR-0020](adr/0020-expected-production-when-pvgis-is-down.md)) | `pv-yield.ts` | 4 | 3 | 2 | **28** | Compare with PVGIS once it is back, and with PVOutput home systems in Israel |
+| 53 | X74 | API | Sites share one CAMS budget of 400 requests a day, and each new location can use one, so many new or moved sites during a PVGIS outage could use it up | `expected-production.service.ts` | 1 | 2 | 2 | **12** | Limit the locations one user can request per day |
 
 **Watch** (no work until something changes; re-check weekly):
 - Final Israeli decision on the urban premium and on low-voltage PV regulation → update the

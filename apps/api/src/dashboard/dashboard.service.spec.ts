@@ -6,14 +6,15 @@ describe("DashboardService cached snapshot", () => {
   const payload = { siteId: "s1", latitude: 32, longitude: 35, systemSizeKw: 10, timezone: "Asia/Jerusalem" };
 
   /** Counts provider calls; they answer nothing, so a rebuild ends in the snapshot fallback. */
-  function setup(storedTariff: unknown = resolveTariff(undefined)) {
+  function setup(storedTariff: unknown = resolveTariff(undefined), improvable = false) {
+    const canImprove = jest.fn().mockResolvedValue(improvable);
     const ingestWeather = jest.fn().mockResolvedValue(null);
     const service = new DashboardService(
       {} as never,
       { getCurrentSnapshot: jest.fn().mockResolvedValue({ fetchedAt, aggregateJson: { siteId: "s1", tariff: storedTariff } }) } as never,
       new FreshnessPolicyService(),
       { ingestWeather } as never,
-      { ingestSolarBaseline: jest.fn().mockResolvedValue(null) } as never,
+      { ingestSolarBaseline: jest.fn().mockResolvedValue(null), canImprove } as never,
       { ingestAirQuality: jest.fn().mockResolvedValue(null) } as never,
       {} as never,
       { forSite: jest.fn().mockResolvedValue(null) } as never
@@ -52,6 +53,12 @@ describe("DashboardService cached snapshot", () => {
     expect(await rebuilds(undefined)).toBe(1);
     // A meter now confirms the same 40 %: the note on the screen changes.
     expect(await rebuilds(resolveTariff(tariff, { selfUsePercent: 40, selfUseSource: "measured" }))).toBe(1);
+  });
+
+  it("rebuilds at once when the rough expected production can be replaced (ADR-0020)", async () => {
+    const { service, ingestWeather } = setup(resolveTariff(undefined), true);
+    await service.aggregate(payload, undefined, { persistence: "site" }).catch(() => undefined);
+    expect(ingestWeather).toHaveBeenCalledTimes(1);
   });
 
   it("rebuilds after the owner edits the system, such as the cleaning date (X46)", async () => {

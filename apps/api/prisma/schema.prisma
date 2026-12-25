@@ -71,6 +71,7 @@ model Site {
   batteries          Battery[]
   dayPerformances    SiteDayPerformance[]
   dayExports         SiteDayExport[]
+  expectedProduction SiteExpectedProduction?
   productionAlerts   ProductionAlert[]
 
   @@index([userId])
@@ -371,6 +372,28 @@ model SiteDayExport {
   createdAt  DateTime       @default(now())
 
   @@unique([siteId, source, date])
+}
+
+// The last expected production PVGIS gave for a site (ADR-0020), so an outage
+// does not change the owner's numbers. Valid only for the same `inputsKey`.
+model SiteExpectedProduction {
+  siteId             String   @id
+  site               Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  inputsKey          String
+  source             String
+  expectedDailyKwh   Float
+  expectedMonthlyKwh Float
+  fetchedAt          DateTime
+}
+
+// Average sun, air temperature and wind per month and UTC hour in one map cell
+// of 0.05 degrees (ADR-0020). Holds no site or owner; sites in a cell share it.
+model SolarClimate {
+  cell      String   @id
+  firstYear Int
+  lastYear  Int
+  slots     Json
+  createdAt DateTime @default(now())
 }
 
 model SiteMonthlySummary {

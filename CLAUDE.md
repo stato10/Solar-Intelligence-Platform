@@ -90,6 +90,7 @@ PVOutput simulator (`npm run sim:pvoutput`, `PVOUTPUT_API_BASE_URL=http://127.0.
 - Filtering, pagination and ordering happen in the Prisma query (`where`/`skip`/`take`/`orderBy`), never in JS after loading a table.
 - Every schema change ships with a migration from `prisma migrate dev`. Never `db push` against a shared DB. ([ADR-0004](docs/adr/0004-postgresql-prisma-migrations.md))
 - External APIs only through a provider interface + orchestrator, with timeouts and a fallback. ([ADR-0005](docs/adr/0005-provider-adapters-with-fallback.md))
+- Expected production goes through `SolarIngestionService` only: PVGIS, its stored answer, CAMS, then the rough size-based estimate, which screens must call rough. Pass `siteBacked` only after an ownership check. ([ADR-0020](docs/adr/0020-expected-production-when-pvgis-is-down.md))
 - Errors returned to clients are generic (e.g. 502 for an upstream failure). Details go to logs only.
 - Config comes from env through `src/config`. In production, a missing required secret must fail startup, never fall back to a default.
 - Money: use `Decimal` for new money/tariff fields (existing `Float` fields are tracked as debt D2).

@@ -1,7 +1,10 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { SOLAR_PROVIDER_TOKEN } from "../integrations/providers/common/provider.tokens";
-import { SolarProvider, SolarForecastInput } from "../integrations/providers/contracts/solar-provider.interface";
-import { ProviderNormalizerService } from "./provider-normalizer.service";
+import { SolarForecastInput, SolarForecastOutput, SolarProvider } from "../integrations/providers/contracts/solar-provider.interface";
+import { describeError } from "../common/describe-error";
+import { ProviderSelectionService } from "../integrations/providers/strategy/provider-selection.service";
+import { ExpectedProductionService } from "./expected-production.service";
+import { FreshnessPolicyService } from "./freshness-policy.service";
 
 /**
  * Monthly solar profile entry from PVGIS — kWh data for a specific month.
@@ -27,52 +30,87 @@ export interface CanonicalSolarBaseline {
   peakWindowEnd: string;
 }
 
+type Expectation = Pick<SolarForecastOutput, "source" | "expectedDailyKwh" | "expectedMonthlyKwh"> &
+  Partial<Pick<SolarForecastOutput, "peakWindowStart" | "peakWindowEnd">>;
+
+const isPvgis = (source: string) => /^PVGIS_V/i.test(source);
+
+/** Calculated for the site's place and panels: not the mock or a size-based fallback. */
+export function isModelledExpectation(source: unknown): boolean {
+  return typeof source === "string" && /^(PVGIS_V|CAMS_)/i.test(source);
+}
+
 @Injectable()
 export class SolarIngestionService {
   private readonly logger = new Logger(SolarIngestionService.name);
 
   constructor(
     @Inject(SOLAR_PROVIDER_TOKEN) private readonly solarProvider: SolarProvider,
-    private readonly normalizer: ProviderNormalizerService
+    private readonly selection: ProviderSelectionService,
+    private readonly expected: ExpectedProductionService,
+    private readonly freshness: FreshnessPolicyService
   ) {}
 
   /**
-   * Fetches baseline generation data from PVGIS or the configured solar provider chain.
-   * Extracts the full 12-month profile when available for month-aware deviation scoring.
+   * Expected production of a typical day (ADR-0020), from the first that has it:
+   * 1. PVGIS, or for an owner's site its answer of the last 30 days.
+   * 2. PVGIS did not answer: its older answer for the same system.
+   * 3. A typical day calculated from CAMS satellite data.
+   * 4. The rough size-based estimate of the mock provider, when it is allowed.
+   * Null when there is nothing; the caller decides what to do then.
    *
-   * Returns null if all providers fail — caller decides fallback strategy.
+   * `siteBacked` means the caller checked that the site exists and who owns it.
+   * Without it nothing is read, stored or requested from CAMS.
    */
-  async ingestSolarBaseline(input: SolarForecastInput): Promise<CanonicalSolarBaseline | null> {
+  async ingestSolarBaseline(
+    input: SolarForecastInput,
+    options: { siteBacked?: boolean } = {}
+  ): Promise<CanonicalSolarBaseline | null> {
+    const useStore = options.siteBacked === true && this.usesPvgis();
+    const last = useStore ? await this.expected.lastAnswer(input) : null;
+    if (last && this.freshness.isFresh(last.fetchedAt, "solar_baseline")) return this.toBaseline(input.siteId, last);
+
+    const answer = await this.askProviders(input);
+    if (!useStore) return answer && this.toBaseline(input.siteId, answer);
+    if (answer && isPvgis(answer.source)) {
+      await this.expected.remember(input, answer);
+      return this.toBaseline(input.siteId, answer);
+    }
+    const standIn = last ?? (await this.expected.fromCams(input)) ?? answer;
+    return standIn && this.toBaseline(input.siteId, standIn);
+  }
+
+  /** Whether a rough estimate from this source can now be replaced by the CAMS one. */
+  async canImprove(source: unknown, at: { latitude: number; longitude: number }): Promise<boolean> {
+    return !isModelledExpectation(source) && this.usesPvgis() && (await this.expected.hasClimate(at));
+  }
+
+  /** SOLAR_PROVIDER_MODE=mock asks for made-up data, so nothing real may replace it. */
+  private usesPvgis(): boolean {
+    return this.selection.getSolarProviderChain().includes("pvgis");
+  }
+
+  private async askProviders(input: SolarForecastInput): Promise<SolarForecastOutput | null> {
     try {
-      this.logger.log(
-        `Ingesting solar baseline for site ${input.siteId} (System: ${input.systemSizeKw}kW, Loss: ${input.lossPercent}%)`
-      );
-
-      const rawPayload = await this.solarProvider.getForecast(input);
-
-      // The PVGIS provider already returns aggregated values.
-      // We build the canonical baseline with monthly profile if available.
-      const baseline: CanonicalSolarBaseline = {
-        siteId: input.siteId,
-        expectedDailyKwh: rawPayload.expectedDailyKwh,
-        expectedWeeklyKwh: rawPayload.expectedWeeklyKwh,
-        expectedMonthlyKwh: rawPayload.expectedMonthlyKwh,
-        monthlyProfile: this.buildMonthlyProfile(rawPayload.expectedDailyKwh, rawPayload.expectedMonthlyKwh),
-        yearlyEstimate: rawPayload.expectedMonthlyKwh * 12,
-        source: rawPayload.source || "pvgis",
-        peakWindowStart: rawPayload.peakWindowStart || "10:00",
-        peakWindowEnd: rawPayload.peakWindowEnd || "15:00"
-      };
-
-      return baseline;
+      return await this.solarProvider.getForecast(input);
     } catch (error) {
-      this.logger.error(
-        `Solar baseline ingestion failed for site ${input.siteId}: ${
-          error instanceof Error ? error.message : "unknown error"
-        }`
-      );
+      this.logger.error(`Solar baseline ingestion failed for site ${input.siteId}: ${describeError(error)}`);
       return null;
     }
+  }
+
+  private toBaseline(siteId: string, answer: Expectation): CanonicalSolarBaseline {
+    return {
+      siteId,
+      expectedDailyKwh: answer.expectedDailyKwh,
+      expectedWeeklyKwh: Number((answer.expectedDailyKwh * 7).toFixed(2)),
+      expectedMonthlyKwh: answer.expectedMonthlyKwh,
+      monthlyProfile: this.buildMonthlyProfile(answer.expectedDailyKwh, answer.expectedMonthlyKwh),
+      yearlyEstimate: answer.expectedMonthlyKwh * 12,
+      source: answer.source || "pvgis",
+      peakWindowStart: answer.peakWindowStart || "10:00",
+      peakWindowEnd: answer.peakWindowEnd || "15:00"
+    };
   }
 
   /**

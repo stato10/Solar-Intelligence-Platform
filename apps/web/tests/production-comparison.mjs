@@ -49,4 +49,12 @@ assert.doesNotMatch(high.insight, /match/);
 assert.equal(productionComparison(day(4, {attribution: {available: false, reason: 'weather_unknown'}})).measured, false);
 assert.equal(productionComparison({benchmark, soiling, intelligence: {lossBreakdown: {error: true, message: '', mode: 'forecast'}}}).measured, false);
 
+// ADR-0020: a rough expected figure says so, CAMS is credited, PVGIS needs nothing.
+const from = (solar, extra) => productionComparison({benchmark, soiling, providers: {solar}, ...extra}).insight;
+assert.equal(from('PVGIS_V5_3'), estimated.insight);
+for (const rough of ['PVGIS_MOCK', 'fallback']) assert.match(from(rough), /rough one for now/);
+assert.match(from('CAMS_2023_2025'), /Copernicus Atmosphere Monitoring Service information 2023–2025\.$/);
+assert.match(from('CAMS_2023_2025', {intelligence: day(4).intelligence}), /Copernicus/, 'a measured day is compared with it too');
+assert.doesNotMatch(from('CAMS_2023_2025'), /rough/);
+
 console.log('production comparison tests: ok');

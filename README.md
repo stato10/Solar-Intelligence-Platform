@@ -51,7 +51,7 @@ deterministic outputs for human-readable explanations.
   production, soiling, heat, risk, opportunity, and financial outputs from a single
   versioned input payload.
 - **Multi-provider orchestration** — pluggable solar/weather/geolocation adapters
-  with explicit fallback chains (PVGIS → engine fallback, Open-Meteo ↔ OpenWeather,
+  with explicit fallback chains (PVGIS → its stored answer → CAMS → size-based estimate, Open-Meteo ↔ OpenWeather,
   OpenCage geocoding).
 - **Recommendation router** — converts deterministic engine output into prioritized
   user actions (alerts, opportunities, maintenance, finance).

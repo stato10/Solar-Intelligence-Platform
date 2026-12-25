@@ -129,6 +129,9 @@ JSON shape; the PR that added the simulator was checked end to end that way.
 
 ## CAMS satellite irradiance (optional, ADR-0013)
 
+With a key, CAMS also stands in for PVGIS when that is down (ADR-0020): the first dashboard load shows a rough
+expected figure and starts a job of a minute or two; reload after it to see the figure for the site's location.
+
 1. Register at [ads.atmosphere.copernicus.eu](https://ads.atmosphere.copernicus.eu), open the
    dataset "CAMS solar radiation time-series", tab *Download*, and accept the CC-BY licence at the
    bottom of the form (the API refuses requests until this is done once in the web form).
