@@ -330,7 +330,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
             subtitle="Needs attention within 48 hours."
           >
             {showLossInNow ? (
-              <LossIntelligenceCard lossBreakdown={lossBreakdown} basisNote={moneyBasisNote(dashboard?.tariff)} />
+              <LossIntelligenceCard demo={isDemoMode()} lossBreakdown={lossBreakdown} basisNote={moneyBasisNote(dashboard?.tariff)} />
             ) : null}
             {decisionsByPriority.high.map((decision) => (
               <EnergyDecisionInsightCard

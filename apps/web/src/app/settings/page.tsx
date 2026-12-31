@@ -190,6 +190,7 @@ function inverterConnectionDetail(connection: InverterConnection): string {
   if (connection.status === "error") {
     return connection.lastError ?? "Last sync failed — check the API key.";
   }
+  if (isDemoMode()) return "Simulated inverter · test data";
   if (connection.lastSyncAt) {
     return `Live telemetry · synced ${new Date(connection.lastSyncAt).toLocaleString()}`;
   }

@@ -171,7 +171,7 @@ export function HeroInsightCard({ hero, opportunities = [], siteId, siteName }: 
           <div className="mt-4 flex flex-wrap items-end gap-6">
             <div>
               <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
-                AI Detected Financial Leakage
+                Estimated financial loss
               </p>
               <p className={cn("mt-1 text-4xl font-black tracking-tight tabular-nums", config.accentClass)}>
                 {hero.moneyImpact}
