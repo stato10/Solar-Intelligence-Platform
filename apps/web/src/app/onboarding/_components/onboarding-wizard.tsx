@@ -91,7 +91,7 @@ function HelperText({ children }: { children: React.ReactNode }) {
 
 function ErrorBanner({ message }: { message: string }) {
   return (
-    <div className="rounded-xl border border-rose-500/30 bg-rose-500/8 px-4 py-2.5 text-sm text-rose-600 dark:text-rose-400">
+    <div className="rounded-xl border border-rose-500/30 bg-rose-500/8 px-4 py-2.5 text-sm text-rose-700 dark:text-rose-400">
       {message}
     </div>
   );
@@ -600,7 +600,7 @@ export function OnboardingWizard() {
                   windows. The suggested tilt, azimuth, and efficiency have been pre-filled in the
                   next step — you can edit them there.
                 </p>
-                <p className="text-sm font-medium text-amber-600 dark:text-amber-400">
+                <p className="text-sm font-medium text-amber-800 dark:text-amber-400">
                   These are location-based estimates. Real installation data is always more accurate.
                   System size and panel wattage must come from your real installation — we never
                   guess them from the address.
@@ -854,7 +854,7 @@ export function OnboardingWizard() {
             </div>
 
             {(toNum(selfConsumptionRate) === 0 && toNum(exportRate) === 0) && (
-              <div className="rounded-xl border border-amber-500/30 bg-amber-500/8 px-3 py-2.5 text-sm text-amber-700 dark:text-amber-400">
+              <div className="rounded-xl border border-amber-500/30 bg-amber-500/8 px-3 py-2.5 text-sm text-amber-800 dark:text-amber-400">
                 ⚠️ Both rates are 0 — your savings estimates will show 0 {currency}. Please enter your tariff rates.
               </div>
             )}

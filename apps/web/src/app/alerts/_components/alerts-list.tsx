@@ -117,7 +117,7 @@ export function AlertsList({ alerts, categoryCounts }: AlertsListProps) {
                   </div>
                 </div>
                 {alert.moneyImpact && (
-                  <span className="shrink-0 rounded-lg bg-amber-500/10 px-2.5 py-1 text-sm font-bold text-amber-600 dark:text-amber-400">
+                  <span className="shrink-0 rounded-lg bg-amber-500/10 px-2.5 py-1 text-sm font-bold text-amber-800 dark:text-amber-400">
                     {alert.moneyImpact}
                   </span>
                 )}

@@ -39,19 +39,19 @@ const SEVERITY_STYLE: Record<
 > = {
   critical: {
     border: "border-rose-500/50 bg-rose-500/[0.04]",
-    accent: "text-rose-600 dark:text-rose-400",
+    accent: "text-rose-700 dark:text-rose-400",
     chipBg: "bg-rose-500/15 border-rose-500/30",
-    chipText: "text-rose-600 dark:text-rose-400",
+    chipText: "text-rose-700 dark:text-rose-400",
     chipLabel: "Critical",
-    ctaBg: "bg-rose-500 hover:bg-rose-500/90 text-white",
+    ctaBg: "bg-rose-600 hover:bg-rose-600/90 text-white",
   },
   warning: {
     border: "border-amber-500/40 bg-amber-500/[0.04]",
-    accent: "text-amber-600 dark:text-amber-400",
+    accent: "text-amber-800 dark:text-amber-400",
     chipBg: "bg-amber-500/15 border-amber-500/30",
-    chipText: "text-amber-700 dark:text-amber-400",
+    chipText: "text-amber-800 dark:text-amber-400",
     chipLabel: "Warning",
-    ctaBg: "bg-amber-500 hover:bg-amber-500/90 text-white",
+    ctaBg: "bg-amber-700 hover:bg-amber-700/90 text-white",
   },
   info: {
     border: "border-border/70 bg-card/60",

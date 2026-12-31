@@ -39,7 +39,7 @@ const PHONE_RE = /^[0-9+()\-\s]{7,}$/;
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export function LeadFormStep() {
-  const { context, submitLead, isSubmitting, submitError, close } =
+  const { context, submitLead, isSubmitting, submitError, demo, close } =
     useConversionFlowState();
 
   const [form, setForm] = useState<FormState>({
@@ -53,6 +53,18 @@ export function LeadFormStep() {
   const [errors, setErrors] = useState<FieldErrors>({});
 
   if (!context) return null;
+
+  if (demo) {
+    return (
+      <div className="space-y-4">
+        <p className="text-sm leading-6 text-foreground">
+          This demo stops here. In the full version you leave your contact details and the provider
+          gets your request. Here nothing is collected or sent.
+        </p>
+        <Button type="button" onClick={() => close("close")}>Back to the demo</Button>
+      </div>
+    );
+  }
 
   const wantsWindow = context.ctaKind === "book";
   const wantsNote =
@@ -194,13 +206,13 @@ export function LeadFormStep() {
         </span>
       </label>
       {errors.consent ? (
-        <p className="text-sm text-rose-500">{errors.consent}</p>
+        <p className="text-sm text-rose-700 dark:text-rose-400">{errors.consent}</p>
       ) : null}
 
       {submitError ? (
         <p
           role="alert"
-          className="rounded-lg border border-rose-500/30 bg-rose-500/5 px-3 py-2 text-sm text-rose-500"
+          className="rounded-lg border border-rose-500/30 bg-rose-500/5 px-3 py-2 text-sm text-rose-700 dark:text-rose-400"
         >
           {submitError}
         </p>
@@ -250,13 +262,13 @@ function Field({
 }) {
   return (
     <div className="space-y-1">
-      <Label htmlFor={id} className={cn(error && "text-rose-500")}>
+      <Label htmlFor={id} className={cn(error && "text-rose-700 dark:text-rose-400")}>
         {label}
-        {required ? <span className="ml-1 text-rose-500">*</span> : null}
+        {required ? <span className="ml-1 text-rose-700 dark:text-rose-400">*</span> : null}
       </Label>
       {children}
       {error ? (
-        <p className="text-sm text-rose-500">{error}</p>
+        <p className="text-sm text-rose-700 dark:text-rose-400">{error}</p>
       ) : helperText ? (
         <p className="text-sm text-muted-foreground">{helperText}</p>
       ) : null}

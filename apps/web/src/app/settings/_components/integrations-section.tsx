@@ -53,6 +53,8 @@ export interface IntegrationsSectionProps {
   onConnectInverter?: (input: ConnectInverterInput) => Promise<void>;
   /** Present only when an inverter connection exists. */
   onDisconnectInverter?: () => Promise<void>;
+  /** Public demo: a note instead of the connect buttons, so no real key is typed here. */
+  demo?: boolean;
 }
 
 const ICON_BY_KIND = {
@@ -65,7 +67,7 @@ const ICON_BY_KIND = {
 
 const STATUS_STYLE: Record<IntegrationStatus, { chip: string; icon: typeof CheckCircle2; label: string }> = {
   connected: {
-    chip: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/25",
+    chip: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/25",
     icon: CheckCircle2,
     label: "Connected",
   },
@@ -75,7 +77,7 @@ const STATUS_STYLE: Record<IntegrationStatus, { chip: string; icon: typeof Check
     label: "Not connected",
   },
   error: {
-    chip: "bg-rose-500/15 text-rose-500 border-rose-500/30",
+    chip: "bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/30",
     icon: AlertCircle,
     label: "Needs attention",
   },
@@ -87,6 +89,7 @@ export function IntegrationsSection({
   onConnect,
   onConnectInverter,
   onDisconnectInverter,
+  demo = false,
 }: IntegrationsSectionProps) {
   const [connectingKind, setConnectingKind] = useState<IntegrationKind | null>(null);
   const [showInverterForm, setShowInverterForm] = useState(false);
@@ -121,7 +124,13 @@ export function IntegrationsSection({
             <li className="py-2 text-sm text-muted-foreground">No hardware connected yet.</li>
           ) : null}
         </ul>
-        <div className="mt-3 flex flex-wrap gap-2">
+        {demo ? (
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">
+            In the full version you connect SolarEdge or PVOutput here with your own key. This demo
+            uses a simulated inverter and does not accept keys.
+          </p>
+        ) : null}
+        {demo ? null : <div className="mt-3 flex flex-wrap gap-2">
           <ConnectButton kind="inverter" onClick={handleConnect} busyKind={connectingKind} label="Connect inverter" />
           <ConnectButton kind="battery" onClick={handleConnect} busyKind={connectingKind} label="Connect battery" />
           <ConnectButton kind="smart-device" onClick={handleConnect} busyKind={connectingKind} label="Connect smart device" />
@@ -129,12 +138,12 @@ export function IntegrationsSection({
             <button
               type="button"
               onClick={() => void onDisconnectInverter()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-background/60 px-3 py-1.5 text-xs font-medium text-rose-500 transition-colors hover:bg-rose-500/10"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-background/60 px-3 py-1.5 text-xs font-medium text-rose-700 dark:text-rose-400 transition-colors hover:bg-rose-500/10"
             >
               Disconnect inverter
             </button>
           ) : null}
-        </div>
+        </div>}
         {showInverterForm && onConnectInverter ? (
           <InverterConnectForm
             onSubmit={async (input) => {

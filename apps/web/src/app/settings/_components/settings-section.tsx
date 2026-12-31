@@ -132,7 +132,7 @@ export function SettingsSection({
           {error ? (
             <span
               role="alert"
-              className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-500"
+              className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-700 dark:text-rose-400"
             >
               <AlertCircle className="h-3 w-3" aria-hidden />
               {error}

@@ -69,7 +69,7 @@ export function AiInsightsPanel({ data, errorMessage }: AiInsightsPanelProps) {
   if (errorMessage) {
     return (
       <div className="rounded-2xl border border-rose-500/20 bg-rose-500/5 p-5">
-        <div className="flex items-center gap-3 text-rose-600 dark:text-rose-400">
+        <div className="flex items-center gap-3 text-rose-700 dark:text-rose-400">
           <Terminal className="h-5 w-5" />
           <p className="font-semibold text-sm">AI insights unavailable</p>
         </div>

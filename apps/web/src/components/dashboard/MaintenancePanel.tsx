@@ -18,7 +18,7 @@ export function MaintenancePanel({ maintenance }: MaintenancePanelProps) {
         {maintenance.alertCount > 0 && (
           <Badge
             variant="outline"
-            className="gap-1 border-amber-500/25 bg-amber-500/15 text-amber-700 dark:text-amber-400"
+            className="gap-1 border-amber-500/25 bg-amber-500/15 text-amber-800 dark:text-amber-400"
           >
             <ShieldAlert className="h-3 w-3" />
             {maintenance.alertCount} alert{maintenance.alertCount > 1 ? "s" : ""}
@@ -32,9 +32,9 @@ export function MaintenancePanel({ maintenance }: MaintenancePanelProps) {
           <div className={cn(
             "mt-0.5 rounded-lg p-2",
             maintenance.cleaningRecommended
-              ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+              ? "bg-amber-500/10 text-amber-800 dark:text-amber-400"
               : maintenance.soilingKnown
-                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
                 : "bg-muted text-muted-foreground"
           )}>
             <Droplets className="h-4 w-4" />
@@ -71,7 +71,7 @@ export function MaintenancePanel({ maintenance }: MaintenancePanelProps) {
 
         {/* Heat */}
         <div className="flex items-start gap-3">
-          <div className="mt-0.5 rounded-lg bg-orange-500/10 p-2 text-orange-600 dark:text-orange-400">
+          <div className="mt-0.5 rounded-lg bg-orange-500/10 p-2 text-orange-700 dark:text-orange-400">
             <Thermometer className="h-4 w-4" />
           </div>
           <div className="min-w-0 flex-1">

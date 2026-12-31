@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { LegacyTokenCleanup } from "@/components/auth/legacy-token-cleanup";
 import { getSessionTariff } from "@/lib/api/session-data";
+import { DemoNotice } from "@/components/demo/DemoNotice";
+import { isDemoMode } from "@/lib/demo/demo-mode";
 import { AppShell } from "@/components/layout/app-shell";
 import { GeolocationBridge } from "@/components/layout/GeolocationBridge";
 import { Toaster } from "@/components/ui/toaster";
@@ -43,6 +45,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const demo = isDemoMode();
   const sessionCurrency = await resolveSessionCurrency();
   return (
     <html lang="en" suppressHydrationWarning>
@@ -51,7 +54,7 @@ export default async function RootLayout({
           <LegacyTokenCleanup />
           {/* Captures the visitor's real location (with permission) so demo
               dashboards use live local weather/solar data. */}
-          <GeolocationBridge />
+          {demo ? null : <GeolocationBridge />}
           {/* CurrencyProvider is the single source of truth for "what
               currency should this user see money in?" — resolved from the
               active site's tariff, falling back to ILS (launch market) for
@@ -61,8 +64,11 @@ export default async function RootLayout({
                 every CTA in the product (doc 15). It must sit inside
                 the toaster/auth boundary so the modal can render
                 success chips and reach accessToken-backed APIs. */}
-            <ConversionFlowProvider>
-              <AppShell>{children}</AppShell>
+            <ConversionFlowProvider demo={demo}>
+              <AppShell demo={demo}>
+                {demo ? <DemoNotice /> : null}
+                {children}
+              </AppShell>
             </ConversionFlowProvider>
           </CurrencyProvider>
         </Toaster>

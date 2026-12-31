@@ -98,7 +98,7 @@ export function InverterConnectForm({
           </label>
         ) : null}
       </div>
-      {error ? <p className="text-sm text-rose-500">{error}</p> : null}
+      {error ? <p className="text-sm text-rose-700 dark:text-rose-400">{error}</p> : null}
       <div className="flex gap-2">
         <button
           type="button"

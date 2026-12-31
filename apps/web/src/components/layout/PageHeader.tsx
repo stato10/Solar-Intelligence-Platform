@@ -13,9 +13,9 @@ const TONE_GRADIENT: Record<PageHeaderTone, string> = {
 
 const TONE_ICON: Record<PageHeaderTone, string> = {
   primary: "bg-primary/15 text-primary ring-primary/25",
-  success: "bg-emerald-500/15 text-emerald-300 ring-emerald-500/25",
-  warning: "bg-amber-500/15 text-amber-300 ring-amber-500/25",
-  danger: "bg-rose-500/15 text-rose-300 ring-rose-500/25",
+  success: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 ring-emerald-500/25",
+  warning: "bg-amber-500/15 text-amber-800 dark:text-amber-300 ring-amber-500/25",
+  danger: "bg-rose-500/15 text-rose-700 dark:text-rose-300 ring-rose-500/25",
   muted: "bg-muted text-muted-foreground ring-border",
 };
 

@@ -66,15 +66,15 @@ const CONFIDENCE_STYLE: Record<
 > = {
   high: {
     label: "High confidence",
-    className: "border-emerald-500/30 bg-emerald-500/10 text-emerald-400",
+    className: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
   },
   medium: {
     label: "Medium confidence",
-    className: "border-amber-500/30 bg-amber-500/10 text-amber-400",
+    className: "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-400",
   },
   low: {
     label: "Low confidence",
-    className: "border-slate-500/30 bg-slate-500/10 text-slate-400",
+    className: "border-slate-500/30 bg-slate-500/10 text-muted-foreground",
   },
 };
 
@@ -249,7 +249,7 @@ export function OpportunityMarketplaceCard({
               <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 Estimated gain
               </dt>
-              <dd className="font-mono text-base tabular-nums text-emerald-600 dark:text-emerald-400">
+              <dd className="font-mono text-base tabular-nums text-emerald-700 dark:text-emerald-400">
                 {gainLine}
               </dd>
             </div>

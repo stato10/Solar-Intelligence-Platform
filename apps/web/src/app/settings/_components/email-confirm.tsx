@@ -97,7 +97,7 @@ export function EmailConfirm({
         </button>
       )}
       {error ? (
-        <p role="alert" className="text-sm text-rose-500">
+        <p role="alert" className="text-sm text-rose-700 dark:text-rose-400">
           {error}
         </p>
       ) : null}

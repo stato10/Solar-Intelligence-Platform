@@ -47,6 +47,7 @@ import { PageViewTracker } from "@/components/analytics/PageViewTracker";
 import { useSidebarBadges } from "@/hooks/use-sidebar-badges";
 import { SiteSelector } from "./site-selector";
 import { SidebarSystemStatus } from "./SidebarSystemStatus";
+import { SystemStatusChip } from "./SystemStatusChip";
 import { SidebarUtilityZone } from "./SidebarUtilityZone";
 import {
   NavUrgencyBadge,
@@ -127,7 +128,7 @@ function resolveBadge(
   return null;
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({ children, demo = false }: { children: React.ReactNode; demo?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -177,7 +178,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           if (event.key === "Escape") setIsMobileMenuOpen(false);
         }}
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-slate-800 bg-slate-950 text-slate-100 transition-transform duration-300 ease-in-out lg:translate-x-0 lg:flex",
+          "surface-dark fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-slate-800 bg-slate-950 text-slate-100 transition-transform duration-300 ease-in-out lg:translate-x-0 lg:flex",
           isMobileMenuOpen ? "visible translate-x-0" : "invisible -translate-x-full lg:visible",
         )}
       >
@@ -195,7 +196,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span className="font-plus-jakarta text-sm font-semibold tracking-tight text-white">
                 Solar Intelligence
               </span>
-              <span className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">
+              <span className="text-xs font-medium uppercase tracking-[0.16em] text-slate-400">
                 Control Center
               </span>
             </div>
@@ -213,14 +214,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* 2. + 3. Site selector + ambient status */}
         <div className="space-y-2 px-3 py-4">
           <SiteSelector onSwitchingChange={handleSwitchingChange} />
-          <SidebarSystemStatus />
+          {demo ? <SystemStatusChip substate="demo" /> : <SidebarSystemStatus />}
         </div>
 
         {/* 4. Primary nav (scrollable) + 5. secondary nav.
             The nav region scrolls if it overflows; the utility zone
             below stays pinned. */}
         <nav className="flex flex-1 flex-col overflow-y-auto px-3">
-          <div className="mb-2 px-3 text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
+          <div className="mb-2 px-3 text-xs font-bold uppercase tracking-[0.14em] text-slate-400">
             Main menu
           </div>
           <div className="space-y-1">
@@ -253,7 +254,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       "size-4 shrink-0 transition-colors",
                       isActive
                         ? "text-primary"
-                        : "text-slate-500 group-hover:text-slate-200",
+                        : "text-slate-400 group-hover:text-slate-200",
                     )}
                     aria-hidden
                   />
@@ -274,22 +275,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           {/* Secondary nav — Support & Learning */}
           <div className="mt-auto pb-4 pt-6">
-            <div className="mb-2 px-3 text-xs font-bold uppercase tracking-[0.1em] text-slate-600">
+            <div className="mb-2 px-3 text-xs font-bold uppercase tracking-[0.1em] text-slate-400">
               Support &amp; Learning
             </div>
 
-            <Link
+            {demo ? null : <Link
               href="/onboarding"
               className={cn(
                 "group flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
                 pathname === "/onboarding"
                   ? "bg-primary/10 text-primary"
-                  : "text-slate-500 hover:bg-slate-900/50 hover:text-slate-300",
+                  : "text-slate-400 hover:bg-slate-900/50 hover:text-slate-300",
               )}
             >
               <Info className="size-3.5 shrink-0" aria-hidden />
               System Setup
-            </Link>
+            </Link>}
 
             <button
               type="button"
@@ -300,7 +301,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   window.dispatchEvent(new CustomEvent("sip:open-onboarding"));
                 }
               }}
-              className="group flex w-full items-center gap-2.5 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-900/50 hover:text-slate-300"
+              className="group flex w-full items-center gap-2.5 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-400 transition-colors hover:bg-slate-900/50 hover:text-slate-300"
             >
               <HelpCircle className="size-3.5 shrink-0" aria-hidden />
               Dashboard tour
@@ -309,13 +310,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         {/* 6. Utility zone — never scrolls */}
-        <SidebarUtilityZone />
+        <SidebarUtilityZone demo={demo} />
       </aside>
 
       {/* Main content container */}
       <main className="flex min-h-screen min-w-0 flex-1 flex-col lg:pl-64">
         {/* Mobile top bar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-800 bg-slate-950 px-4 shadow-sm lg:hidden">
+        <header className="surface-dark sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-800 bg-slate-950 px-4 shadow-sm lg:hidden">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -328,7 +329,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Menu className="size-6" />
             </button>
             <div className="flex flex-col leading-tight">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                 Currently viewing
               </span>
               <span className="text-sm font-bold text-slate-200">

@@ -15,7 +15,7 @@ function CaseCard({ title, view, currency, years, tone }: { title: string; view:
   return (
     <article className={cn("glass-card flex flex-col gap-4 rounded-2xl p-6 text-card-foreground", tone === "scenario" && "border border-dashed border-amber-500/40")} data-testid={`roi-case-${tone}`}>
       <h3 className="flex items-center gap-2 text-base font-semibold">
-        {tone === "binding" ? <CheckCircle2 className="size-5 text-primary" aria-hidden /> : <CircleDashed className="size-5 text-amber-600 dark:text-amber-300" aria-hidden />}
+        {tone === "binding" ? <CheckCircle2 className="size-5 text-primary" aria-hidden /> : <CircleDashed className="size-5 text-amber-800 dark:text-amber-300" aria-hidden />}
         {title}
       </h3>
       {view.available ? (
@@ -60,7 +60,7 @@ export function RoiResults({ response, currency, years }: { response: BatteryRoi
     <section aria-label="Earnings result" className="space-y-4" data-testid="roi-results">
       {view.countryUnknown || view.assumed.length > 0 ? (
         <div role="note" className="flex gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
-          <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden />
+          <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-800 dark:text-amber-300" aria-hidden />
           <div className="space-y-2">
             {view.countryUnknown ? (
               <p>

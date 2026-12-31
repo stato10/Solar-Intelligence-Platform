@@ -84,23 +84,23 @@ export function WhatIfSimulator({
     formatCurrency(Math.round(value), { currency, locale, decimals: 0 });
 
   return (
-    <Card className={`overflow-hidden border-orange-500/20 bg-gradient-to-br from-slate-900 to-slate-950 text-slate-100 shadow-xl ${className}`}>
-      <CardHeader className="pb-3 border-b border-slate-800 bg-slate-900/50">
+    <Card className={`overflow-hidden border-orange-500/20 shadow-xl ${className}`}>
+      <CardHeader className="pb-3 border-b border-border bg-muted/50">
         <div className="flex items-center gap-2 mb-1">
-          <Sparkles className="w-5 h-5 text-orange-400" />
-          <CardTitle className="text-xl font-bold tracking-tight text-white">What-if Simulator</CardTitle>
-          <Badge variant="outline" className="ml-auto bg-orange-500/10 text-orange-400 border-orange-500/20">
+          <Sparkles className="w-5 h-5 text-orange-700 dark:text-orange-400" />
+          <CardTitle className="text-xl font-bold tracking-tight text-foreground">What-if Simulator</CardTitle>
+          <Badge variant="outline" className="ml-auto bg-orange-500/10 text-orange-700 dark:text-orange-400 border-orange-500/20">
             BETA
           </Badge>
         </div>
-        <CardDescription className="text-slate-400">
+        <CardDescription>
           Simulate the financial impact of upgrades and maintenance in real-time.
         </CardDescription>
       </CardHeader>
 
       <CardContent className="p-0">
         {/* Toggle Switches Area */}
-        <div className="p-5 space-y-4 border-b border-slate-800">
+        <div className="p-5 space-y-4 border-b border-border">
           {cleaningRecoverableMonthlyIls > 0 && <ToggleRow 
             active={params.cleaning}
             icon={<Sparkles className="w-4 h-4" />}
@@ -125,26 +125,26 @@ export function WhatIfSimulator({
         </div>
 
         {/* Results Area */}
-        <div className="p-5 bg-black/20 flex items-center justify-between">
+        <div className="p-5 bg-muted/50 flex items-center justify-between">
           <div className="space-y-1">
-            <div className="text-sm font-medium text-slate-400">Current Profit</div>
-            <div className="text-2xl font-bold text-slate-300">{money(currentMonthlyIls)}<span className="text-sm font-normal text-slate-500">/mo</span></div>
+            <div className="text-sm font-medium text-muted-foreground">Current Profit</div>
+            <div className="text-2xl font-bold text-foreground">{money(currentMonthlyIls)}<span className="text-sm font-normal text-muted-foreground">/mo</span></div>
           </div>
           
-          <ArrowRight className={`w-6 h-6 transition-colors duration-300 ${deltaMonthly > 0 ? "text-emerald-400" : "text-slate-700"}`} />
+          <ArrowRight className={`w-6 h-6 transition-colors duration-300 ${deltaMonthly > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"}`} />
           
           <div className="space-y-1 text-right">
-            <div className="text-sm font-medium text-emerald-400 flex items-center justify-end gap-2">
+            <div className="text-sm font-medium text-emerald-700 dark:text-emerald-400 flex items-center justify-end gap-2">
               Projected
-              {deltaMonthly > 0 && <span className="bg-emerald-500/20 text-emerald-400 text-xs px-2 py-0.5 rounded-full font-bold">+{money(deltaMonthly)}</span>}
+              {deltaMonthly > 0 && <span className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 text-xs px-2 py-0.5 rounded-full font-bold">+{money(deltaMonthly)}</span>}
             </div>
-            <div className="text-3xl font-black text-white">{money(afterMonthlyIls)}<span className="text-sm font-bold text-slate-400">/mo</span></div>
+            <div className="text-3xl font-black text-foreground">{money(afterMonthlyIls)}<span className="text-sm font-bold text-muted-foreground">/mo</span></div>
           </div>
         </div>
         
         {/* ROI Info Bar */}
         {deltaMonthly > 0 && (
-          <div className="bg-emerald-950/30 text-emerald-300 p-3 text-sm flex items-center justify-between border-t border-emerald-900/40">
+          <div className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 p-3 text-sm flex items-center justify-between border-t border-emerald-500/20">
             <span>Estimated Annual Gain: <strong>{money(yearlyGain)}</strong></span>
             <span>Est. ROI: <strong>{roiYears} Years</strong></span>
           </div>
@@ -159,22 +159,22 @@ function ToggleRow({ active, icon, title, desc, onToggle }: { active: boolean, i
   return (
     <div 
       className={`flex items-center justify-between p-3 rounded-lg border transition-all cursor-pointer ${
-        active ? 'bg-orange-500/10 border-orange-500/30' : 'bg-slate-900 border-slate-800 hover:border-slate-700'
+        active ? 'bg-orange-500/10 border-orange-500/30' : 'bg-muted/40 border-border hover:border-primary/40'
       }`}
       onClick={onToggle}
     >
       <div className="flex items-center gap-3">
-        <div className={`p-2 rounded-md ${active ? 'bg-orange-500 text-white shadow-lg shadow-orange-500/20' : 'bg-slate-800 text-slate-400'}`}>
+        <div className={`p-2 rounded-md ${active ? 'bg-orange-500 text-white shadow-lg shadow-orange-500/20' : 'bg-muted text-muted-foreground'}`}>
           {icon}
         </div>
         <div>
-          <div className={`font-semibold ${active ? 'text-white' : 'text-slate-300'}`}>{title}</div>
+          <div className={`font-semibold text-foreground`}>{title}</div>
           <div className="text-sm text-muted-foreground">{desc}</div>
         </div>
       </div>
       
       {/* Toggle visual */}
-      <div className={`w-11 h-6 rounded-full p-1 transition-colors ${active ? 'bg-orange-500' : 'bg-slate-700'}`}>
+      <div className={`w-11 h-6 rounded-full p-1 transition-colors ${active ? 'bg-orange-500' : 'bg-muted-foreground/50'}`}>
         <div className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform duration-300 ${active ? 'translate-x-5' : 'translate-x-0'}`} />
       </div>
     </div>

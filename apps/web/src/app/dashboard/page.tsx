@@ -19,6 +19,7 @@ import {
   shouldTagAsEstimated,
   type OnboardingSubstate,
 } from "@/lib/view-models/onboarding";
+import { isDemoMode } from "@/lib/demo/demo-mode";
 import { cardGridColumns } from "@/lib/layout/card-grid";
 import { DashboardEmptyState, DashboardErrorState } from "./_components/dashboard-state";
 import { DashboardCockpit } from "./_components/dashboard-cockpit";
@@ -249,7 +250,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
   return (
     <div className="relative pb-12">
-      <OnboardingDialog />
+      {/* The demo explains itself in DemoNotice; the tour still opens from the sidebar. */}
+      <OnboardingDialog autoOpen={!isDemoMode()} />
       {/* Mirror the server-computed substate into a client cookie so the
           sidebar status chip shows the accurate state. */}
       <SubstateBridge substate={substate} detail={staleDetail} />
@@ -418,10 +420,10 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
       {/* Subtle data provenance — demoted so it doesn't compete with the product UI */}
       <p
-        className="mt-10 text-center text-sm text-muted-foreground/60"
+        className="mt-10 text-center text-sm text-muted-foreground"
         title={`Weather: ${dashboardVm.providers.weather} · Solar: ${dashboardVm.providers.solar} · Engine: ${dashboardVm.providers.engine}`}
       >
-        Live data · {dashboardVm.generatedAt}
+        {isDemoMode() ? "Test data" : "Live data"} · {dashboardVm.generatedAt}
       </p>
     </div>
   );

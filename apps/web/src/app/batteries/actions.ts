@@ -42,6 +42,7 @@ async function call(method: "POST" | "PATCH" | "DELETE", path: string, body?: un
     if (response.status === 404) return { error: "This battery no longer exists." };
     if (response.status === 429) return { error: "Too many requests in a short time. Please wait a minute." };
     if (response.status === 400) return { error: apiMessage(payload) ?? "Check the values and try again." };
+    if (response.status === 403) return { error: apiMessage(payload) ?? "You cannot change this battery." };
     if (!response.ok) return { error: "The service is unavailable. Your inputs are kept; please try again." };
     return { data: isRecord(payload) ? payload.data : null };
   } catch {

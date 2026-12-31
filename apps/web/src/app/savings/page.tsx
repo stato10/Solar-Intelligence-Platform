@@ -97,19 +97,19 @@ export default async function SavingsPage() {
           <div className="mt-6 flex flex-wrap gap-8">
             <div>
               <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">Daily</p>
-              <p className="mt-1 text-3xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
+              <p className="mt-1 text-3xl font-bold tracking-tight text-emerald-700 dark:text-emerald-400">
                 {vm.financial.dailyEstimatedSavingsText}
               </p>
             </div>
             <div>
               <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">Monthly</p>
-              <p className="mt-1 text-3xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
+              <p className="mt-1 text-3xl font-bold tracking-tight text-emerald-700 dark:text-emerald-400">
                 {vm.financial.monthlyEstimatedSavingsText}
               </p>
             </div>
             <div>
               <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">Yearly Potential</p>
-              <p className="mt-1 text-3xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
+              <p className="mt-1 text-3xl font-bold tracking-tight text-emerald-700 dark:text-emerald-400">
                 {vm.financial.yearlyOptimizationPotentialText}
               </p>
             </div>
@@ -136,7 +136,7 @@ export default async function SavingsPage() {
                 </div>
                 <span className="text-sm">Current monthly</span>
               </div>
-              <span className="text-lg font-bold text-emerald-600 dark:text-emerald-400">
+              <span className="text-lg font-bold text-emerald-700 dark:text-emerald-400">
                 {vm.profitVsLoss.currentMonthly}
               </span>
             </div>
@@ -170,7 +170,7 @@ export default async function SavingsPage() {
             <div className="flex items-center gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2">
               <TrendingDown className="h-3.5 w-3.5 text-amber-500" />
               <p className="text-sm">
-                <span className="font-medium text-amber-600 dark:text-amber-400">{vm.profitVsLoss.maintenanceLeakage}</span>
+                <span className="font-medium text-amber-800 dark:text-amber-400">{vm.profitVsLoss.maintenanceLeakage}</span>
                 <span className="text-muted-foreground"> lost monthly to maintenance issues</span>
               </p>
             </div>
@@ -178,7 +178,7 @@ export default async function SavingsPage() {
             <div className="flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-3 py-2">
               <TrendingUp className="h-3.5 w-3.5 text-emerald-500" />
               <p className="text-sm">
-                <span className="font-medium text-emerald-600 dark:text-emerald-400">{vm.profitVsLoss.headroom}</span>
+                <span className="font-medium text-emerald-700 dark:text-emerald-400">{vm.profitVsLoss.headroom}</span>
                 <span className="text-muted-foreground"> additional savings possible</span>
               </p>
             </div>
@@ -199,7 +199,7 @@ export default async function SavingsPage() {
                 </div>
                 <span className="text-sm">Export value (daily)</span>
               </div>
-              <span className="text-lg font-bold text-blue-600 dark:text-blue-400">
+              <span className="text-lg font-bold text-blue-700 dark:text-blue-400">
                 {vm.profitVsLoss.exportValueDaily}
               </span>
             </div>
@@ -211,7 +211,7 @@ export default async function SavingsPage() {
                 </div>
                 <span className="text-sm">Self-consumption value (daily)</span>
               </div>
-              <span className="text-lg font-bold text-emerald-600 dark:text-emerald-400">
+              <span className="text-lg font-bold text-emerald-700 dark:text-emerald-400">
                 {vm.profitVsLoss.selfConsumptionValueDaily}
               </span>
             </div>
