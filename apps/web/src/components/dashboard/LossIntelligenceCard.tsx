@@ -14,9 +14,11 @@ interface LossIntelligenceCardProps {
   /** Which self-use share the money is based on. */
   basisNote?: string | null;
   className?: string;
+  /** Public demo: the readings are test data, so the card must not call them live. */
+  demo?: boolean;
 }
 
-export function LossIntelligenceCard({ lossBreakdown, basisNote, className = "" }: LossIntelligenceCardProps) {
+export function LossIntelligenceCard({ lossBreakdown, basisNote, className = "", demo = false }: LossIntelligenceCardProps) {
   const { currency, locale } = useCurrency();
 
   if (!lossBreakdown) {
@@ -65,7 +67,7 @@ export function LossIntelligenceCard({ lossBreakdown, basisNote, className = "" 
             <h3 className="font-bold text-lg text-foreground">
               {mode === "forecast" && "Potential Performance Loop"}
               {mode === "estimated" && "Estimated Value Loss"}
-              {mode === "real" && "Real Verified Loss"}
+              {mode === "real" && (demo ? "Measured loss (test data)" : "Real Verified Loss")}
             </h3>
             <Badge variant="outline" className={`ml-2 uppercase tracking-tight text-xs ${
               confidence === "high" ? "border-emerald-500/30 text-emerald-700 dark:text-emerald-400" :
@@ -78,7 +80,7 @@ export function LossIntelligenceCard({ lossBreakdown, basisNote, className = "" 
           <p className="text-sm text-muted-foreground pl-7">
             {mode === "forecast" && "Based heavily on historical PVGIS expectations."}
             {mode === "estimated" && "Extrapolated from real-time regional weather physics."}
-            {mode === "real" && "Driven by live telemetry from your smart inverter."}
+            {mode === "real" && (demo ? "From a simulated inverter." : "Driven by live telemetry from your smart inverter.")}
           </p>
         </div>
       </div>
