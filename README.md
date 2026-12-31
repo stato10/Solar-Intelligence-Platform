@@ -29,6 +29,15 @@ deterministic outputs for human-readable explanations.
 > PostgreSQL/Prisma persistence, JWT auth with ownership enforcement, and the
 > marketplace/leads flow are implemented. See [`TODO.md`](./TODO.md) for the live phase tracker.
 
+## Screenshots
+
+| Dashboard | Savings |
+| --- | --- |
+| ![Dashboard with estimated production, system status and the what-if simulator](docs/screenshots/dashboard.jpg) | ![Savings page with daily and monthly value and the self-consumption score](docs/screenshots/savings.jpg) |
+
+Captured from the full local stack (web, API, engine and PostgreSQL) in dark mode, with a sample
+site and the test suite's fixed sun and weather data instead of live providers.
+
 ## Features
 
 - **Forecast shadow experiments** — separate local archives for pre-target
