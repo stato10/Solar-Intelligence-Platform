@@ -65,6 +65,7 @@ don't fix it), Effort 1–5 (5 = hardest). **Priority = (Impact + Risk) × (6 �
 | 31 | X2 | Deps | Root `overrides` for `effect`, `glob`, `mysql2` and `test-exclude > minimatch` hold patched versions that the parents (`prisma`, jest, `@nestjs/cli`) do not pin yet | `package.json` | 1 | 1 | 2 | **8** | Remove each override once its parent resolves to a patched version on its own (`effect` ≥ 3.22.1, `glob` ≥ 14.0.6, `mysql2` ≥ 3.25.0, `minimatch` ≥ 11.0.8) |
 | 32 | X30 | Product/Licence | Period temperature and cloud cover still come only from Open-Meteo, whose free API is non-commercial; `PERIOD_IRRADIANCE_SOURCE=cams` moves only irradiance ([ADR-0013](adr/0013-cams-satellite-irradiance-second-source.md)) | `period-weather-orchestrator.service.ts` | 3 | 3 | 2 | **15** | Commercial temperature source (paid Open-Meteo, ERA5 via CDS, or NASA POWER as fallback) before charging customers |
 | 33 | X31 | Arch | CAMS days are cached in memory per process: lost on restart, repeated per replica, ADS budget counted per process | `cams-irradiance.service.ts` | 2 | 2 | 2 | **12** | Persist per site and day in Postgres once more sites connect; shared budget counter |
+| 34 | X75 | Security/Infra | Nothing enforces a patched Node: `.nvmrc` says only `22` and there is no `engines` floor. Node before 22.23.4 / 24.22.1 has the Brotli decoder flaw ([CVE-2026-111497](https://nodejs.org/en/blog/vulnerability/october-2026-security-releases)), and the API decodes Brotli request bodies (`body-parser` 2) before auth | `.nvmrc`, `package.json`, `apps/*/Dockerfile` | 1 | 4 | 1 | **25** | `engines` floor with `engine-strict`, a startup check, and rebuild images with `--pull` before a deploy |
 
 ## Product follow-ups (brief 1–7.12.2026)
 
@@ -136,6 +137,7 @@ Small PRs that can run alongside feature work, in this order once #1–#3 merge:
 
 | ID | Item | PR |
 | --- | --- | --- |
+| — | `pyarrow` 25.0.1 (optional local PVDAQ reader, not in any image) bundled the vulnerable Brotli decoder ([GHSA-9v8h-qqgm-4m35](https://github.com/advisories/GHSA-9v8h-qqgm-4m35)); now 26.0.1 | (this PR) |
 | — | "Create free account" on the preview dashboard led to a page that does not exist (`/login`). It now opens the sign-up form; found by the first browser test (ADR-0018) | (this PR) |
 | — | A sign-in form sent before the page's script was ready put the password in the address, and so in history and logs | (this PR) |
 | X43 | A PVOutput answer that was cut short, or held only today, deleted stored readings; now each day is replaced only by an answer that covers it | (this PR) |
