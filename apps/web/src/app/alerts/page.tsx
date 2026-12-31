@@ -30,7 +30,7 @@ export default async function AlertsPage() {
     return (
       <section className="space-y-6">
         <article className="glass-card rounded-2xl p-8 text-center">
-          <ShieldAlert className="mx-auto h-8 w-8 text-rose-500" />
+          <ShieldAlert className="mx-auto h-8 w-8 text-rose-700 dark:text-rose-400" />
           <p className="mt-3 text-sm text-muted-foreground">{errorMessage}</p>
         </article>
       </section>
@@ -77,7 +77,7 @@ export default async function AlertsPage() {
               <span className="text-xs text-muted-foreground">active</span>
             </div>
             {vm.header.highCount > 0 ? (
-              <div className="flex items-center gap-2 rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-2.5 text-rose-400">
+              <div className="flex items-center gap-2 rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-2.5 text-rose-700 dark:text-rose-400">
                 <span className="text-2xl font-bold tabular-nums">{vm.header.highCount}</span>
                 <span className="text-xs">high</span>
               </div>
@@ -102,7 +102,7 @@ export default async function AlertsPage() {
         <AlertsList alerts={vm.alerts} categoryCounts={vm.categoryCounts} />
       ) : null}
 
-      <p className="text-center text-sm text-muted-foreground/70">
+      <p className="text-center text-sm text-muted-foreground">
         Updated {vm.context.generatedAt}
       </p>
     </section>

@@ -140,7 +140,7 @@ export function SystemConfigSection({
       onSave={() => onSave(values)}
       banner={
         noData ? (
-          <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-amber-700 dark:text-amber-400">
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-amber-800 dark:text-amber-400">
             <p className="font-medium">No system on file yet.</p>
             <p className="mt-0.5">
               Complete this section to unlock real recommendations. The rest of
@@ -150,7 +150,7 @@ export function SystemConfigSection({
         ) : (
           <div className="flex flex-col gap-2 rounded-xl border border-border/50 bg-muted/20 p-3 text-sm md:flex-row md:items-center md:justify-between">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex h-5 items-center rounded-full bg-emerald-500/10 px-2 text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+              <span className="inline-flex h-5 items-center rounded-full bg-emerald-500/10 px-2 text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                 Edit mode
               </span>
               <p className="text-muted-foreground">
@@ -222,10 +222,10 @@ export function SystemConfigSection({
             </Button>
           </div>
           {resolveError ? (
-            <p className="mt-2 text-sm text-rose-500">{resolveError}</p>
+            <p className="mt-2 text-sm text-rose-700 dark:text-rose-400">{resolveError}</p>
           ) : null}
           {resolvedLabel ? (
-            <p className="mt-2 text-sm text-emerald-600 dark:text-emerald-400">
+            <p className="mt-2 text-sm text-emerald-700 dark:text-emerald-400">
               Resolved: <span className="font-medium">{resolvedLabel}</span>
               {countryName ? ` · ${countryName}` : null}
             </p>

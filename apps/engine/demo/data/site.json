@@ -1,0 +1,1592 @@
+{
+ "recordedOn": "2026-12-31",
+ "responses": {
+  "GET /batteries": {
+   "success": true,
+   "data": [
+    {
+     "id": "78ad0979-2e2d-470c-acb6-7ad25ef94a19",
+     "siteId": "2b64de99-b08f-47be-9c8e-845da9ee9b9b",
+     "label": "Garage battery (sample)",
+     "manufacturer": null,
+     "model": null,
+     "serialNumber": null,
+     "chemistry": "lfp",
+     "manufacturedAt": null,
+     "installedAt": "2025-11-26T00:00:00.000Z",
+     "nominalCapacityKwh": 10,
+     "usableCapacityKwh": 9.5,
+     "nominalVoltageV": null,
+     "maxChargeKw": 5,
+     "maxDischargeKw": 5,
+     "roundTripEfficiencyPercent": 92,
+     "stateOfHealthPercent": 97,
+     "stateOfHealthMeasuredAt": null,
+     "cycleCount": 310,
+     "firmwareVersion": null,
+     "carbonFootprintKgCo2ePerKwh": null,
+     "recycledContentPercent": null,
+     "warrantyYears": 10,
+     "warrantyThroughputMwh": 30,
+     "passportUrl": null,
+     "dataAccessLevel": "private",
+     "provenance": {
+      "chemistry": {
+       "source": "user_input",
+       "reliability": "reported",
+       "observedAt": "2026-12-31T10:04:03.657Z"
+      },
+      "cycleCount": {
+       "source": "user_input",
+       "reliability": "reported",
+       "observedAt": "2026-12-31T10:04:03.657Z"
+      },
+      "installedAt": {
+       "source": "user_input",
+       "reliability": "reported",
+       "observedAt": "2026-12-31T10:04:03.657Z"
+      },
+      "maxChargeKw": {
+       "source": "user_input",
+       "reliability": "reported",
+       "observedAt": "2026-12-31T10:04:03.657Z"
+      },
+      "warrantyYears": {
+       "source": "user_input",
+       "reliability": "reported",
+       "observedAt": "2026-12-31T10:04:03.657Z"
+      },
+      "maxDischargeKw": {
+       "source": "user_input",
+       "reliability": "reported",
+       "observedAt": "2026-12-31T10:04:03.657Z"
+      },
+      "usableCapacityKwh": {
+       "source": "manufacturer_spec",
+       "reliability": "reported"
+      },
+      "nominalCapacityKwh": {
+       "source": "user_input",
+       "reliability": "reported",
+       "observedAt": "2026-12-31T10:04:03.657Z"
+      },
+      "stateOfHealthPercent": {
+       "source": "user_input",
+       "reliability": "reported",
+       "observedAt": "2026-12-31T10:04:03.657Z"
+      },
+      "warrantyThroughputMwh": {
+       "source": "user_input",
+       "reliability": "reported",
+       "observedAt": "2026-12-31T10:04:03.657Z"
+      },
+      "roundTripEfficiencyPercent": {
+       "source": "manufacturer_spec",
+       "reliability": "reported"
+      }
+     },
+     "createdAt": "2026-12-31T10:04:03.660Z",
+     "updatedAt": "2026-12-31T10:04:03.660Z"
+    }
+   ],
+   "meta": {
+    "timestamp": "2026-12-31T10:06:30.055Z",
+    "version": "v1",
+    "pagination": {
+     "page": 1,
+     "limit": 50,
+     "total": 1,
+     "totalPages": 1
+    }
+   }
+  },
+  "GET /batteries/78ad0979-2e2d-470c-acb6-7ad25ef94a19": {
+   "success": true,
+   "data": {
+    "id": "78ad0979-2e2d-470c-acb6-7ad25ef94a19",
+    "siteId": "2b64de99-b08f-47be-9c8e-845da9ee9b9b",
+    "label": "Garage battery (sample)",
+    "manufacturer": null,
+    "model": null,
+    "serialNumber": null,
+    "chemistry": "lfp",
+    "manufacturedAt": null,
+    "installedAt": "2025-11-26T00:00:00.000Z",
+    "nominalCapacityKwh": 10,
+    "usableCapacityKwh": 9.5,
+    "nominalVoltageV": null,
+    "maxChargeKw": 5,
+    "maxDischargeKw": 5,
+    "roundTripEfficiencyPercent": 92,
+    "stateOfHealthPercent": 97,
+    "stateOfHealthMeasuredAt": null,
+    "cycleCount": 310,
+    "firmwareVersion": null,
+    "carbonFootprintKgCo2ePerKwh": null,
+    "recycledContentPercent": null,
+    "warrantyYears": 10,
+    "warrantyThroughputMwh": 30,
+    "passportUrl": null,
+    "dataAccessLevel": "private",
+    "provenance": {
+     "chemistry": {
+      "source": "user_input",
+      "reliability": "reported",
+      "observedAt": "2026-12-31T10:04:03.657Z"
+     },
+     "cycleCount": {
+      "source": "user_input",
+      "reliability": "reported",
+      "observedAt": "2026-12-31T10:04:03.657Z"
+     },
+     "installedAt": {
+      "source": "user_input",
+      "reliability": "reported",
+      "observedAt": "2026-12-31T10:04:03.657Z"
+     },
+     "maxChargeKw": {
+      "source": "user_input",
+      "reliability": "reported",
+      "observedAt": "2026-12-31T10:04:03.657Z"
+     },
+     "warrantyYears": {
+      "source": "user_input",
+      "reliability": "reported",
+      "observedAt": "2026-12-31T10:04:03.657Z"
+     },
+     "maxDischargeKw": {
+      "source": "user_input",
+      "reliability": "reported",
+      "observedAt": "2026-12-31T10:04:03.657Z"
+     },
+     "usableCapacityKwh": {
+      "source": "manufacturer_spec",
+      "reliability": "reported"
+     },
+     "nominalCapacityKwh": {
+      "source": "user_input",
+      "reliability": "reported",
+      "observedAt": "2026-12-31T10:04:03.657Z"
+     },
+     "stateOfHealthPercent": {
+      "source": "user_input",
+      "reliability": "reported",
+      "observedAt": "2026-12-31T10:04:03.657Z"
+     },
+     "warrantyThroughputMwh": {
+      "source": "user_input",
+      "reliability": "reported",
+      "observedAt": "2026-12-31T10:04:03.657Z"
+     },
+     "roundTripEfficiencyPercent": {
+      "source": "manufacturer_spec",
+      "reliability": "reported"
+     }
+    },
+    "createdAt": "2026-12-31T10:04:03.660Z",
+    "updatedAt": "2026-12-31T10:04:03.660Z"
+   },
+   "meta": {
+    "timestamp": "2026-12-31T10:06:31.487Z",
+    "version": "v1"
+   }
+  },
+  "GET /dashboard/site/2b64de99-b08f-47be-9c8e-845da9ee9b9b": {
+   "success": true,
+   "data": {
+    "heat": {
+     "score": 100,
+     "peakHeatWindowEnd": "14:00",
+     "peakHeatWindowStart": "12:00",
+     "estimatedLossPercent": 0
+    },
+    "risks": {
+     "alerts": [
+      {
+       "message": "Estimated soiling loss is elevated",
+       "riskType": "soiling",
+       "severity": "moderate",
+       "expectedEnd": "2026-12-31T10:04:07.841Z",
+       "expectedStart": "2026-12-31T10:04:07.841Z"
+      }
+     ]
+    },
+    "siteId": "2b64de99-b08f-47be-9c8e-845da9ee9b9b",
+    "source": "DASHBOARD_AGGREGATED_V1",
+    "tariff": {
+     "currency": "ILS",
+     "exportRate": 0.48,
+     "importRate": 0.64,
+     "ratesSource": "owner",
+     "selfUseSource": "owner",
+     "selfUsePercent": 45
+    },
+    "soiling": {
+     "basis": "cleaning_date",
+     "score": 61,
+     "explanation": "75 days since the last cleaning; dust has likely built up",
+     "cleaningRecommended": true,
+     "estimatedLossPercent": 6,
+     "recommendedCleaningDate": "2026-12-31"
+    },
+    "forecast": {
+     "expectedDailyKwh": 48.16,
+     "expectedWeeklyKwh": 337.12,
+     "expectedMonthlyKwh": 1444.8
+    },
+    "benchmark": {
+     "insight": "Estimated from dirt and heat losses; no inverter readings are used here.",
+     "actualExportKwh": 24.9,
+     "productionSource": "estimated",
+     "expectedExportKwh": 26.49,
+     "performanceStatus": "good",
+     "actualProductionKwh": 45.27,
+     "expectedProductionKwh": 48.16,
+     "exportDeviationPercent": -6,
+     "productionDeviationPercent": -6
+    },
+    "financial": {
+     "dailyExportValue": 11.95,
+     "dailyEstimatedSavings": 24.99,
+     "monthlyEstimatedSavings": 749.7,
+     "dailySelfConsumptionValue": 13.04,
+     "yearlyOptimizationPotential": 1595.96
+    },
+    "providers": {
+     "solar": "DEMO_SAMPLE",
+     "weather": "DEMO_SAMPLE",
+     "engine": "DEMO_SAMPLE"
+    },
+    "generatedAt": "2026-12-31T10:04:07.841Z",
+    "engineTariff": {
+     "exportRate": 0.48,
+     "importRate": 0.64,
+     "selfUsePercent": 45
+    },
+    "intelligence": {
+     "debug": {
+      "factors": {
+       "dust": 0.962,
+       "cloud": 0.7261490370736909,
+       "soiling": 0.984,
+       "radiation": 0.609,
+       "temperature": 1
+      },
+      "expected": 48.16,
+      "estimated": 20.160426111884675
+     },
+     "alerts": [
+      {
+       "id": "maintenance.soiling",
+       "title": "Panel cleaning recommended",
+       "message": "75 days since the last cleaning; dust has likely built up",
+       "category": "maintenance",
+       "severity": "moderate",
+       "actionHint": "Suggested for 2026-12-31",
+       "moneyImpactIls": 47.85
+      },
+      {
+       "id": "weather.soiling.0",
+       "title": "Soiling",
+       "message": "Estimated soiling loss is elevated",
+       "category": "weather",
+       "severity": "moderate"
+      }
+     ],
+     "profit": {
+      "dailySavingsIls": 24.99,
+      "yearlySavingsIls": 1595.96,
+      "currentMonthlyIls": 749.7,
+      "monthlySavingsIls": 749.7,
+      "optimalMonthlyIls": 797.55,
+      "headroomMonthlyIls": 47.85,
+      "exportValueDailyIls": 11.95,
+      "maintenanceLeakageMonthlyIls": 47.85,
+      "selfConsumptionValueDailyIls": 13.04
+     },
+     "status": {
+      "cta": {
+       "type": "cleaning",
+       "label": "Schedule Cleaning"
+      },
+      "level": "warning",
+      "headline": "Panel cleaning will restore output",
+      "moneyPeriod": "recoverable",
+      "statusLabel": "Attention Needed",
+      "primaryCause": "Dust accumulation is likely reducing output.",
+      "moneyImpactIls": 47.85
+     },
+     "estimation": {
+      "factors": {
+       "dust": 0.962,
+       "cloud": 0.7261490370736909,
+       "soiling": 0.984,
+       "radiation": 0.609,
+       "temperature": 1
+      },
+      "estimatedKwh": 20.160426111884675
+     },
+     "generatedAt": "2026-12-31T10:04:07.841Z",
+     "simulations": {
+      "actions": [
+       "Cleaned Panels",
+       "Installed 5kWh Battery"
+      ],
+      "roiYears": 20.6,
+      "afterMonthlyIls": 812,
+      "deltaMonthlyIls": 62,
+      "currentMonthlyIls": 750
+     },
+     "lossBreakdown": {
+      "mode": "real",
+      "causes": {
+       "clouds": 0,
+       "equipment": 15.656999999999996,
+       "temperature": 0
+      },
+      "confidence": "high",
+      "periodDate": "2026-12-30",
+      "attribution": {
+       "gapIls": 8.64,
+       "gapKwh": 15.657,
+       "method": "weather-adjusted-baseline",
+       "available": true,
+       "weatherBasis": "period",
+       "weatherErrorIls": -0.3,
+       "weatherErrorKwh": -0.55,
+       "equipmentCorrectionIls": 8.94,
+       "equipmentCorrectionKwh": 16.207,
+       "weatherAdjustedExpectedKwh": 48.71
+      },
+      "totalLossKwh": 15.657,
+      "exportLossIls": 4.13,
+      "causeConfidence": "medium",
+      "confidenceScore": 1,
+      "irradianceSource": "open_meteo",
+      "totalMoneyLossIls": 8.64,
+      "selfConsumptionLossIls": 4.51
+     },
+     "opportunities": [
+      {
+       "id": "rec-soiling-2b64de99-b08f-47be-9c8e-845da9ee9b9b-2026-12-31",
+       "type": "cleaning",
+       "title": "Schedule panel cleaning",
+       "priority": 2,
+       "confidence": "medium",
+       "description": "Moderate to high soiling impact is expected.",
+       "estimatedValueIls": 47.85
+      },
+      {
+       "id": "opp.automation.2b64de99-b08f-47be-9c8e-845da9ee9b9b",
+       "type": "automation",
+       "title": "Automate to use more self-generated energy",
+       "priority": 3,
+       "confidence": "medium",
+       "description": "Self-consumption is 58. Shifting usage into the 12:00–14:00 window raises savings.",
+       "estimatedValueIls": 63
+      }
+     ],
+     "engineRecommendations": [
+      {
+       "id": "rec-cleaning-01",
+       "type": "cleaning",
+       "title": "Clean Panels Now",
+       "message": "High dust accumulation is suppressing production.",
+       "impactIls": 9.394199999999998,
+       "actionMode": "execute",
+       "confidence": "medium"
+      },
+      {
+       "id": "rec-automation-01",
+       "type": "automation",
+       "title": "Shift Heavy Loads",
+       "message": "You are exporting too much power. Shift loads to peak solar hours.",
+       "impactIls": 62,
+       "actionMode": "simulate",
+       "confidence": "medium"
+      }
+     ]
+    },
+    "optimization": {
+     "estimatedValue": 47.85,
+     "recommendations": [
+      {
+       "id": "rec-soiling-2b64de99-b08f-47be-9c8e-845da9ee9b9b-2026-12-31",
+       "type": "maintenance",
+       "title": "Schedule panel cleaning",
+       "message": "Moderate to high soiling impact is expected.",
+       "priority": 2,
+       "severity": "moderate",
+       "validFrom": "2026-12-31T10:04:07.841Z",
+       "validUntil": "2026-12-31T10:04:07.841Z",
+       "sourceModule": "soiling",
+       "estimatedValue": 47.85
+      }
+     ],
+     "opportunityScore": 17.74
+    },
+    "engineContext": {
+     "ghi": 609,
+     "pm10": 38,
+     "weather": {
+      "basis": "current_snapshot",
+      "source": "observed"
+     },
+     "cloudCover": 8,
+     "lossPeriod": {
+      "date": "2026-12-30",
+      "weather": {
+       "daylightHours": 11,
+       "maxTemperatureC": 24,
+       "cloudCoverPercent": 8,
+       "effectiveIrradiationKwhM2": 5.839184920000001
+      },
+      "actualKwh": 32.503,
+      "weatherAdjustedKwh": 48.71048060264001
+     },
+     "temperature": 20.5,
+     "daysWithoutRain": 8
+    },
+    "selfConsumption": {
+     "actions": [
+      "Run boiler",
+      "Run dishwasher",
+      "Run laundry"
+     ],
+     "estimatedSavingsIls": 2.1,
+     "selfConsumptionScore": 58.12,
+     "recommendedUsageWindow": {
+      "end": "14:00",
+      "start": "12:00"
+     }
+    },
+    "siteName": "Haifa sample roof",
+    "telemetry": {
+     "connected": true,
+     "vendor": "pvoutput",
+     "status": "active",
+     "lastReadingAt": "2026-12-31T09:55:00.000Z",
+     "last24hKwh": 41.6,
+     "stale": false
+    },
+    "productionMonitoring": {
+     "siteId": "2b64de99-b08f-47be-9c8e-845da9ee9b9b",
+     "status": "active",
+     "lastMeasuredDate": "2026-12-30",
+     "measuredDays": 7,
+     "alert": {
+      "id": "98ca2ecb-353c-40f6-858f-e38a5c8e9e77",
+      "kind": "single_day_drop",
+      "severity": "high",
+      "since": "2026-12-29",
+      "lastDate": "2026-12-30",
+      "evidenceDays": 2,
+      "expectedKwh": 48.7,
+      "actualKwh": 32.5,
+      "dropPercent": 33.3,
+      "lostKwh": 16.2,
+      "affectedDaysPerMonth": 30,
+      "irradianceSource": "open_meteo",
+      "money": {
+       "currency": "ILS",
+       "perDay": 8.94,
+       "perMonth": 268.2,
+       "selfUsePercent": 45,
+       "selfUseSource": "owner"
+      }
+     }
+    }
+   },
+   "meta": {
+    "timestamp": "2026-12-31T10:06:40.921Z",
+    "version": "v1"
+   }
+  },
+  "GET /devices": {
+   "success": true,
+   "data": [
+    {
+     "id": "07a36670-4039-4e79-afb0-6c4d676cf41f",
+     "siteId": "2b64de99-b08f-47be-9c8e-845da9ee9b9b",
+     "hasBoiler": true,
+     "hasEv": true,
+     "hasDishwasher": true,
+     "hasWashingMachine": true,
+     "hasAc": true,
+     "hasBattery": true,
+     "usageFlexibilityLevel": 3,
+     "createdAt": "2026-12-31T10:04:03.651Z"
+    }
+   ],
+   "meta": {
+    "timestamp": "2026-12-31T10:06:40.906Z",
+    "version": "v1",
+    "pagination": {
+     "page": 1,
+     "limit": 10,
+     "total": 1,
+     "totalPages": 1
+    }
+   }
+  },
+  "GET /notifications/settings": {
+   "success": true,
+   "data": {
+    "email": "demo@example.test",
+    "emailAvailable": false,
+    "emailVerified": false,
+    "codePending": false,
+    "emailAlerts": false,
+    "quietHoursEnabled": true,
+    "quietStart": "21:00",
+    "quietEnd": "07:00"
+   },
+   "meta": {
+    "timestamp": "2026-12-31T10:06:40.907Z",
+    "version": "v1"
+   }
+  },
+  "GET /regulatory-rules": {
+   "success": true,
+   "data": [
+    {
+     "id": "b6f1c1a0-0d1e-4a51-9f0e-7d1a2c3b4e05",
+     "code": "EU-BATTERY-PASSPORT-2027",
+     "jurisdiction": "EU",
+     "category": "product_compliance",
+     "title": "EU Battery Regulation (EU) 2023/1542: digital battery passport",
+     "summary": "Digital passport expected from 2027-02-18 for EV batteries, light means of transport batteries and industrial batteries above 2 kWh, with public and restricted data (identity, chemistry, capacity, carbon footprint, recycled content, performance, durability, state of health).",
+     "status": "enacted",
+     "publishedAt": null,
+     "effectiveDate": "2027-02-18T00:00:00.000Z",
+     "expiresAt": null,
+     "applicabilityThreshold": {
+      "storageKwhAbove": 2,
+      "assetTypes": [
+       "storage",
+       "pv_plus_storage"
+      ]
+     },
+     "parameters": {
+      "passportRequired": true
+     },
+     "sourceUrl": "https://eur-lex.europa.eu/eli/reg/2023/1542/oj",
+     "lastReviewedAt": "2026-12-07T00:00:00.000Z",
+     "inForce": false,
+     "inForceReason": "not_yet_effective"
+    },
+    {
+     "id": "b6f1c1a0-0d1e-4a51-9f0e-7d1a2c3b4e02",
+     "code": "IL-161KV-UNDERGROUNDING-2026",
+     "jurisdiction": "IL",
+     "category": "grid_connection",
+     "title": "Uniform policy for examining undergrounding of 161 kV lines",
+     "summary": "Ministry of Energy and Planning Administration policy (2026-12-02) to examine undergrounding of 161 kV lines early in planning, including connection branches of generators, storage facilities, data centers and private consumers. Affects C&I/utility connection cost and lead time, not residential rooftops.",
+     "status": "enacted",
+     "publishedAt": "2026-12-02T00:00:00.000Z",
+     "effectiveDate": null,
+     "expiresAt": null,
+     "applicabilityThreshold": {
+      "minVoltageKv": 161,
+      "segments": [
+       "ci",
+       "utility"
+      ]
+     },
+     "parameters": {
+      "appliesTo": [
+       "generator_connection",
+       "storage",
+       "data_center",
+       "private_consumer"
+      ]
+     },
+     "sourceUrl": "https://www.gov.il/he/pages/news-021226-2",
+     "lastReviewedAt": "2026-12-07T00:00:00.000Z",
+     "inForce": false,
+     "inForceReason": "no_effective_date"
+    },
+    {
+     "id": "b6f1c1a0-0d1e-4a51-9f0e-7d1a2c3b4e01",
+     "code": "IL-URBAN-PREMIUM-2026",
+     "jurisdiction": "IL",
+     "category": "premium",
+     "title": "Urban premium for rooftop generation (proposal)",
+     "summary": "Electricity Authority proposal for a premium on urban generation or generation combined with storage. Consultation closed 2026-11-30; no final text as of 2026-12-07. Standalone new storage is not eligible in the proposal. Must not change binding ROI.",
+     "status": "pending_decision",
+     "publishedAt": null,
+     "effectiveDate": null,
+     "expiresAt": null,
+     "applicabilityThreshold": {
+      "assetTypes": [
+       "pv",
+       "pv_plus_storage"
+      ]
+     },
+     "parameters": {
+      "consultationClosedAt": "2026-11-30",
+      "standaloneStorageEligible": false
+     },
+     "sourceUrl": "https://www.gov.il/he/pages/shim_premia_11_2026",
+     "lastReviewedAt": "2026-12-07T00:00:00.000Z",
+     "inForce": false,
+     "inForceReason": "not_enacted"
+    },
+    {
+     "id": "b6f1c1a0-0d1e-4a51-9f0e-7d1a2c3b4e03",
+     "code": "PH-ERC-ESS-RULES-2026",
+     "jurisdiction": "PH",
+     "category": "revenue_stacking",
+     "title": "ERC rules for energy storage systems: revenue stacking",
+     "summary": "Storage may earn from energy trading, ancillary services and utility contracts at the same time, with separate metering and cost allocation to prevent double payment. Single transmission charge and relief for charging energy; Fast Frequency Reserve and grid-forming services; publication of connection queue, hosting capacity and curtailment data.",
+     "status": "enacted",
+     "publishedAt": "2026-12-01T00:00:00.000Z",
+     "effectiveDate": null,
+     "expiresAt": null,
+     "applicabilityThreshold": {
+      "assetTypes": [
+       "storage",
+       "pv_plus_storage"
+      ]
+     },
+     "parameters": {
+      "revenueStacking": true,
+      "chargingEnergyRelief": true,
+      "separateMeteringRequired": true,
+      "singleTransmissionCharge": true
+     },
+     "sourceUrl": "https://www.erc.gov.ph/Press-Singular/85420",
+     "lastReviewedAt": "2026-12-07T00:00:00.000Z",
+     "inForce": false,
+     "inForceReason": "no_effective_date"
+    },
+    {
+     "id": "b6f1c1a0-0d1e-4a51-9f0e-7d1a2c3b4e04",
+     "code": "PH-ERC-ESS-STORAGE-OBLIGATION-2026",
+     "jurisdiction": "PH",
+     "category": "storage_obligation",
+     "title": "Storage obligation for new solar and wind plants of 10 MW and above",
+     "summary": "New solar and wind plants of 10 MW or more must add storage of at least 20% of plant capacity for at least two hours.",
+     "status": "enacted",
+     "publishedAt": "2026-12-01T00:00:00.000Z",
+     "effectiveDate": null,
+     "expiresAt": null,
+     "applicabilityThreshold": {
+      "minCapacityKw": 10000,
+      "assetTypes": [
+       "pv",
+       "wind",
+       "pv_plus_storage"
+      ]
+     },
+     "parameters": {
+      "minStoragePowerPercent": 20,
+      "minStorageDurationHours": 2
+     },
+     "sourceUrl": "https://www.erc.gov.ph/Press-Singular/85420",
+     "lastReviewedAt": "2026-12-07T00:00:00.000Z",
+     "inForce": false,
+     "inForceReason": "no_effective_date"
+    }
+   ],
+   "meta": {
+    "timestamp": "2026-12-31T10:06:30.054Z",
+    "version": "v1",
+    "pagination": {
+     "page": 1,
+     "limit": 50,
+     "total": 5,
+     "totalPages": 1
+    }
+   }
+  },
+  "GET /self-use/sites/2b64de99-b08f-47be-9c8e-845da9ee9b9b": {
+   "success": true,
+   "data": {
+    "selfUsePercent": 45,
+    "selfUseSource": "owner"
+   },
+   "meta": {
+    "timestamp": "2026-12-31T10:06:28.415Z",
+    "version": "v1"
+   }
+  },
+  "GET /sites": {
+   "success": true,
+   "data": [
+    {
+     "id": "2b64de99-b08f-47be-9c8e-845da9ee9b9b",
+     "userId": "3b92c015-b41e-45d6-bb9f-24c6ba0d36eb",
+     "siteName": "Haifa sample roof",
+     "address": "Haifa, Israel (sample site)",
+     "latitude": 32.8156,
+     "longitude": 34.9892,
+     "timezone": "Asia/Jerusalem",
+     "countryCode": null,
+     "createdAt": "2026-12-31T10:04:03.610Z"
+    }
+   ],
+   "meta": {
+    "timestamp": "2026-12-31T10:06:41.001Z",
+    "version": "v1",
+    "pagination": {
+     "page": 1,
+     "limit": 20,
+     "total": 1,
+     "totalPages": 1
+    }
+   }
+  },
+  "GET /sites/2b64de99-b08f-47be-9c8e-845da9ee9b9b": {
+   "success": true,
+   "data": {
+    "id": "2b64de99-b08f-47be-9c8e-845da9ee9b9b",
+    "userId": "3b92c015-b41e-45d6-bb9f-24c6ba0d36eb",
+    "siteName": "Haifa sample roof",
+    "address": "Haifa, Israel (sample site)",
+    "latitude": 32.8156,
+    "longitude": 34.9892,
+    "timezone": "Asia/Jerusalem",
+    "countryCode": null,
+    "createdAt": "2026-12-31T10:04:03.610Z"
+   },
+   "meta": {
+    "timestamp": "2026-12-31T10:06:40.895Z",
+    "version": "v1"
+   }
+  },
+  "GET /solar-systems": {
+   "success": true,
+   "data": [
+    {
+     "id": "98546435-0513-4d4d-a45a-f0f7b1994adc",
+     "siteId": "2b64de99-b08f-47be-9c8e-845da9ee9b9b",
+     "systemSizeKw": 10,
+     "tilt": 20,
+     "azimuth": 180,
+     "panelWattage": 500,
+     "panelEfficiency": 21,
+     "panelCount": 20,
+     "inverterType": "string",
+     "installationDate": "2024-07-14T00:00:00.000Z",
+     "lastCleaningDate": "2026-10-17T00:00:00.000Z",
+     "createdAt": "2026-12-31T10:04:03.629Z",
+     "updatedAt": "2026-12-31T10:04:03.629Z"
+    }
+   ],
+   "meta": {
+    "timestamp": "2026-12-31T10:06:40.905Z",
+    "version": "v1",
+    "pagination": {
+     "page": 1,
+     "limit": 10,
+     "total": 1,
+     "totalPages": 1
+    }
+   }
+  },
+  "GET /tariffs": {
+   "success": true,
+   "data": [
+    {
+     "id": "efe95a83-6ec1-43fd-ab24-bbac41f7c09e",
+     "siteId": "2b64de99-b08f-47be-9c8e-845da9ee9b9b",
+     "selfConsumptionRate": 0.64,
+     "exportRate": 0.48,
+     "selfUsePercent": 45,
+     "currency": "ILS",
+     "effectiveFrom": "2025-12-31T00:00:00.000Z"
+    }
+   ],
+   "meta": {
+    "timestamp": "2026-12-31T10:06:40.901Z",
+    "version": "v1",
+    "pagination": {
+     "page": 1,
+     "limit": 10,
+     "total": 1,
+     "totalPages": 1
+    }
+   }
+  },
+  "GET /telemetry/connections/2b64de99-b08f-47be-9c8e-845da9ee9b9b": {
+   "success": true,
+   "data": {
+    "siteId": "2b64de99-b08f-47be-9c8e-845da9ee9b9b",
+    "vendor": "pvoutput",
+    "externalSystemId": "12345",
+    "status": "active",
+    "lastSyncAt": "2026-12-31T10:04:03.701Z",
+    "lastError": null,
+    "createdAt": "2026-12-31T10:04:03.697Z"
+   },
+   "meta": {
+    "timestamp": "2026-12-31T10:06:40.904Z",
+    "version": "v1"
+   }
+  },
+  "POST /ai/insights": {
+   "success": true,
+   "data": {
+    "contractVersion": "ai-insight-v2",
+    "currentStateInsights": [
+     {
+      "id": "current-state-financial-baseline",
+      "insightType": "behavior",
+      "title": "Current savings baseline",
+      "message": "Current deterministic baseline is 749.70 ILS monthly (24.99 ILS daily).",
+      "severity": "low",
+      "confidence": "high",
+      "actionability": "informational",
+      "reason": {
+       "text": "Daily and monthly savings baseline come directly from canonical financial output.",
+       "sourceRefs": [
+        "financial.dailyEstimatedSavings",
+        "financial.monthlyEstimatedSavings"
+       ]
+      },
+      "requiresPurchase": false,
+      "expectedBenefitRangeIlsMonthly": {
+       "min": 749.7,
+       "max": 749.7,
+       "basedOn": [
+        "financial.monthlyEstimatedSavings"
+       ]
+      }
+     },
+     {
+      "id": "current-state-export-gap",
+      "insightType": "behavior",
+      "title": "Export deviation context",
+      "message": "Export deviation is -6.00% (actual 24.90 kWh vs expected 26.49 kWh).",
+      "severity": "low",
+      "confidence": "high",
+      "actionability": "immediate",
+      "reason": {
+       "text": "Export transparency is based on benchmark expected/actual export and deviation fields.",
+       "sourceRefs": [
+        "benchmark.exportDeviationPercent",
+        "benchmark.actualExportKwh",
+        "benchmark.expectedExportKwh"
+       ]
+      },
+      "requiresPurchase": false
+     },
+     {
+      "id": "current-state-production-gap",
+      "insightType": "behavior",
+      "title": "Production transparency",
+      "message": "Estimated production deviation is -6.00% with status \"good\".",
+      "severity": "low",
+      "confidence": "high",
+      "actionability": "informational",
+      "reason": {
+       "text": "Production transparency is provided by benchmark production deviation and status.",
+       "sourceRefs": [
+        "benchmark.productionDeviationPercent",
+        "benchmark.expectedProductionKwh",
+        "benchmark.actualProductionKwh",
+        "benchmark.performanceStatus",
+        "benchmark.insight"
+       ]
+      },
+      "requiresPurchase": false
+     },
+     {
+      "id": "current-state-self-consumption-window",
+      "insightType": "behavior",
+      "title": "Self-consumption behavior window",
+      "message": "Recommended usage window is 12:00 - 14:00; current self-consumption score is 58.12.",
+      "severity": "moderate",
+      "confidence": "high",
+      "actionability": "immediate",
+      "reason": {
+       "text": "Behavior transparency comes directly from self-consumption score, usage window, and actions.",
+       "sourceRefs": [
+        "selfConsumption.selfConsumptionScore",
+        "selfConsumption.recommendedUsageWindow.start",
+        "selfConsumption.recommendedUsageWindow.end",
+        "selfConsumption.actions[]"
+       ]
+      },
+      "requiresPurchase": false,
+      "expectedBenefitRangeIlsMonthly": {
+       "min": 2.1,
+       "max": 2.1,
+       "basedOn": [
+        "selfConsumption.estimatedSavingsIls"
+       ]
+      }
+     }
+    ],
+    "maintenanceInsights": [
+     {
+      "id": "maintenance-soiling-signal",
+      "insightType": "maintenance",
+      "title": "Soiling maintenance signal",
+      "message": "Cleaning is recommended based on deterministic soiling signal.",
+      "severity": "moderate",
+      "confidence": "high",
+      "actionability": "scheduled",
+      "reason": {
+       "text": "Soiling output explicitly provides cleaning recommendation.",
+       "sourceRefs": [
+        "soiling.cleaningRecommended",
+        "soiling.score",
+        "soiling.estimatedLossPercent",
+        "soiling.recommendedCleaningDate",
+        "soiling.explanation"
+       ]
+      },
+      "requiresPurchase": false
+     },
+     {
+      "id": "maintenance-heat-window",
+      "insightType": "maintenance",
+      "title": "Heat maintenance window",
+      "message": "Heat loss signal is 0.00% around 12:00 - 14:00.",
+      "severity": "low",
+      "confidence": "high",
+      "actionability": "scheduled",
+      "reason": {
+       "text": "Heat section provides deterministic loss and peak windows.",
+       "sourceRefs": [
+        "heat.estimatedLossPercent",
+        "heat.peakHeatWindowStart",
+        "heat.peakHeatWindowEnd",
+        "heat.score"
+       ]
+      },
+      "requiresPurchase": false
+     },
+     {
+      "id": "maintenance-risk-alert-primary",
+      "insightType": "maintenance",
+      "title": "Primary maintenance alert",
+      "message": "Estimated soiling loss is elevated",
+      "severity": "moderate",
+      "confidence": "moderate",
+      "actionability": "immediate",
+      "reason": {
+       "text": "Risk alerts are deterministic outputs from the canonical aggregate.",
+       "sourceRefs": [
+        "risks.alerts[].riskType",
+        "risks.alerts[].severity",
+        "risks.alerts[].message",
+        "risks.alerts[].expectedStart",
+        "risks.alerts[].expectedEnd"
+       ]
+      },
+      "requiresPurchase": false
+     }
+    ],
+    "optimizationInsights": [
+     {
+      "id": "optimization-opportunity-score",
+      "insightType": "behavior",
+      "title": "Optimization opportunity score",
+      "message": "Opportunity score is 17.74 / 100 with estimated value 47.85 ILS.",
+      "severity": "low",
+      "confidence": "high",
+      "actionability": "immediate",
+      "reason": {
+       "text": "Optimization section provides score and estimated value.",
+       "sourceRefs": [
+        "optimization.opportunityScore",
+        "optimization.estimatedValue"
+       ]
+      },
+      "requiresPurchase": false,
+      "expectedBenefitRangeIlsMonthly": {
+       "min": 47.85,
+       "max": 47.85,
+       "basedOn": [
+        "optimization.estimatedValue"
+       ]
+      }
+     },
+     {
+      "id": "optimization-avoidable-loss-baseline",
+      "insightType": "behavior",
+      "title": "Avoidable loss transparency",
+      "message": "Yearly optimization potential is 1595.96 ILS based on current deterministic profile.",
+      "severity": "moderate",
+      "confidence": "high",
+      "actionability": "scheduled",
+      "reason": {
+       "text": "Avoidable-loss context comes from canonical financial optimization potential.",
+       "sourceRefs": [
+        "financial.yearlyOptimizationPotential"
+       ]
+      },
+      "requiresPurchase": false,
+      "expectedBenefitRangeIlsMonthly": {
+       "min": 749.7,
+       "max": 749.7,
+       "basedOn": [
+        "financial.monthlyEstimatedSavings"
+       ]
+      }
+     },
+     {
+      "id": "optimization-rec-rec-soiling-2b64de99-b08f-47be-9c8e-845da9ee9b9b-2026-12-31",
+      "insightType": "behavior",
+      "title": "Schedule panel cleaning",
+      "message": "Moderate to high soiling impact is expected.",
+      "severity": "moderate",
+      "confidence": "moderate",
+      "actionability": "immediate",
+      "reason": {
+       "text": "Recommendation is part of canonical optimization output.",
+       "sourceRefs": [
+        "optimization.recommendations[].id",
+        "optimization.recommendations[].title",
+        "optimization.recommendations[].message",
+        "optimization.recommendations[].severity",
+        "optimization.recommendations[].estimatedValue",
+        "optimization.recommendations[].sourceModule"
+       ]
+      },
+      "requiresPurchase": false,
+      "expectedBenefitRangeIlsMonthly": {
+       "min": 47.85,
+       "max": 47.85,
+       "basedOn": [
+        "optimization.recommendations[].estimatedValue"
+       ]
+      }
+     }
+    ],
+    "productRecommendations": [],
+    "savingsExplanation": {
+     "withoutUpgrades": {
+      "summary": "Available now (without upgrades): behavior, process, and maintenance opportunities from deterministic current-state signals.",
+      "items": [
+       {
+        "id": "savings-without-upgrade-baseline",
+        "title": "Current savings baseline (available now)",
+        "message": "Current deterministic baseline is 749.70 ILS monthly and 24.99 ILS daily.",
+        "severity": "low",
+        "confidence": "high",
+        "actionability": "informational",
+        "reason": {
+         "text": "Baseline values come directly from canonical financial outputs.",
+         "sourceRefs": [
+          "financial.dailyEstimatedSavings",
+          "financial.monthlyEstimatedSavings"
+         ]
+        },
+        "expectedBenefitRangeIlsMonthly": {
+         "min": 749.7,
+         "max": 749.7,
+         "basedOn": [
+          "financial.monthlyEstimatedSavings"
+         ]
+        }
+       },
+       {
+        "id": "savings-without-upgrade-self-consumption",
+        "title": "Behavioral self-consumption opportunity",
+        "message": "Use the window 12:00 - 14:00. Suggested actions: Run boiler, Run dishwasher, Run laundry.",
+        "severity": "moderate",
+        "confidence": "high",
+        "actionability": "immediate",
+        "reason": {
+         "text": "Opportunity is based on self-consumption score, usage window, and deterministic actions.",
+         "sourceRefs": [
+          "selfConsumption.selfConsumptionScore",
+          "selfConsumption.recommendedUsageWindow.start",
+          "selfConsumption.recommendedUsageWindow.end",
+          "selfConsumption.actions[]",
+          "selfConsumption.estimatedSavingsIls"
+         ]
+        },
+        "expectedBenefitRangeIlsMonthly": {
+         "min": 2.1,
+         "max": 2.1,
+         "basedOn": [
+          "selfConsumption.estimatedSavingsIls"
+         ]
+        }
+       },
+       {
+        "id": "savings-without-upgrade-maintenance-leakage",
+        "title": "Maintenance-related leakage",
+        "message": "Soiling loss is 6.00% and heat loss is 0.00%. Maintenance actions can recover part of current losses without upgrades.",
+        "severity": "moderate",
+        "confidence": "high",
+        "actionability": "scheduled",
+        "reason": {
+         "text": "Leakage signal comes directly from deterministic soiling and heat loss metrics.",
+         "sourceRefs": [
+          "soiling.estimatedLossPercent",
+          "heat.estimatedLossPercent",
+          "soiling.cleaningRecommended"
+         ]
+        }
+       },
+       {
+        "id": "savings-without-upgrade-risk-caution",
+        "title": "Risk-linked savings caution",
+        "message": "Active risk (soiling): Estimated soiling loss is elevated. This may temporarily affect expected savings until risk conditions pass.",
+        "severity": "moderate",
+        "confidence": "moderate",
+        "actionability": "immediate",
+        "reason": {
+         "text": "Risk caution is based on canonical risk alerts and benchmark context.",
+         "sourceRefs": [
+          "risks.alerts[].riskType",
+          "risks.alerts[].severity",
+          "risks.alerts[].message",
+          "benchmark.performanceStatus",
+          "benchmark.insight"
+         ]
+        }
+       }
+      ]
+     },
+     "withUpgrades": {
+      "summary": "No upgrade recommendation met conservative suitability gates for additional product-dependent value.",
+      "items": []
+     }
+    },
+    "meta": {
+     "generatedAt": "2026-12-31T10:06:36.213Z",
+     "basedOnSource": "DASHBOARD_AGGREGATED_V1",
+     "severityEnum": [
+      "low",
+      "moderate",
+      "high"
+     ],
+     "confidenceEnum": [
+      "low",
+      "moderate",
+      "high"
+     ]
+    }
+   },
+   "meta": {
+    "timestamp": "2026-12-31T10:06:36.213Z",
+    "version": "v1",
+    "correlationId": null
+   }
+  },
+  "POST /ai/insights/v3": {
+   "success": true,
+   "data": {
+    "contractVersion": "ai-insight-v3",
+    "currentStateInsights": [
+     {
+      "id": "current-state-financial-baseline",
+      "insightType": "behavior",
+      "title": "Current savings baseline",
+      "message": "Current deterministic baseline is 749.70 ILS monthly (24.99 ILS daily).",
+      "severity": "low",
+      "confidence": "high",
+      "actionability": "informational",
+      "reason": {
+       "text": "Daily and monthly savings baseline come directly from canonical financial output.",
+       "sourceRefs": [
+        "financial.dailyEstimatedSavings",
+        "financial.monthlyEstimatedSavings"
+       ]
+      },
+      "requiresPurchase": false,
+      "expectedBenefitRangeIlsMonthly": {
+       "min": 749.7,
+       "max": 749.7,
+       "basedOn": [
+        "financial.monthlyEstimatedSavings"
+       ]
+      }
+     },
+     {
+      "id": "current-state-export-gap",
+      "insightType": "behavior",
+      "title": "Export deviation context",
+      "message": "Export deviation is -6.00% (actual 24.90 kWh vs expected 26.49 kWh).",
+      "severity": "low",
+      "confidence": "high",
+      "actionability": "immediate",
+      "reason": {
+       "text": "Export transparency is based on benchmark expected/actual export and deviation fields.",
+       "sourceRefs": [
+        "benchmark.exportDeviationPercent",
+        "benchmark.actualExportKwh",
+        "benchmark.expectedExportKwh"
+       ]
+      },
+      "requiresPurchase": false
+     },
+     {
+      "id": "current-state-production-gap",
+      "insightType": "behavior",
+      "title": "Production transparency",
+      "message": "Estimated production deviation is -6.00% with status \"good\".",
+      "severity": "low",
+      "confidence": "high",
+      "actionability": "informational",
+      "reason": {
+       "text": "Production transparency is provided by benchmark production deviation and status.",
+       "sourceRefs": [
+        "benchmark.productionDeviationPercent",
+        "benchmark.expectedProductionKwh",
+        "benchmark.actualProductionKwh",
+        "benchmark.performanceStatus",
+        "benchmark.insight"
+       ]
+      },
+      "requiresPurchase": false
+     },
+     {
+      "id": "current-state-self-consumption-window",
+      "insightType": "behavior",
+      "title": "Self-consumption behavior window",
+      "message": "Recommended usage window is 12:00 - 14:00; current self-consumption score is 58.12.",
+      "severity": "moderate",
+      "confidence": "high",
+      "actionability": "immediate",
+      "reason": {
+       "text": "Behavior transparency comes directly from self-consumption score, usage window, and actions.",
+       "sourceRefs": [
+        "selfConsumption.selfConsumptionScore",
+        "selfConsumption.recommendedUsageWindow.start",
+        "selfConsumption.recommendedUsageWindow.end",
+        "selfConsumption.actions[]"
+       ]
+      },
+      "requiresPurchase": false,
+      "expectedBenefitRangeIlsMonthly": {
+       "min": 2.1,
+       "max": 2.1,
+       "basedOn": [
+        "selfConsumption.estimatedSavingsIls"
+       ]
+      }
+     }
+    ],
+    "maintenanceInsights": [
+     {
+      "id": "maintenance-soiling-signal",
+      "insightType": "maintenance",
+      "title": "Soiling maintenance signal",
+      "message": "Cleaning is recommended based on deterministic soiling signal.",
+      "severity": "moderate",
+      "confidence": "high",
+      "actionability": "scheduled",
+      "reason": {
+       "text": "Soiling output explicitly provides cleaning recommendation.",
+       "sourceRefs": [
+        "soiling.cleaningRecommended",
+        "soiling.score",
+        "soiling.estimatedLossPercent",
+        "soiling.recommendedCleaningDate",
+        "soiling.explanation"
+       ]
+      },
+      "requiresPurchase": false
+     },
+     {
+      "id": "maintenance-heat-window",
+      "insightType": "maintenance",
+      "title": "Heat maintenance window",
+      "message": "Heat loss signal is 0.00% around 12:00 - 14:00.",
+      "severity": "low",
+      "confidence": "high",
+      "actionability": "scheduled",
+      "reason": {
+       "text": "Heat section provides deterministic loss and peak windows.",
+       "sourceRefs": [
+        "heat.estimatedLossPercent",
+        "heat.peakHeatWindowStart",
+        "heat.peakHeatWindowEnd",
+        "heat.score"
+       ]
+      },
+      "requiresPurchase": false
+     },
+     {
+      "id": "maintenance-risk-alert-primary",
+      "insightType": "maintenance",
+      "title": "Primary maintenance alert",
+      "message": "Estimated soiling loss is elevated",
+      "severity": "moderate",
+      "confidence": "moderate",
+      "actionability": "immediate",
+      "reason": {
+       "text": "Risk alerts are deterministic outputs from the canonical aggregate.",
+       "sourceRefs": [
+        "risks.alerts[].riskType",
+        "risks.alerts[].severity",
+        "risks.alerts[].message",
+        "risks.alerts[].expectedStart",
+        "risks.alerts[].expectedEnd"
+       ]
+      },
+      "requiresPurchase": false
+     }
+    ],
+    "optimizationInsights": [
+     {
+      "id": "optimization-opportunity-score",
+      "insightType": "behavior",
+      "title": "Optimization opportunity score",
+      "message": "Opportunity score is 17.74 / 100 with estimated value 47.85 ILS.",
+      "severity": "low",
+      "confidence": "high",
+      "actionability": "immediate",
+      "reason": {
+       "text": "Optimization section provides score and estimated value.",
+       "sourceRefs": [
+        "optimization.opportunityScore",
+        "optimization.estimatedValue"
+       ]
+      },
+      "requiresPurchase": false,
+      "expectedBenefitRangeIlsMonthly": {
+       "min": 47.85,
+       "max": 47.85,
+       "basedOn": [
+        "optimization.estimatedValue"
+       ]
+      }
+     },
+     {
+      "id": "optimization-avoidable-loss-baseline",
+      "insightType": "behavior",
+      "title": "Avoidable loss transparency",
+      "message": "Yearly optimization potential is 1595.96 ILS based on current deterministic profile.",
+      "severity": "moderate",
+      "confidence": "high",
+      "actionability": "scheduled",
+      "reason": {
+       "text": "Avoidable-loss context comes from canonical financial optimization potential.",
+       "sourceRefs": [
+        "financial.yearlyOptimizationPotential"
+       ]
+      },
+      "requiresPurchase": false,
+      "expectedBenefitRangeIlsMonthly": {
+       "min": 749.7,
+       "max": 749.7,
+       "basedOn": [
+        "financial.monthlyEstimatedSavings"
+       ]
+      }
+     },
+     {
+      "id": "optimization-rec-rec-soiling-2b64de99-b08f-47be-9c8e-845da9ee9b9b-2026-12-31",
+      "insightType": "behavior",
+      "title": "Schedule panel cleaning",
+      "message": "Moderate to high soiling impact is expected.",
+      "severity": "moderate",
+      "confidence": "moderate",
+      "actionability": "immediate",
+      "reason": {
+       "text": "Recommendation is part of canonical optimization output.",
+       "sourceRefs": [
+        "optimization.recommendations[].id",
+        "optimization.recommendations[].title",
+        "optimization.recommendations[].message",
+        "optimization.recommendations[].severity",
+        "optimization.recommendations[].estimatedValue",
+        "optimization.recommendations[].sourceModule"
+       ]
+      },
+      "requiresPurchase": false,
+      "expectedBenefitRangeIlsMonthly": {
+       "min": 47.85,
+       "max": 47.85,
+       "basedOn": [
+        "optimization.recommendations[].estimatedValue"
+       ]
+      }
+     }
+    ],
+    "productRecommendations": [],
+    "energyDecisions": [
+     {
+      "id": "fallback-decision-battery",
+      "topic": "battery-worthiness",
+      "title": "Battery Worthiness Estimate",
+      "recommendation": "consider",
+      "message": "Deterministic fallback cannot fully evaluate complex battery logic without OpenAI. Review export data and evening usage manually.",
+      "severity": "low",
+      "confidence": "low",
+      "requiresPurchase": true,
+      "reason": {
+       "text": "Fallback generator provides basic battery rule based on simple export deviation.",
+       "sourceRefs": [
+        "benchmark.exportDeviationPercent"
+       ]
+      }
+     },
+     {
+      "id": "fallback-decision-sc",
+      "topic": "self-consumption-vs-export",
+      "title": "Self-Consumption vs Export",
+      "recommendation": "recommended",
+      "message": "Consume more locally when the import rate is higher than your export rate.",
+      "severity": "moderate",
+      "confidence": "high",
+      "requiresPurchase": false,
+      "reason": {
+       "text": "Standard deterministic advice when export compensation is low.",
+       "sourceRefs": [
+        "selfConsumption.selfConsumptionScore"
+       ]
+      }
+     }
+    ],
+    "savingsExplanation": {
+     "withoutUpgrades": {
+      "summary": "Available now (without upgrades): behavior, process, and maintenance opportunities from deterministic current-state signals.",
+      "items": [
+       {
+        "id": "savings-without-upgrade-baseline",
+        "title": "Current savings baseline (available now)",
+        "message": "Current deterministic baseline is 749.70 ILS monthly and 24.99 ILS daily.",
+        "severity": "low",
+        "confidence": "high",
+        "actionability": "informational",
+        "reason": {
+         "text": "Baseline values come directly from canonical financial outputs.",
+         "sourceRefs": [
+          "financial.dailyEstimatedSavings",
+          "financial.monthlyEstimatedSavings"
+         ]
+        },
+        "expectedBenefitRangeIlsMonthly": {
+         "min": 749.7,
+         "max": 749.7,
+         "basedOn": [
+          "financial.monthlyEstimatedSavings"
+         ]
+        }
+       },
+       {
+        "id": "savings-without-upgrade-self-consumption",
+        "title": "Behavioral self-consumption opportunity",
+        "message": "Use the window 12:00 - 14:00. Suggested actions: Run boiler, Run dishwasher, Run laundry.",
+        "severity": "moderate",
+        "confidence": "high",
+        "actionability": "immediate",
+        "reason": {
+         "text": "Opportunity is based on self-consumption score, usage window, and deterministic actions.",
+         "sourceRefs": [
+          "selfConsumption.selfConsumptionScore",
+          "selfConsumption.recommendedUsageWindow.start",
+          "selfConsumption.recommendedUsageWindow.end",
+          "selfConsumption.actions[]",
+          "selfConsumption.estimatedSavingsIls"
+         ]
+        },
+        "expectedBenefitRangeIlsMonthly": {
+         "min": 2.1,
+         "max": 2.1,
+         "basedOn": [
+          "selfConsumption.estimatedSavingsIls"
+         ]
+        }
+       },
+       {
+        "id": "savings-without-upgrade-maintenance-leakage",
+        "title": "Maintenance-related leakage",
+        "message": "Soiling loss is 6.00% and heat loss is 0.00%. Maintenance actions can recover part of current losses without upgrades.",
+        "severity": "moderate",
+        "confidence": "high",
+        "actionability": "scheduled",
+        "reason": {
+         "text": "Leakage signal comes directly from deterministic soiling and heat loss metrics.",
+         "sourceRefs": [
+          "soiling.estimatedLossPercent",
+          "heat.estimatedLossPercent",
+          "soiling.cleaningRecommended"
+         ]
+        }
+       },
+       {
+        "id": "savings-without-upgrade-risk-caution",
+        "title": "Risk-linked savings caution",
+        "message": "Active risk (soiling): Estimated soiling loss is elevated. This may temporarily affect expected savings until risk conditions pass.",
+        "severity": "moderate",
+        "confidence": "moderate",
+        "actionability": "immediate",
+        "reason": {
+         "text": "Risk caution is based on canonical risk alerts and benchmark context.",
+         "sourceRefs": [
+          "risks.alerts[].riskType",
+          "risks.alerts[].severity",
+          "risks.alerts[].message",
+          "benchmark.performanceStatus",
+          "benchmark.insight"
+         ]
+        }
+       }
+      ]
+     },
+     "withUpgrades": {
+      "summary": "No upgrade recommendation met conservative suitability gates for additional product-dependent value.",
+      "items": []
+     }
+    },
+    "meta": {
+     "generatedAt": "2026-12-31T10:06:26.413Z",
+     "basedOnSource": "DASHBOARD_AGGREGATED_V1",
+     "severityEnum": [
+      "low",
+      "moderate",
+      "high"
+     ],
+     "confidenceEnum": [
+      "low",
+      "moderate",
+      "high"
+     ]
+    }
+   },
+   "meta": {
+    "timestamp": "2026-12-31T10:06:26.413Z",
+    "version": "v3",
+    "correlationId": null
+   }
+  },
+  "POST /marketplace/opportunities/derive": {
+   "success": true,
+   "data": [
+    {
+     "id": "opp-cleaning-2b64de99-b08f-47be-9c8e-845da9ee9b9b",
+     "type": "service",
+     "topic": "cleaning",
+     "title": "Request Panel Cleaning",
+     "description": "Dust accumulation is causing significant production loss. A professional cleaning can restore optimal efficiency.",
+     "estimatedValueIls": 47.85,
+     "metadataJson": {
+      "triggerType": "cleaning_recommendation",
+      "aggregateSource": "DASHBOARD_AGGREGATED_V1",
+      "soilingLossPercent": 6
+     }
+    },
+    {
+     "id": "opp-automation-2b64de99-b08f-47be-9c8e-845da9ee9b9b",
+     "type": "automation",
+     "topic": "switcher",
+     "title": "Optimize Smart Device Usage",
+     "description": "Automating heavy appliance usage during peak production hours can significantly increase self-consumption savings.",
+     "estimatedValueIls": 2.1,
+     "metadataJson": {
+      "triggerType": "automation_recommendation",
+      "recommendedWindow": {
+       "end": "14:00",
+       "start": "12:00"
+      }
+     }
+    }
+   ],
+   "meta": {
+    "timestamp": "2026-12-31T10:06:32.978Z",
+    "version": "v1"
+   }
+  }
+ }
+}

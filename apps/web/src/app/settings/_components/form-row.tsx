@@ -30,7 +30,7 @@ export function FormRow({ label, htmlFor, helper, error, hint, required, childre
           className="text-sm font-medium text-foreground"
         >
           {label}
-          {required ? <span className="text-rose-500"> *</span> : null}
+          {required ? <span className="text-rose-700 dark:text-rose-400"> *</span> : null}
         </label>
         {helper ? (
           <p className="mt-0.5 text-sm text-muted-foreground">{helper}</p>
@@ -44,7 +44,7 @@ export function FormRow({ label, htmlFor, helper, error, hint, required, childre
           ) : null}
         </div>
         {error ? (
-          <p className="mt-1 text-sm text-rose-500">{error}</p>
+          <p className="mt-1 text-sm text-rose-700 dark:text-rose-400">{error}</p>
         ) : null}
       </div>
     </div>
@@ -70,7 +70,7 @@ export function FormGroup({ title, description, children }: FormGroupProps) {
           {title}
         </h3>
         {description ? (
-          <p className="hidden text-sm text-muted-foreground/80 md:block">{description}</p>
+          <p className="hidden text-sm text-muted-foreground md:block">{description}</p>
         ) : null}
       </div>
       <div>{children}</div>

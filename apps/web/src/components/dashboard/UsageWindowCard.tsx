@@ -35,7 +35,7 @@ export function UsageWindowCard({ usageWindow, opportunities = [], siteId }: Usa
         </div>
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-          <div className="rounded-lg bg-emerald-500/10 px-3 py-1.5 text-emerald-600 dark:text-emerald-400">
+          <div className="rounded-lg bg-emerald-500/10 px-3 py-1.5 text-emerald-700 dark:text-emerald-400">
             <span className="font-semibold">{usageWindow.estimatedSavings}</span> max savings
           </div>
           <div className="text-muted-foreground">

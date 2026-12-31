@@ -96,6 +96,8 @@ export interface ConversionFlowStateApi {
   providers: ProviderItem[];
   isSubmitting: boolean;
   submitError: string | null;
+  /** Public demo: the contact form is replaced by a note, nothing is collected. */
+  demo: boolean;
 
   // Navigation
   advanceFromContext: () => void;
@@ -195,8 +197,10 @@ function selectProviders(
 // ---------------------------------------------------------------------------
 export function ConversionFlowProvider({
   children,
+  demo = false,
 }: {
   children: ReactNode;
+  demo?: boolean;
 }) {
   const [step, setStep] = useState<ConversionStep>("idle");
   const [context, setContext] = useState<ConversionContext | null>(null);
@@ -414,6 +418,7 @@ export function ConversionFlowProvider({
       providers,
       isSubmitting,
       submitError,
+      demo,
       advanceFromContext,
       selectProvider,
       submitLead,
@@ -427,6 +432,7 @@ export function ConversionFlowProvider({
       providers,
       isSubmitting,
       submitError,
+      demo,
       advanceFromContext,
       selectProvider,
       submitLead,

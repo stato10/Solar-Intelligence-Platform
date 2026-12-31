@@ -29,6 +29,21 @@ deterministic outputs for human-readable explanations.
 > PostgreSQL/Prisma persistence, JWT auth with ownership enforcement, and the
 > marketplace/leads flow are implemented. See [`TODO.md`](./TODO.md) for the live phase tracker.
 
+## Live demo
+
+**[Open the live demo](https://solar-intelligence-demo.vercel.app/dashboard)**: one sample site, no sign-up.
+
+It is a **partial demo with test data**. The full version needs connections to outside services, and
+the demo runs without them.
+
+| | |
+| --- | --- |
+| **Works in the demo** | Every page for the sample site, the what-if simulator, and Upgrade Studio and the battery earnings calculator, which run the real calculation engine on the numbers you type |
+| **Limited in the demo** | Explanations are rule-based text, not written by AI. Weather, sun and inverter readings are recorded test data. Nothing is saved or sent, and there are no accounts |
+| **The full version connects to** | OpenAI (written explanations), PVGIS and Open-Meteo (sun and weather, with OpenWeather as backup), OpenCage (address search), SolarEdge or PVOutput (inverter readings) and PostgreSQL (accounts and saved sites) |
+
+How it is built and refreshed: [`docs/live-demo.md`](docs/live-demo.md).
+
 ## Screenshots
 
 | Dashboard | Savings |

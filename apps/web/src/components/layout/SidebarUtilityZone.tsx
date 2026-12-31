@@ -51,7 +51,7 @@ function getServerHasSession(): boolean {
 
 const AUTH_USER_KEY = "sip.authUser";
 
-export function SidebarUtilityZone() {
+export function SidebarUtilityZone({ demo = false }: { demo?: boolean }) {
   const substate = useSyncExternalStore(subscribeToSubstate, readSubstate, getServerSubstate);
   const signedIn = useSyncExternalStore(subscribeToSubstate, hasClientSession, getServerHasSession);
   const [signingOut, setSigningOut] = useState(false);
@@ -87,17 +87,19 @@ export function SidebarUtilityZone() {
   }, []);
 
   // "live" = connected with fresh telemetry. Hide the Connect CTA there.
-  const isLive = substate === "live";
-  const integrationLabel =
-    substate === "live"
+  const isLive = demo || substate === "live";
+  const integrationLabel = demo
+    ? "Simulated inverter"
+    : substate === "live"
       ? "All systems connected"
       : substate === "stale-telemetry"
         ? "1 integration needs attention"
         : substate === "never-synced"
           ? "Awaiting first telemetry"
           : "Not connected yet";
-  const integrationTone =
-    substate === "live"
+  const integrationTone = demo
+    ? "text-amber-400"
+    : substate === "live"
       ? "text-emerald-400"
       : substate === "stale-telemetry"
         ? "text-amber-400"
@@ -147,18 +149,18 @@ export function SidebarUtilityZone() {
         </div>
       </div>
 
-      {/* 4. Support link */}
-      <Link
+      {/* 4. Support link (the demo has no account or setup pages) */}
+      {demo ? null : <Link
         href="/onboarding"
         onClick={() => track("sidebar_support_click", {}, { surface: "sidebar" })}
         className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs text-slate-400 transition-colors hover:bg-slate-900/50 hover:text-slate-200"
       >
         <LifeBuoy className="size-3 shrink-0" aria-hidden />
         <span>Support &amp; docs</span>
-      </Link>
+      </Link>}
 
       {/* 5. Sign out */}
-      {signedIn ? (
+      {signedIn && !demo ? (
         <button
           type="button"
           onClick={handleSignOut}

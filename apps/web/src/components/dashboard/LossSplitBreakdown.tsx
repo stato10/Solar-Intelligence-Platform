@@ -37,7 +37,7 @@ function PartRow({
     <div data-testid={`loss-split-${tone}`}>
       <div className="flex items-center justify-between gap-3 text-sm">
         <span className="flex min-w-0 items-center gap-2 text-foreground">
-          <Icon className={tone === "weather" ? "size-4 text-sky-600 dark:text-sky-400" : "size-4 text-amber-600 dark:text-amber-400"} aria-hidden />
+          <Icon className={tone === "weather" ? "size-4 text-sky-600 dark:text-sky-400" : "size-4 text-amber-800 dark:text-amber-400"} aria-hidden />
           <span className="truncate">{title}</span>
         </span>
         <span className="shrink-0 whitespace-nowrap font-mono text-foreground">

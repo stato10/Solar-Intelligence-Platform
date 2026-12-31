@@ -52,7 +52,7 @@ export default async function OpportunitiesPage() {
     return (
       <section className="space-y-6">
         <UpgradeStudioCta />
-        <article className="glass-card rounded-2xl p-8 text-center text-rose-500">
+        <article className="glass-card rounded-2xl p-8 text-center text-rose-700 dark:text-rose-400">
           <PlugZap className="mx-auto mb-3 h-8 w-8" aria-hidden />
           <p>{errorMessage ?? "No marketplace data available"}</p>
         </article>

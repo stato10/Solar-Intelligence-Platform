@@ -14,7 +14,8 @@ import { cn } from "@/lib/utils";
 import type { OnboardingSubstate } from "@/lib/view-models/onboarding";
 
 interface SystemStatusChipProps {
-  substate: OnboardingSubstate;
+  /** "demo" is the public demo: its readings are recorded, so never "Live data". */
+  substate: OnboardingSubstate | "demo";
   /** Optional override for the secondary line (e.g. "3h ago" for stale). */
   detail?: string;
   className?: string;
@@ -24,7 +25,7 @@ interface SystemStatusChipProps {
 // Visual contract — one row per substate so the whole mapping is readable.
 // --------------------------------------------------------------------------
 const CHIP_CONFIG: Record<
-  OnboardingSubstate,
+  OnboardingSubstate | "demo",
   {
     label: string;
     dotClass: string;
@@ -32,6 +33,12 @@ const CHIP_CONFIG: Record<
     pulse: boolean;
   }
 > = {
+  demo: {
+    label: "Test data",
+    dotClass: "bg-amber-500",
+    textClass: "text-amber-400",
+    pulse: false,
+  },
   live: {
     label: "Live data",
     // Emerald w/ a subtle pulse so the user knows it's fresh.
@@ -98,7 +105,7 @@ export function SystemStatusChip({ substate, detail, className }: SystemStatusCh
         {cfg.label}
       </span>
       {detail ? (
-        <span className="truncate text-slate-500 normal-case tracking-normal">
+        <span className="truncate text-slate-400 normal-case tracking-normal">
           · {detail}
         </span>
       ) : null}

@@ -113,7 +113,7 @@ function toIsoDateOrUndefined(value: string | undefined): string | undefined {
   return d.toISOString();
 }
 
-export function SettingsShell({ initial }: { initial: SettingsShellInitialValues }) {
+export function SettingsShell({ initial, demo = false }: { initial: SettingsShellInitialValues; demo?: boolean }) {
   const router = useRouter();
   const [activeId, setActiveId] = useState<string>(SECTIONS[0].id);
   const [resolvedCountryCode, setResolvedCountryCode] = useState<string | null>(
@@ -415,6 +415,7 @@ export function SettingsShell({ initial }: { initial: SettingsShellInitialValues
         />
         <AutomationPrefsSection initial={initial.automationPrefs} onSave={saveAutomation} />
         <IntegrationsSection
+          demo={demo}
           hardware={initial.hardware}
           services={initial.services}
           onConnect={handleConnect}

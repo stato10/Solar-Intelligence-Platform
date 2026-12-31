@@ -260,8 +260,8 @@ export function SiteSelector({ onSwitchingChange }: SiteSelectorProps) {
                     className={cn(
                       "shrink-0 rounded-full border px-1.5 py-0.5 text-xs font-semibold",
                       isLive
-                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                        : "border-amber-500/30 bg-amber-500/10 text-amber-400",
+                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                        : "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-400",
                     )}
                   >
                     {isLive ? "Connected" : "Not live"}

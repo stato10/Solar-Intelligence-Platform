@@ -96,7 +96,7 @@ function StepIndicator({ state, index }: StepIndicatorProps) {
     return (
       <span
         aria-hidden
-        className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-400"
+        className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
       >
         <Check className="h-3 w-3" />
       </span>
@@ -107,7 +107,7 @@ function StepIndicator({ state, index }: StepIndicatorProps) {
     return (
       <span
         aria-hidden
-        className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-indigo-500/60 bg-indigo-500/15 text-indigo-400"
+        className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-indigo-500/60 bg-indigo-500/15 text-indigo-700 dark:text-indigo-400"
       >
         <Loader2 className="h-3 w-3 animate-spin" />
       </span>

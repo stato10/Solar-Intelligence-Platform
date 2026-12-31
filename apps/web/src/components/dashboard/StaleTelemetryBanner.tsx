@@ -51,7 +51,7 @@ export function StaleTelemetryBanner({
       )}
     >
       <div className="flex min-w-0 items-start gap-3">
-        <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-500/20 text-amber-400">
+        <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-400">
           <AlertTriangle className="h-4 w-4" aria-hidden />
         </span>
         <div className="min-w-0">
@@ -59,7 +59,7 @@ export function StaleTelemetryBanner({
             We haven&apos;t heard from your system
             {lastSeenLabel ? ` since ${lastSeenLabel}` : ""}.
           </p>
-          <p className="mt-0.5 text-sm leading-relaxed text-amber-200/80">
+          <p className="mt-0.5 text-sm leading-relaxed text-amber-800 dark:text-amber-200/80">
             The numbers below show your last-known state. Reconnect to
             resume live monitoring.
           </p>

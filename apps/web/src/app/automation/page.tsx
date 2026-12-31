@@ -36,7 +36,7 @@ export default async function AutomationPage() {
   if (errorMessage || !vm) {
     return (
       <section className="space-y-6">
-        <article className="glass-card rounded-2xl p-8 text-center text-rose-500">
+        <article className="glass-card rounded-2xl p-8 text-center text-rose-700 dark:text-rose-400">
           <Settings2 className="mx-auto h-8 w-8 mb-3" />
           <p>{errorMessage ?? "No automation data available"}</p>
         </article>
@@ -79,7 +79,7 @@ export default async function AutomationPage() {
                 <p className="text-sm text-emerald-700 dark:text-emerald-400 font-medium">
                   Potential Gain
                 </p>
-                <p className="text-2xl font-bold flex items-center text-emerald-600 dark:text-emerald-400">
+                <p className="text-2xl font-bold flex items-center text-emerald-700 dark:text-emerald-400">
                   <TrendingUp className="h-4 w-4 mr-1" aria-hidden />
                   {vm.energyShift.totalShiftValueMonth}
                   <span className="text-xs font-normal ml-1">/ mo</span>

@@ -15,6 +15,7 @@ import { fetchNotificationSettings } from "@/lib/api/notifications";
 import type { NotificationSettings } from "@/lib/contracts/notifications";
 import { fetchInverterConnection, type InverterConnection } from "@/lib/api/telemetry";
 import { settingsFormKey } from "@/lib/sites/active-site";
+import { isDemoMode } from "@/lib/demo/demo-mode";
 import { SettingsShell, type SettingsShellInitialValues } from "./_components/settings-shell";
 import { deriveNavBadgeCounts } from "@/lib/view-models/nav-badges";
 import { NavBadgesBridge } from "@/components/layout/NavBadgesBridge";
@@ -145,7 +146,7 @@ export default async function SettingsPage() {
       />
 
       {errorMessage ? (
-        <div className="rounded-2xl border border-rose-500/30 bg-rose-500/5 p-4 text-sm text-rose-500">
+        <div className="rounded-2xl border border-rose-500/30 bg-rose-500/5 p-4 text-sm text-rose-700 dark:text-rose-400">
           {errorMessage}. Settings will render with defaults; save to overwrite once the connection is restored.
         </div>
       ) : null}
@@ -153,7 +154,7 @@ export default async function SettingsPage() {
       {/* Keyed by site: the forms hold client state seeded from `initial`,
           so a site switch must remount them (otherwise the previous site's
           values stay on screen and get saved onto the new site). */}
-      <SettingsShell key={settingsFormKey(initial.ids.siteId)} initial={initial} />
+      <SettingsShell key={settingsFormKey(initial.ids.siteId)} initial={initial} demo={isDemoMode()} />
 
       {providers ? (
         <footer className="mt-4 flex flex-col gap-1 border-t border-border/50 pt-4 text-xs text-muted-foreground" data-readability="meta">
@@ -189,6 +190,7 @@ function inverterConnectionDetail(connection: InverterConnection): string {
   if (connection.status === "error") {
     return connection.lastError ?? "Last sync failed — check the API key.";
   }
+  if (isDemoMode()) return "Simulated inverter · test data";
   if (connection.lastSyncAt) {
     return `Live telemetry · synced ${new Date(connection.lastSyncAt).toLocaleString()}`;
   }

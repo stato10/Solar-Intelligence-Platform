@@ -22,6 +22,7 @@ PR or issue and tick it there.
   - [ ] `CORS_ORIGINS` = the web origin(s) only
   - [ ] `TELEMETRY_ENCRYPTION_KEY` (≥ 32 chars, different from `JWT_SECRET`); `TELEMETRY_ENCRYPTION_KEY_PREVIOUS` only during a key rotation
   - [ ] `DEMO_SEED_ENABLED` unset or `false`; `PUBLIC_DEMO_ENABLED` set deliberately
+  - [ ] `DEMO_MODE` unset on the web app: it gives every visitor the sample session ([`docs/live-demo.md`](live-demo.md))
   - [ ] `TRUST_PROXY_HOPS` matches the load-balancer setup
   - [ ] Provider keys (`OPENAI_API_KEY`, `OPENCAGE_API_KEY`, `OPENWEATHER_API_KEY`) present, with spending limits at the vendor. Without a working `OPENCAGE_API_KEY` a site's country stays unknown, so no regulatory rule can bind in Battery ROI (ADR-0009)
   - [ ] Email alerts (optional): `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`, and `WEB_APP_URL` = the public web origin. The host must allow outgoing SMTP ([ADR-0015](adr/0015-production-alerts-by-email.md))

@@ -33,8 +33,8 @@ const ICON_BY_TYPE = {
 } as const;
 
 const CONFIDENCE_STYLE: Record<SmartDeviceRecommendationVm["confidence"], string> = {
-  high: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/25",
-  medium: "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/25",
+  high: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/25",
+  medium: "bg-amber-500/15 text-amber-800 dark:text-amber-400 border-amber-500/25",
   low: "bg-muted text-muted-foreground border-border/60",
 };
 
@@ -129,7 +129,7 @@ export function AutomationDeviceCard({ device, siteId }: AutomationDeviceCardPro
         <dd className="font-mono font-semibold tabular-nums text-right">{device.windowLabel}</dd>
 
         <dt className="text-muted-foreground">Estimated gain</dt>
-        <dd className="font-semibold text-emerald-600 dark:text-emerald-400 text-right">
+        <dd className="font-semibold text-emerald-700 dark:text-emerald-400 text-right">
           {formatCurrency(device.monthlyGainNis, fmt)} <span className="text-xs font-normal text-muted-foreground">/ month</span>
         </dd>
 

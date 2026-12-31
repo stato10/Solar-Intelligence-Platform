@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Button } from "@/components/ui/button";
 import { BrainCircuit, Eye, LineChart, Lock } from "lucide-react";
 
-export function OnboardingDialog() {
+export function OnboardingDialog({ autoOpen = true }: { autoOpen?: boolean }) {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
 
@@ -15,7 +15,7 @@ export function OnboardingDialog() {
     const searchParams = new URLSearchParams(window.location.search);
     const forceTour = searchParams.get("tour") === "true";
 
-    if (!hasSeen || forceTour) {
+    if ((autoOpen && !hasSeen) || forceTour) {
       // Small delay for dramatic effect upon first load
       const timer = setTimeout(() => setOpen(true), 1500);
       
@@ -27,7 +27,7 @@ export function OnboardingDialog() {
       
       return () => clearTimeout(timer);
     }
-  }, []);
+  }, [autoOpen]);
 
   // Listen for manual trigger event
   useEffect(() => {

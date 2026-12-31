@@ -74,7 +74,7 @@ export default async function MaintenancePage() {
 
   const STATUS_BADGE = {
     good: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/25",
-    warning: "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/25",
+    warning: "bg-amber-500/15 text-amber-800 dark:text-amber-400 border-amber-500/25",
     critical: "bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/25",
   } as const;
 
@@ -109,8 +109,8 @@ export default async function MaintenancePage() {
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${
                   vm.header.statusLevel === "critical"
-                    ? "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30"
-                    : "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30"
+                    ? "bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/30"
+                    : "bg-amber-500/15 text-amber-800 dark:text-amber-400 border-amber-500/30"
                 }`}
               >
                 <AlertTriangle className="h-3.5 w-3.5" />
@@ -135,7 +135,7 @@ export default async function MaintenancePage() {
               <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
                 Monthly leakage
               </p>
-              <p className="mt-1 text-3xl font-bold tracking-tight text-amber-600 dark:text-amber-400">
+              <p className="mt-1 text-3xl font-bold tracking-tight text-amber-800 dark:text-amber-400">
                 {vm.moneyImpact.leakageMonthly}
               </p>
             </div>
@@ -143,7 +143,7 @@ export default async function MaintenancePage() {
               <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
                 Recoverable value
               </p>
-              <p className="mt-1 text-3xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
+              <p className="mt-1 text-3xl font-bold tracking-tight text-emerald-700 dark:text-emerald-400">
                 {vm.moneyImpact.recoverable}
               </p>
             </div>
@@ -179,7 +179,7 @@ export default async function MaintenancePage() {
         </section>
       ) : (
         <article className="glass-card rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-6 md:p-8 flex items-start gap-4">
-          <div className="rounded-xl bg-emerald-500/15 p-2.5 text-emerald-600 dark:text-emerald-400 shrink-0">
+          <div className="rounded-xl bg-emerald-500/15 p-2.5 text-emerald-700 dark:text-emerald-400 shrink-0">
             <CheckCircle2 className="h-5 w-5" />
           </div>
           <div>
@@ -233,7 +233,7 @@ export default async function MaintenancePage() {
                 <AlertTriangle
                   className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
                     alert.severity === "high"
-                      ? "text-rose-500"
+                      ? "text-rose-700 dark:text-rose-400"
                       : alert.severity === "moderate"
                         ? "text-amber-500"
                         : "text-muted-foreground"
@@ -244,7 +244,7 @@ export default async function MaintenancePage() {
                   <div className="flex flex-wrap items-baseline gap-x-2">
                     <span className="font-medium capitalize">{alert.riskType}</span>
                     {alert.moneyImpact ? (
-                      <span className="text-amber-600 dark:text-amber-400 font-semibold">
+                      <span className="text-amber-800 dark:text-amber-400 font-semibold">
                         {alert.moneyImpact}
                       </span>
                     ) : null}
@@ -254,7 +254,7 @@ export default async function MaintenancePage() {
                     <p className="text-muted-foreground">Window: {alert.windowText}</p>
                   ) : null}
                   {alert.actionHint ? (
-                    <p className="text-primary/90">{alert.actionHint}</p>
+                    <p className="text-primary">{alert.actionHint}</p>
                   ) : null}
                 </div>
               </li>

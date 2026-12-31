@@ -69,7 +69,7 @@ function styleForKind(kind: MarketplaceActionKind): {
       };
     default:
       return {
-        border: "border-slate-800",
+        border: "border-border",
         icon: <Sparkles className="w-5 h-5 text-primary" />,
         accent: "text-primary",
       };
@@ -140,23 +140,23 @@ export function MarketplaceActionCard({
 
   return (
     <Card
-      className={`overflow-hidden border bg-slate-950 mt-4 transition-all duration-200 hover:shadow-lg ${style.border}`}
+      className={`overflow-hidden border mt-4 transition-all duration-200 hover:shadow-lg ${style.border}`}
     >
       <CardContent className="p-0">
         <div className="p-5">
           <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 bg-slate-900 rounded-lg">{style.icon}</div>
-            <h4 className="text-lg font-bold text-white">{title}</h4>
+            <div className="p-2 bg-muted rounded-lg">{style.icon}</div>
+            <h4 className="text-lg font-bold text-foreground">{title}</h4>
           </div>
 
-          <p className="text-slate-300 mb-4 px-1">
+          <p className="text-muted-foreground mb-4 px-1">
             You are losing{" "}
-            <strong className="text-white">{monthlyLossDisplay}</strong> due
+            <strong className="text-foreground">{monthlyLossDisplay}</strong> due
             to {cause}.
           </p>
 
-          <div className="bg-slate-900/50 p-3 rounded-lg border border-slate-800 space-y-2 mb-4">
-            <div className="flex items-center gap-2 text-sm text-slate-200">
+          <div className="bg-muted/50 p-3 rounded-lg border border-border space-y-2 mb-4">
+            <div className="flex items-center gap-2 text-sm text-foreground">
               <Check className={`w-4 h-4 ${style.accent}`} />
               <span>
                 Fix:{" "}
@@ -165,7 +165,7 @@ export function MarketplaceActionCard({
                 </strong>
               </span>
             </div>
-            <div className="flex items-center gap-2 text-sm text-emerald-400">
+            <div className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-400">
               <Check className="w-4 h-4 text-emerald-500" />
               <span>
                 Estimated yearly gain: <strong>{yearlyGainDisplay}</strong>
@@ -174,16 +174,16 @@ export function MarketplaceActionCard({
           </div>
 
           <div className="px-1 mb-6">
-            <p className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">
+            <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-2">
               Options available:
             </p>
             <ul className="space-y-1">
               {options.map((opt, i) => (
                 <li
                   key={i}
-                  className="text-sm text-slate-400 flex items-start gap-2"
+                  className="text-sm text-muted-foreground flex items-start gap-2"
                 >
-                  <span className="text-slate-600 mt-1">•</span>
+                  <span className="mt-1">•</span>
                   {opt}
                 </li>
               ))}

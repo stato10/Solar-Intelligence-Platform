@@ -24,7 +24,7 @@ export function SavingsPanel({ savings, basisNote }: SavingsPanelProps) {
                 Daily
               </p>
             </div>
-            <p className="mt-1.5 text-xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
+            <p className="mt-1.5 text-xl font-bold tracking-tight text-emerald-700 dark:text-emerald-400">
               {savings.dailySavings}
             </p>
           </div>
@@ -36,7 +36,7 @@ export function SavingsPanel({ savings, basisNote }: SavingsPanelProps) {
                 Monthly
               </p>
             </div>
-            <p className="mt-1.5 text-xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
+            <p className="mt-1.5 text-xl font-bold tracking-tight text-emerald-700 dark:text-emerald-400">
               {savings.monthlySavings}
             </p>
           </div>
@@ -47,7 +47,7 @@ export function SavingsPanel({ savings, basisNote }: SavingsPanelProps) {
           <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
             Yearly optimization potential
           </p>
-          <p className="mt-1 text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
+          <p className="mt-1 text-2xl font-bold tracking-tight text-emerald-700 dark:text-emerald-400">
             {savings.yearlySavings}
           </p>
         </div>
@@ -57,7 +57,7 @@ export function SavingsPanel({ savings, basisNote }: SavingsPanelProps) {
           <div className="flex items-center gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2">
             <TrendingDown className="h-3.5 w-3.5 text-amber-500 shrink-0" />
             <p className="text-sm">
-              <span className="font-medium text-amber-600 dark:text-amber-400">{savings.maintenanceLeakage}</span>
+              <span className="font-medium text-amber-800 dark:text-amber-400">{savings.maintenanceLeakage}</span>
               <span className="text-muted-foreground"> lost monthly to maintenance</span>
             </p>
           </div>
@@ -68,7 +68,7 @@ export function SavingsPanel({ savings, basisNote }: SavingsPanelProps) {
           <div className="flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-3 py-2">
             <TrendingUp className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
             <p className="text-sm">
-              <span className="font-medium text-emerald-600 dark:text-emerald-400">{savings.headroom}</span>
+              <span className="font-medium text-emerald-700 dark:text-emerald-400">{savings.headroom}</span>
               <span className="text-muted-foreground"> additional savings possible</span>
             </p>
           </div>

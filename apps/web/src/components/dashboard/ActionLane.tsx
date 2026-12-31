@@ -110,7 +110,7 @@ export function ActionLane({
           <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
             {meta.eyebrow}
           </p>
-          <h2 className="text-xl font-semibold tracking-tight text-white">
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">
             {displayTitle}
           </h2>
           {subtitle ? (

@@ -68,6 +68,9 @@ jobs:
       - name: Text size guard
         run: node apps/web/tests/text-size.mjs
 
+      - name: Light mode guard
+        run: node apps/web/tests/light-mode.mjs
+
       - name: Build web
         run: npm run build:web
 
@@ -164,6 +167,9 @@ jobs:
 
       - name: Financial value tests
         run: python apps/engine/tests/test_financial_value.py
+
+      - name: Public demo API tests
+        run: python apps/engine/tests/test_demo_api.py
 
       - name: Forecast accuracy tests
         run: python apps/engine/tests/test_forecast_evaluation.py

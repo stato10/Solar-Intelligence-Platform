@@ -14,9 +14,11 @@ interface LossIntelligenceCardProps {
   /** Which self-use share the money is based on. */
   basisNote?: string | null;
   className?: string;
+  /** Public demo: the readings are test data, so the card must not call them live. */
+  demo?: boolean;
 }
 
-export function LossIntelligenceCard({ lossBreakdown, basisNote, className = "" }: LossIntelligenceCardProps) {
+export function LossIntelligenceCard({ lossBreakdown, basisNote, className = "", demo = false }: LossIntelligenceCardProps) {
   const { currency, locale } = useCurrency();
 
   if (!lossBreakdown) {
@@ -46,13 +48,13 @@ export function LossIntelligenceCard({ lossBreakdown, basisNote, className = "" 
   // Determine styling based on Mode
   const isEstimated = mode === "estimated";
   const isReal = mode === "real";
-  
-  const headerTheme = isReal 
-    ? "from-red-500/20 to-rose-500/5 text-rose-500 border-rose-500/20" 
-    : isEstimated 
-      ? "from-amber-500/20 text-amber-500 border-amber-500/20" 
-      : "from-blue-500/20 text-blue-400 border-blue-500/20";
-      
+
+  const headerTheme = isReal
+    ? "from-red-500/20 to-rose-500/5 text-rose-700 dark:text-rose-400 border-rose-500/20"
+    : isEstimated
+      ? "from-amber-500/20 text-amber-500 border-amber-500/20"
+      : "from-blue-500/20 text-blue-700 dark:text-blue-400 border-blue-500/20";
+
   const TitleIcon = isReal ? ShieldAlert : isEstimated ? AlertCircle : BadgeInfo;
 
   return (
@@ -65,11 +67,11 @@ export function LossIntelligenceCard({ lossBreakdown, basisNote, className = "" 
             <h3 className="font-bold text-lg text-foreground">
               {mode === "forecast" && "Potential Performance Loop"}
               {mode === "estimated" && "Estimated Value Loss"}
-              {mode === "real" && "Real Verified Loss"}
+              {mode === "real" && (demo ? "Measured loss (test data)" : "Real Verified Loss")}
             </h3>
             <Badge variant="outline" className={`ml-2 uppercase tracking-tight text-xs ${
-              confidence === "high" ? "border-emerald-500/30 text-emerald-600 dark:text-emerald-400" :
-              confidence === "medium" ? "border-amber-500/30 text-amber-700 dark:text-amber-400" :
+              confidence === "high" ? "border-emerald-500/30 text-emerald-700 dark:text-emerald-400" :
+              confidence === "medium" ? "border-amber-500/30 text-amber-800 dark:text-amber-400" :
               "border-border text-muted-foreground"
             }`}>
               {confidence} CONFIDENCE
@@ -78,14 +80,14 @@ export function LossIntelligenceCard({ lossBreakdown, basisNote, className = "" 
           <p className="text-sm text-muted-foreground pl-7">
             {mode === "forecast" && "Based heavily on historical PVGIS expectations."}
             {mode === "estimated" && "Extrapolated from real-time regional weather physics."}
-            {mode === "real" && "Driven by live telemetry from your smart inverter."}
+            {mode === "real" && (demo ? "From a simulated inverter." : "Driven by live telemetry from your smart inverter.")}
           </p>
         </div>
       </div>
 
       <CardContent className="p-6">
         <div className="flex flex-col gap-6">
-          
+
           {/* Main Hook */}
           <div className="space-y-2">
             <p className="text-sm font-medium text-muted-foreground uppercase tracking-widest">Calculated Deficit</p>
@@ -100,12 +102,12 @@ export function LossIntelligenceCard({ lossBreakdown, basisNote, className = "" 
             <p className="text-sm text-muted-foreground">{view.periodDescription}</p>
             {basisNote && <p className="text-sm text-muted-foreground">{basisNote}</p>}
             {actionRequired && (
-              <div className="flex items-center mt-2 text-rose-600 dark:text-rose-400 font-medium text-sm gap-1 bg-rose-500/10 w-fit px-2 py-1 rounded">
+              <div className="flex items-center mt-2 text-rose-700 dark:text-rose-400 font-medium text-sm gap-1 bg-rose-500/10 w-fit px-2 py-1 rounded">
                 <ArrowDownRight className="w-4 h-4" />
                 Action required to recover profits
               </div>
             )}
-            
+
             {/* Conversion Trigger text block */}
             {!isReal && (
               <div className="mt-4 p-3 bg-indigo-500/10 border border-indigo-500/20 rounded-lg">
@@ -126,11 +128,11 @@ export function LossIntelligenceCard({ lossBreakdown, basisNote, className = "" 
             <div>
               <div className="flex justify-between gap-3 text-sm mb-1">
                 <span className="min-w-0 text-foreground">Self-Consumption Valuation</span>
-                <span className="shrink-0 whitespace-nowrap font-mono text-rose-600 dark:text-rose-400">-{money(selfConsumptionLossIls)}</span>
+                <span className="shrink-0 whitespace-nowrap font-mono text-rose-700 dark:text-rose-400">-{money(selfConsumptionLossIls)}</span>
               </div>
               <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
-                <div 
-                  className="h-full bg-rose-500/80 rounded-full" 
+                <div
+                  className="h-full bg-rose-500/80 rounded-full"
                   style={{ width: barWidth(selfConsumptionLossIls) }}
                 />
               </div>
@@ -140,11 +142,11 @@ export function LossIntelligenceCard({ lossBreakdown, basisNote, className = "" 
             <div>
               <div className="flex justify-between gap-3 text-sm mb-1">
                 <span className="min-w-0 text-foreground">Export Valuation</span>
-                <span className="shrink-0 whitespace-nowrap font-mono text-rose-600 dark:text-rose-400">-{money(exportLossIls)}</span>
+                <span className="shrink-0 whitespace-nowrap font-mono text-rose-700 dark:text-rose-400">-{money(exportLossIls)}</span>
               </div>
               <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
-                <div 
-                  className="h-full bg-amber-500/80 rounded-full" 
+                <div
+                  className="h-full bg-amber-500/80 rounded-full"
                   style={{ width: barWidth(exportLossIls) }}
                 />
               </div>

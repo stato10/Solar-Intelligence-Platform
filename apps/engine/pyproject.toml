@@ -1,0 +1,10 @@
+# Read by Vercel only: the public demo (ADR-0019) deploys this folder and serves
+# demo/app.py. Docker, CI and local runs start src.main:app and use requirements.txt.
+[project]
+name = "sip-demo-api"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["fastapi", "pydantic", "tzdata"]
+
+[tool.vercel]
+entrypoint = "demo.app:app"

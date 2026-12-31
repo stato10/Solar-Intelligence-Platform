@@ -34,19 +34,19 @@ const STATUS_CONFIG: Record<SemanticStatus, {
     icon: CheckCircle2,
     gradient: "from-emerald-500/20 via-emerald-400/5 to-transparent",
     badgeClass: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/25",
-    accentClass: "text-emerald-600 dark:text-emerald-400",
+    accentClass: "text-emerald-700 dark:text-emerald-400",
   },
   warning: {
     icon: AlertTriangle,
     gradient: "from-amber-500/20 via-amber-400/5 to-transparent",
-    badgeClass: "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/25",
-    accentClass: "text-amber-600 dark:text-amber-400",
+    badgeClass: "bg-amber-500/15 text-amber-800 dark:text-amber-400 border-amber-500/25",
+    accentClass: "text-amber-800 dark:text-amber-400",
   },
   critical: {
     icon: Flame,
     gradient: "from-rose-500/20 via-rose-400/5 to-transparent",
     badgeClass: "bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/25",
-    accentClass: "text-rose-600 dark:text-rose-400",
+    accentClass: "text-rose-700 dark:text-rose-400",
   },
 };
 
@@ -157,12 +157,12 @@ export function HeroInsightCard({ hero, opportunities = [], siteId, siteName }: 
         </div>
 
         {/* Headline */}
-        <h1 className="max-w-3xl text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl mt-2 text-white">
+        <h1 className="max-w-3xl text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl mt-2 text-foreground">
           {copy.headline}
         </h1>
 
         {/* Sub-headline */}
-        <p className="mt-4 max-w-2xl text-base text-slate-300 md:text-lg font-medium">
+        <p className="mt-4 max-w-2xl text-base text-muted-foreground md:text-lg font-medium">
           {copy.subHeadline}
         </p>
 
@@ -170,8 +170,8 @@ export function HeroInsightCard({ hero, opportunities = [], siteId, siteName }: 
         {copy.showLossBlock && (
           <div className="mt-4 flex flex-wrap items-end gap-6">
             <div>
-              <p className="text-sm font-medium uppercase tracking-wider text-slate-400">
-                AI Detected Financial Leakage
+              <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
+                Estimated financial loss
               </p>
               <p className={cn("mt-1 text-4xl font-black tracking-tight tabular-nums", config.accentClass)}>
                 {hero.moneyImpact}
@@ -184,7 +184,7 @@ export function HeroInsightCard({ hero, opportunities = [], siteId, siteName }: 
         {copy.showHeadroomBlock && (
           <div className="mt-4 flex flex-wrap items-end gap-6">
             <div>
-              <p className="text-sm font-medium uppercase tracking-wider text-slate-400">
+              <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
                 Monthly optimization potential
               </p>
               <p className={cn("mt-1 text-4xl font-black tracking-tight tabular-nums", config.accentClass)}>

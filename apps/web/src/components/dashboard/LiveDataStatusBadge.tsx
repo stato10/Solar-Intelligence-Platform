@@ -1,4 +1,5 @@
 import { Radio, TriangleAlert } from "lucide-react";
+import { DEMO_DATA_SOURCE } from "@/lib/demo/demo-mode";
 import { cn } from "@/lib/utils";
 
 interface LiveDataStatusBadgeProps {
@@ -21,7 +22,8 @@ function isLiveSource(source: string): boolean {
  * conservative fallback estimates after a provider failure.
  */
 export function LiveDataStatusBadge({ providers, className }: LiveDataStatusBadgeProps) {
-  if (!providers) return null;
+  // The public demo says what its data is on every page (DemoNotice).
+  if (!providers || providers.weather === DEMO_DATA_SOURCE) return null;
 
   const live = isLiveSource(providers.weather) && isLiveSource(providers.solar);
 
@@ -31,7 +33,7 @@ export function LiveDataStatusBadge({ providers, className }: LiveDataStatusBadg
         "flex items-center gap-2 rounded-lg border px-3 py-2 text-sm",
         live
           ? "border-emerald-500/30 bg-emerald-500/8 text-emerald-700 dark:text-emerald-400"
-          : "border-amber-500/30 bg-amber-500/8 text-amber-700 dark:text-amber-400",
+          : "border-amber-500/30 bg-amber-500/8 text-amber-800 dark:text-amber-400",
         className
       )}
       role="status"
